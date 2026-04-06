@@ -8,7 +8,6 @@ import {
   RotateCcw,
   Activity,
   Heart,
-  Droplets,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -169,7 +168,7 @@ export function PatientCard({
           </div>
           <div>
             <div className="flex items-center gap-1">
-              <Droplets className="h-3.5 w-3.5 text-sky-400/70 shrink-0" />
+              <Wind className="h-3.5 w-3.5 text-sky-400/70 shrink-0" />
               <span className="text-sm font-semibold font-mono tabular-nums leading-none">
                 {v.spo2.toFixed(1)}
               </span>

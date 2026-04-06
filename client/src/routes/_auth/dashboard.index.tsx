@@ -1,11 +1,11 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { patientsQueryOptions } from '@/api/queries/patients'
-import { vitalsKeys } from '@/api/queries/vitals'
-import { PatientOverviewCard } from '@/components/dashboard/PatientOverviewCard'
-import { PatientCardSkeleton } from '@/components/dashboard/PatientCardSkeleton'
-import { PatientSortToggle } from '@/components/dashboard/PatientSortToggle'
+import { useAllLatestVitals } from '@/hooks/use-all-latest-vitals'
+import { SectionCards } from '@/components/dashboard/SectionCards'
+import { PatientVitalsTable } from '@/components/dashboard/PatientVitalsTable'
+import { RecentAlertsPanel } from '@/components/dashboard/RecentAlertsPanel'
 import type { SortMode } from '@/components/dashboard/PatientSortToggle'
 import {
   evaluateHeartRate,
@@ -22,94 +22,79 @@ export const Route = createFileRoute('/_auth/dashboard/')({
 
 const SEVERITY_ORDER = { unknown: 0, normal: 1, concerning: 2, critical: 3 } as const
 
+function getSeverityScore(latest: VitalReadingPayload | null | undefined): number {
+  if (!latest) return -1
+  const worst = worstOfFour([
+    evaluateHeartRate(latest.heartRate),
+    evaluateBPSystolic(latest.bpSystolic),
+    evaluateSpO2(latest.spo2),
+    evaluateTemperature(latest.temperature),
+  ])
+  return SEVERITY_ORDER[worst.level]
+}
+
 function DashboardPage() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const { data: patients, isLoading } = useQuery(patientsQueryOptions)
   const [sortBy, setSortBy] = useState<SortMode>('severity')
 
+  const patientIds = useMemo(() => (patients ?? []).map((p) => p.id), [patients])
+  const latestVitals = useAllLatestVitals(patientIds)
+
   const sortedPatients = useMemo(() => {
     if (!patients) return []
-
     if (sortBy === 'alphabetical') {
       return [...patients].sort((a, b) => {
         const cmp = a.lastName.localeCompare(b.lastName)
         return cmp !== 0 ? cmp : a.firstName.localeCompare(b.firstName)
       })
     }
-
-    // Severity sort: read latest vitals from cache for each patient
     return [...patients].sort((a, b) => {
-      const latestA = queryClient.getQueryData<VitalReadingPayload | null>(
-        vitalsKeys.latest(a.id),
-      )
-      const latestB = queryClient.getQueryData<VitalReadingPayload | null>(
-        vitalsKeys.latest(b.id),
-      )
-
-      const severityA = getSeverityScore(latestA)
-      const severityB = getSeverityScore(latestB)
-
-      // Higher severity first
-      if (severityB !== severityA) return severityB - severityA
-
-      // Within same tier, most recently changed first
-      const timeA = latestA?.recordedAt ?? ''
-      const timeB = latestB?.recordedAt ?? ''
-      return timeB.localeCompare(timeA)
+      const latestA = latestVitals.get(a.id) ?? null
+      const latestB = latestVitals.get(b.id) ?? null
+      const diff = getSeverityScore(latestB) - getSeverityScore(latestA)
+      if (diff !== 0) return diff
+      return (latestB?.recordedAt ?? '').localeCompare(latestA?.recordedAt ?? '')
     })
-  }, [patients, sortBy, queryClient])
+  }, [patients, sortBy, latestVitals])
+
+  const stats = useMemo(() => {
+    let critical = 0, concerning = 0, normal = 0
+    for (const id of patientIds) {
+      const latest = latestVitals.get(id) ?? null
+      const score = getSeverityScore(latest)
+      if (score === SEVERITY_ORDER.critical) critical++
+      else if (score === SEVERITY_ORDER.concerning) concerning++
+      else if (score === SEVERITY_ORDER.normal) normal++
+    }
+    return { total: patientIds.length, critical, concerning, normal }
+  }, [patientIds, latestVitals])
+
+  const handlePatientClick = useCallback(
+    (id: number) =>
+      navigate({
+        to: '/dashboard/patient/$patientId',
+        params: { patientId: String(id) },
+      }),
+    [navigate],
+  )
 
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Header with sort toggle */}
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Dashboard</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Patient vitals overview</p>
-        </div>
-        <PatientSortToggle sortBy={sortBy} onSortChange={setSortBy} />
-      </div>
+    <div className="flex flex-col gap-6">
+      <SectionCards stats={stats} isLoading={isLoading} />
 
-      {/* Patient card list — single column */}
-      {isLoading ? (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <PatientCardSkeleton key={i} />
-          ))}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <PatientVitalsTable
+            patients={sortedPatients}
+            isLoading={isLoading}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            onPatientClick={handlePatientClick}
+          />
         </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          {sortedPatients.map((patient) => (
-            <PatientOverviewCard
-              key={patient.id}
-              patient={patient}
-              onClick={() =>
-                navigate({
-                  to: '/dashboard/patient/$patientId',
-                  params: { patientId: String(patient.id) },
-                })
-              }
-            />
-          ))}
-        </div>
-      )}
+        <RecentAlertsPanel />
+      </div>
     </div>
   )
-}
-
-/**
- * Compute numeric severity score for a patient's latest vitals.
- * Higher = more severe. Used for sort ordering.
- */
-function getSeverityScore(latest: VitalReadingPayload | null | undefined): number {
-  if (!latest) return -1
-
-  const hr = evaluateHeartRate(latest.heartRate)
-  const bp = evaluateBPSystolic(latest.bpSystolic)
-  const spo2 = evaluateSpO2(latest.spo2)
-  const temp = evaluateTemperature(latest.temperature)
-  const worst = worstOfFour([hr, bp, spo2, temp])
-
-  return SEVERITY_ORDER[worst.level]
 }

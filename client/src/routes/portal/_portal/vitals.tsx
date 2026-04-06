@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/hooks/use-auth'
 import { useLogout } from '@/api/mutations/auth'
 import { vitalsKeys, fetchLatestVital, historicalVitalsQueryOptions } from '@/api/queries/vitals'
 import {
@@ -10,7 +11,7 @@ import {
   evaluateSpO2,
   evaluateTemperature,
 } from '@/lib/thresholds'
-import { formatVitalValue, formatBP } from '@/lib/vitals-format'
+import { formatVitalParts, formatBPParts } from '@/lib/vitals-format'
 import { PortalGreeting } from '@/components/portal/PortalGreeting'
 import { PatientVitalCard } from '@/components/portal/PatientVitalCard'
 import { VITAL_LABELS } from '@/components/portal/portal-status'
@@ -30,45 +31,47 @@ import {
 import { VitalLineChart } from '@/components/charts/VitalLineChart'
 import { BPDualLineChart } from '@/components/charts/BPDualLineChart'
 import { ChartTimeRangeSelector } from '@/components/charts/ChartTimeRangeSelector'
-import { useTimeRange } from '@/hooks/useTimeRange'
-import type { VitalReadingPayload, TimeRange } from '@openpulse/shared'
+import { useTimeRange } from '@/hooks/use-time-range'
+import type { TimeRange } from '@openpulse/shared'
 
 export const Route = createFileRoute('/portal/_portal/vitals')({
   component: VitalsPage,
 })
 
 // -----------------------------------------------------------------------
-// Per-vital section components (one hook call per component)
+// Per-vital section components
+// Each subscribes to only the vital field(s) it needs via `select`,
+// so it only re-renders when its own value changes — not when other
+// vitals update.
 // -----------------------------------------------------------------------
 
-interface HeartRateSectionProps {
-  patientId: number
-  latestData: VitalReadingPayload | null | undefined
-}
+const UNKNOWN_THRESHOLD = { level: 'unknown' as const, valueTextClass: 'text-foreground', color: '', bgClass: '', textClass: '', borderClass: '', icon: 'Minus' as const }
 
-function HeartRateSection({ patientId, latestData }: HeartRateSectionProps) {
+const HeartRateSection = memo(function HeartRateSection({ patientId }: { patientId: number }) {
   const [range, setRange] = useTimeRange('openpulse-time-range-portal-heartRate')
   const { data: historyData } = useQuery(historicalVitalsQueryOptions(patientId, range))
 
-  const threshold = latestData
-    ? evaluateHeartRate(latestData.heartRate)
-    : { level: 'unknown' as const, valueTextClass: 'text-foreground', color: '', bgClass: '', textClass: '', borderClass: '', icon: 'Minus' as const }
+  const { data: latest } = useQuery({
+    queryKey: vitalsKeys.latest(patientId),
+    queryFn: () => fetchLatestVital(patientId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    select: (d) => d ? { heartRate: d.heartRate, recordedAt: d.recordedAt } : null,
+  })
 
-  const value = latestData ? formatVitalValue('heartRate', latestData.heartRate) : '--'
+  const threshold = latest ? evaluateHeartRate(latest.heartRate) : UNKNOWN_THRESHOLD
+  const parts = latest ? formatVitalParts('heartRate', latest.heartRate) : { num: '--', unit: '' }
 
   return (
     <PatientVitalCard
       label={VITAL_LABELS.heartRate}
-      value={value}
+      value={parts.num}
+      unit={parts.unit}
       valueTextClass={threshold.valueTextClass}
       level={threshold.level}
-      timestamp={latestData?.recordedAt}
+      timestamp={latest?.recordedAt}
+      headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <ChartTimeRangeSelector
-        value={range}
-        onChange={setRange as (r: TimeRange) => void}
-        className="mb-3 ml-4"
-      />
       <VitalLineChart
         data={historyData ?? []}
         dataKey="heartRate"
@@ -82,36 +85,33 @@ function HeartRateSection({ patientId, latestData }: HeartRateSectionProps) {
       />
     </PatientVitalCard>
   )
-}
+})
 
-interface BloodPressureSectionProps {
-  patientId: number
-  latestData: VitalReadingPayload | null | undefined
-}
-
-function BloodPressureSection({ patientId, latestData }: BloodPressureSectionProps) {
+const BloodPressureSection = memo(function BloodPressureSection({ patientId }: { patientId: number }) {
   const [range, setRange] = useTimeRange('openpulse-time-range-portal-bloodPressure')
   const { data: historyData } = useQuery(historicalVitalsQueryOptions(patientId, range))
 
-  const threshold = latestData
-    ? evaluateBPSystolic(latestData.bpSystolic)
-    : { level: 'unknown' as const, valueTextClass: 'text-foreground', color: '', bgClass: '', textClass: '', borderClass: '', icon: 'Minus' as const }
+  const { data: latest } = useQuery({
+    queryKey: vitalsKeys.latest(patientId),
+    queryFn: () => fetchLatestVital(patientId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    select: (d) => d ? { bpSystolic: d.bpSystolic, bpDiastolic: d.bpDiastolic, recordedAt: d.recordedAt } : null,
+  })
 
-  const value = latestData ? formatBP(latestData.bpSystolic, latestData.bpDiastolic) : '--'
+  const threshold = latest ? evaluateBPSystolic(latest.bpSystolic) : UNKNOWN_THRESHOLD
+  const parts = latest ? formatBPParts(latest.bpSystolic, latest.bpDiastolic) : { num: '--', unit: '' }
 
   return (
     <PatientVitalCard
       label={VITAL_LABELS.bloodPressure}
-      value={value}
+      value={parts.num}
+      unit={parts.unit}
       valueTextClass={threshold.valueTextClass}
       level={threshold.level}
-      timestamp={latestData?.recordedAt}
+      timestamp={latest?.recordedAt}
+      headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <ChartTimeRangeSelector
-        value={range}
-        onChange={setRange as (r: TimeRange) => void}
-        className="mb-3 ml-4"
-      />
       <BPDualLineChart
         data={historyData ?? []}
         thresholdLines={bpThresholdLines}
@@ -123,36 +123,33 @@ function BloodPressureSection({ patientId, latestData }: BloodPressureSectionPro
       />
     </PatientVitalCard>
   )
-}
+})
 
-interface SpO2SectionProps {
-  patientId: number
-  latestData: VitalReadingPayload | null | undefined
-}
-
-function SpO2Section({ patientId, latestData }: SpO2SectionProps) {
+const SpO2Section = memo(function SpO2Section({ patientId }: { patientId: number }) {
   const [range, setRange] = useTimeRange('openpulse-time-range-portal-spo2')
   const { data: historyData } = useQuery(historicalVitalsQueryOptions(patientId, range))
 
-  const threshold = latestData
-    ? evaluateSpO2(latestData.spo2)
-    : { level: 'unknown' as const, valueTextClass: 'text-foreground', color: '', bgClass: '', textClass: '', borderClass: '', icon: 'Minus' as const }
+  const { data: latest } = useQuery({
+    queryKey: vitalsKeys.latest(patientId),
+    queryFn: () => fetchLatestVital(patientId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    select: (d) => d ? { spo2: d.spo2, recordedAt: d.recordedAt } : null,
+  })
 
-  const value = latestData ? formatVitalValue('spo2', latestData.spo2) : '--'
+  const threshold = latest ? evaluateSpO2(latest.spo2) : UNKNOWN_THRESHOLD
+  const parts = latest ? formatVitalParts('spo2', latest.spo2) : { num: '--', unit: '' }
 
   return (
     <PatientVitalCard
       label={VITAL_LABELS.spo2}
-      value={value}
+      value={parts.num}
+      unit={parts.unit}
       valueTextClass={threshold.valueTextClass}
       level={threshold.level}
-      timestamp={latestData?.recordedAt}
+      timestamp={latest?.recordedAt}
+      headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <ChartTimeRangeSelector
-        value={range}
-        onChange={setRange as (r: TimeRange) => void}
-        className="mb-3 ml-4"
-      />
       <VitalLineChart
         data={historyData ?? []}
         dataKey="spo2"
@@ -166,36 +163,33 @@ function SpO2Section({ patientId, latestData }: SpO2SectionProps) {
       />
     </PatientVitalCard>
   )
-}
+})
 
-interface TemperatureSectionProps {
-  patientId: number
-  latestData: VitalReadingPayload | null | undefined
-}
-
-function TemperatureSection({ patientId, latestData }: TemperatureSectionProps) {
+const TemperatureSection = memo(function TemperatureSection({ patientId }: { patientId: number }) {
   const [range, setRange] = useTimeRange('openpulse-time-range-portal-temperature')
   const { data: historyData } = useQuery(historicalVitalsQueryOptions(patientId, range))
 
-  const threshold = latestData
-    ? evaluateTemperature(latestData.temperature)
-    : { level: 'unknown' as const, valueTextClass: 'text-foreground', color: '', bgClass: '', textClass: '', borderClass: '', icon: 'Minus' as const }
+  const { data: latest } = useQuery({
+    queryKey: vitalsKeys.latest(patientId),
+    queryFn: () => fetchLatestVital(patientId),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    select: (d) => d ? { temperature: d.temperature, recordedAt: d.recordedAt } : null,
+  })
 
-  const value = latestData ? formatVitalValue('temperature', latestData.temperature) : '--'
+  const threshold = latest ? evaluateTemperature(latest.temperature) : UNKNOWN_THRESHOLD
+  const parts = latest ? formatVitalParts('temperature', latest.temperature) : { num: '--', unit: '' }
 
   return (
     <PatientVitalCard
       label={VITAL_LABELS.temperature}
-      value={value}
+      value={parts.num}
+      unit={parts.unit}
       valueTextClass={threshold.valueTextClass}
       level={threshold.level}
-      timestamp={latestData?.recordedAt}
+      timestamp={latest?.recordedAt}
+      headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <ChartTimeRangeSelector
-        value={range}
-        onChange={setRange as (r: TimeRange) => void}
-        className="mb-3 ml-4"
-      />
       <VitalLineChart
         data={historyData ?? []}
         dataKey="temperature"
@@ -209,7 +203,7 @@ function TemperatureSection({ patientId, latestData }: TemperatureSectionProps) 
       />
     </PatientVitalCard>
   )
-}
+})
 
 // -----------------------------------------------------------------------
 // Main vitals page
@@ -222,13 +216,6 @@ function VitalsPage() {
 
   const navigate = useNavigate()
   const logout = useLogout()
-
-  const { data: latestData } = useQuery({
-    queryKey: vitalsKeys.latest(patientId),
-    queryFn: () => fetchLatestVital(patientId),
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-  })
 
   const handleLogout = () => {
     logout.mutate(undefined, {
@@ -244,10 +231,10 @@ function VitalsPage() {
 
       {/* Always-visible vital cards with per-chart time range selectors */}
       <div className="flex flex-col gap-4">
-        <HeartRateSection patientId={patientId} latestData={latestData} />
-        <BloodPressureSection patientId={patientId} latestData={latestData} />
-        <SpO2Section patientId={patientId} latestData={latestData} />
-        <TemperatureSection patientId={patientId} latestData={latestData} />
+        <HeartRateSection patientId={patientId} />
+        <BloodPressureSection patientId={patientId} />
+        <SpO2Section patientId={patientId} />
+        <TemperatureSection patientId={patientId} />
       </div>
 
       {/* Bottom logout — subtle text link, well-spaced from cards for touch safety */}

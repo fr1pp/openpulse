@@ -53,19 +53,17 @@ export function recentVitalsQueryOptions(patientId: number) {
 const TIME_RANGE_MS: Record<TimeRange, number> = {
   '1h':  1 * 60 * 60 * 1000,
   '6h':  6 * 60 * 60 * 1000,
-  '24h': 24 * 60 * 60 * 1000,
+  '1d':  24 * 60 * 60 * 1000,
   '7d':  7 * 24 * 60 * 60 * 1000,
-  '30d': 30 * 24 * 60 * 60 * 1000,
 }
 
-// 24h and longer ranges use aggregation
-const AGGREGATE_RANGES: TimeRange[] = ['7d', '30d']
+// Ranges that use server-side aggregation
+const AGGREGATE_RANGES: TimeRange[] = ['1d', '7d']
 
-// Bucket sizes: 24h -> 5m (~288 pts), 7d -> 30m (~336 pts), 30d -> 2h (~360 pts)
+// Bucket sizes: 1d -> 5m (~288 pts), 7d -> 30m (~336 pts)
 const BUCKET_MAP: Partial<Record<TimeRange, string>> = {
-  '24h': '5m',
+  '1d': '5m',
   '7d': '30m',
-  '30d': '2h',
 }
 
 export async function fetchHistoricalVitals(
@@ -74,7 +72,7 @@ export async function fetchHistoricalVitals(
 ): Promise<HistoricalReading[]> {
   const until = new Date()
   const since = new Date(until.getTime() - TIME_RANGE_MS[range])
-  const aggregate = AGGREGATE_RANGES.includes(range) || range === '24h'
+  const aggregate = AGGREGATE_RANGES.includes(range)
   const bucket = BUCKET_MAP[range]
 
   const params = new URLSearchParams({
@@ -94,7 +92,7 @@ export async function fetchHistoricalVitals(
 }
 
 export function historicalVitalsQueryOptions(patientId: number, range: TimeRange) {
-  const isAggregated = AGGREGATE_RANGES.includes(range) || range === '24h'
+  const isAggregated = AGGREGATE_RANGES.includes(range)
   return queryOptions({
     queryKey: isAggregated
       ? vitalsKeys.historyAggregated(patientId, range)
@@ -107,5 +105,5 @@ export function historicalVitalsQueryOptions(patientId: number, range: TimeRange
 }
 
 export function isAggregatedRange(range: TimeRange): boolean {
-  return AGGREGATE_RANGES.includes(range) || range === '24h'
+  return AGGREGATE_RANGES.includes(range)
 }

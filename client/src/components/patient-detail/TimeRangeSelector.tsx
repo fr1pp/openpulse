@@ -4,9 +4,8 @@ import type { TimeRange } from '@openpulse/shared'
 const TIME_RANGES: { value: TimeRange; label: string }[] = [
   { value: '1h', label: '1h' },
   { value: '6h', label: '6h' },
-  { value: '24h', label: '24h' },
+  { value: '1d', label: '1d' },
   { value: '7d', label: '7d' },
-  { value: '30d', label: '30d' },
 ]
 
 interface TimeRangeSelectorProps {

@@ -2,10 +2,10 @@ import type { TimeRange } from '@openpulse/shared'
 import { cn } from '@/lib/utils'
 
 const RANGES: { value: TimeRange; label: string }[] = [
-  { value: '6h', label: '6h' },
-  { value: '24h', label: '24h' },
-  { value: '7d', label: '7d' },
-  { value: '30d', label: '30d' },
+  { value: '1h', label: '1H' },
+  { value: '6h', label: '6H' },
+  { value: '1d', label: '1D' },
+  { value: '7d', label: '7D' },
 ]
 
 export interface ChartTimeRangeSelectorProps {
@@ -15,15 +15,14 @@ export interface ChartTimeRangeSelectorProps {
 }
 
 /**
- * Per-chart segmented time range control.
- * Compact pill/capsule design matching the PatientSortToggle pattern.
- * Options: 6h | 24h | 7d | 30d.
+ * Compact inline button group for time range selection.
+ * Designed to sit next to a metric label in a header row.
  */
 export function ChartTimeRangeSelector({ value, onChange, className }: ChartTimeRangeSelectorProps) {
   return (
     <div
       className={cn(
-        'flex rounded-full border border-border bg-muted/40 p-0.5',
+        'inline-flex items-center rounded-md border border-border/60 bg-muted/30 p-px',
         className,
       )}
       role="group"
@@ -37,10 +36,11 @@ export function ChartTimeRangeSelector({ value, onChange, className }: ChartTime
             type="button"
             onClick={() => onChange(rangeValue)}
             className={cn(
-              'rounded-full px-2.5 py-0.5 text-xs font-medium transition-all duration-150',
+              'min-h-[26px] min-w-[32px] px-1.5 text-[11px] font-semibold tracking-wide transition-colors duration-100',
+              'first:rounded-l-[5px] last:rounded-r-[5px]',
               isActive
                 ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground',
+                : 'text-muted-foreground/70 hover:text-foreground hover:bg-muted/50',
             )}
             aria-pressed={isActive}
           >

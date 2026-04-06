@@ -8,7 +8,6 @@ import { compactRelativeTime } from '@/components/charts/chart-config'
 interface PatientVitalAreaChartProps {
   data: HistoricalReading[]
   dataKey: string           // 'heartRate' | 'bpSystolic' | 'spo2' | 'temperature'
-  color: string             // hex color from vitalChartConfig
   yDomain: [number, number] // from vitalYDomains
   normalRange: { y1: number; y2: number }  // normal zone bounds for ReferenceArea
   config: ChartConfig       // single-key chart config for ChartContainer
@@ -51,7 +50,6 @@ function SimpleTooltipContent({
 export function PatientVitalAreaChart({
   data,
   dataKey,
-  color,
   yDomain,
   normalRange,
   config,
@@ -64,13 +62,16 @@ export function PatientVitalAreaChart({
     [data],
   )
 
+  // Derive color from chart config via CSS variable
+  const colorVar = `var(--color-${dataKey})`
+
   return (
     <ChartContainer config={config} className="h-[160px] w-full">
       <AreaChart data={thinnedData} accessibilityLayer>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={color} stopOpacity={0.3} />
-            <stop offset="95%" stopColor={color} stopOpacity={0} />
+            <stop offset="5%" stopColor={colorVar} stopOpacity={0.3} />
+            <stop offset="95%" stopColor={colorVar} stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -109,7 +110,7 @@ export function PatientVitalAreaChart({
         <Area
           type="monotone"
           dataKey={dataKey}
-          stroke={color}
+          stroke={colorVar}
           strokeWidth={2.5}
           strokeLinecap="round"
           strokeLinejoin="round"

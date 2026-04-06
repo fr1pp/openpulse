@@ -1,7 +1,8 @@
+import { memo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ChartTimeRangeSelector } from '@/components/charts/ChartTimeRangeSelector'
-import { useTimeRange } from '@/hooks/useTimeRange'
+import { useTimeRange } from '@/hooks/use-time-range'
 import { historicalVitalsQueryOptions } from '@/api/queries/vitals'
 import type { ThresholdResult } from '@/lib/thresholds'
 import type { VitalReadingPayload, HistoricalReading } from '@openpulse/shared'
@@ -11,8 +12,10 @@ export interface VitalChartPanelProps {
   icon: React.ElementType
   /** Abbreviated clinical label (e.g. 'HR'). */
   label: string
-  /** Formatted current value (e.g. '78 bpm'). */
+  /** Formatted numeric value (e.g. '78'). */
   currentValue: string
+  /** Unit label (e.g. 'bpm'). Rendered smaller and uncolored beside the value. */
+  unit: string
   /** Threshold evaluation for the current value — drives the colored text. */
   threshold: ThresholdResult
   /** Patient ID for fetching historical data. */
@@ -37,10 +40,11 @@ export interface VitalChartPanelProps {
  * Renders ChartTimeRangeSelector below the header row.
  * No border flash effect — clean static card.
  */
-export function VitalChartPanel({
+export const VitalChartPanel = memo(function VitalChartPanel({
   icon: Icon,
   label,
   currentValue,
+  unit,
   threshold,
   patientId,
   storageKey,
@@ -58,22 +62,23 @@ export function VitalChartPanel({
 
   return (
     <div className="rounded-2xl border border-border/50 bg-card p-5 shadow-sm">
-      {/* Header row: icon + label left, colored value right */}
-      <div className="flex items-start justify-between">
+      {/* Header row: icon + label + time range left, colored value right */}
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Icon className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-medium text-muted-foreground">{label}</span>
+          <ChartTimeRangeSelector value={range} onChange={updateRange} />
         </div>
-        <span
-          className={`text-2xl font-bold tabular-nums leading-none ${threshold.valueTextClass}`}
-        >
-          {currentValue}
+        <span className="flex items-baseline gap-1.5 leading-none">
+          <span className={`text-3xl font-bold font-mono tabular-nums ${threshold.valueTextClass}`}>
+            {currentValue}
+          </span>
+          {unit && (
+            <span className="text-sm font-medium text-muted-foreground/60">
+              {unit}
+            </span>
+          )}
         </span>
-      </div>
-
-      {/* Time range selector below header */}
-      <div className="mt-2">
-        <ChartTimeRangeSelector value={range} onChange={updateRange} />
       </div>
 
       {/* Chart area */}
@@ -86,4 +91,4 @@ export function VitalChartPanel({
       </div>
     </div>
   )
-}
+})

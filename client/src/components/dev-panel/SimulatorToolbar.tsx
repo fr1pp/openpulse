@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Play, Pause, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
-import { useSimulatorStatus } from '@/hooks/useSimulatorStatus'
+import { useSimulatorStatus } from '@/hooks/use-simulator-status'
 import {
   usePauseSimulator,
   useResumeSimulator,

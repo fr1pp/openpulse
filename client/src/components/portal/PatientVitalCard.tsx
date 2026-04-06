@@ -4,10 +4,14 @@ import { CARD_TINT } from './portal-status'
 interface PatientVitalCardProps {
   label: string
   value: string
+  /** Unit label (e.g. 'bpm'). Rendered smaller and uncolored beside the value. */
+  unit?: string
   valueTextClass: string
   level: ThresholdLevel | 'unknown'
   /** ISO date string of the most recent vital reading (recordedAt) */
   timestamp?: string
+  /** Inline actions rendered next to the label (e.g. time range selector). */
+  headerActions?: React.ReactNode
   children?: React.ReactNode
 }
 
@@ -40,9 +44,11 @@ function isStale(timestamp: string): boolean {
 export function PatientVitalCard({
   label,
   value,
+  unit,
   valueTextClass,
   level,
   timestamp,
+  headerActions,
   children,
 }: PatientVitalCardProps) {
   const stale = timestamp ? isStale(timestamp) : false
@@ -54,11 +60,21 @@ export function PatientVitalCard({
       {/* Card header — vital label, large value, freshness */}
       <div className="px-5 pt-5 pb-3">
         <div className="flex flex-col items-start">
-          {/* Vital label */}
-          <span className="text-base font-medium text-muted-foreground">{label}</span>
-          {/* Large vital number — 48px for elderly readability */}
-          <span className={`text-3xl sm:text-5xl font-bold mt-1 leading-none ${valueTextClass}`}>
-            {value}
+          {/* Vital label + inline actions */}
+          <div className="flex items-center gap-2.5">
+            <span className="text-base font-medium text-muted-foreground">{label}</span>
+            {headerActions}
+          </div>
+          {/* Large vital number — sized for elderly readability */}
+          <span className="flex items-baseline gap-2 mt-1">
+            <span className={`text-4xl sm:text-5xl font-bold font-mono tabular-nums leading-none ${valueTextClass}`}>
+              {value}
+            </span>
+            {unit && (
+              <span className="text-base sm:text-lg font-medium text-muted-foreground/50">
+                {unit}
+              </span>
+            )}
           </span>
 
           {/* Freshness indicator — shows relative time below the value */}

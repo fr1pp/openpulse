@@ -1,6 +1,5 @@
-import { useMemo, useId, useState, useRef, useEffect } from 'react'
+import { useMemo, useId, useState } from 'react'
 import {
-  LineChart,
   ComposedChart,
   Line,
   Area,
@@ -10,11 +9,12 @@ import {
   ReferenceLine,
   ReferenceArea,
 } from 'recharts'
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart'
 import type { ChartConfig } from '@/components/ui/chart'
 import type { VitalReadingPayload, HistoricalReading } from '@openpulse/shared'
 import type { ThresholdResult } from '@/lib/thresholds'
 import { thresholdColors, thresholdBandColors, BAND_OPACITY } from '@/components/charts/chart-config'
+import { VitalTooltipContent } from '@/components/charts/VitalTooltipContent'
 import { computeGradientStops } from '@/components/charts/threshold-gradient'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
@@ -30,8 +30,6 @@ export interface VitalLineChartProps {
   thresholdLines: readonly { readonly y: number; readonly label?: string }[]
   /** Y-axis min/max range. */
   yDomain?: [number, number]
-  /** Override line stroke color (defaults from config). */
-  lineColor?: string
   className?: string
   /** Threshold zone bands (ReferenceArea fills). */
   bands?: Array<{ y1: number; y2: number; level: 'normal' | 'concerning' | 'critical' }>
@@ -45,6 +43,14 @@ export interface VitalLineChartProps {
   minKey?: string
   /** Data key for max values (aggregated data). */
   maxKey?: string
+}
+
+const VITAL_UNITS: Record<string, string> = {
+  heartRate: 'bpm',
+  bpSystolic: 'mmHg',
+  bpDiastolic: 'mmHg',
+  spo2: '%',
+  temperature: '\u00B0C',
 }
 
 function defaultFormatTick(val: string) {
@@ -68,7 +74,6 @@ export function VitalLineChart({
   config,
   thresholdLines,
   yDomain,
-  lineColor,
   className,
   bands,
   evaluator,
@@ -80,27 +85,16 @@ export function VitalLineChart({
   const gradientId = useId()
   const isMobile = useIsMobile()
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
-  const [animKey, setAnimKey] = useState(0)
-  const prevDataLengthRef = useRef(data.length)
-
-  // Trigger slide animation when new data points arrive
-  useEffect(() => {
-    if (data.length > prevDataLengthRef.current) {
-      setAnimKey((k) => k + 1)
-    }
-    prevDataLengthRef.current = data.length
-  }, [data.length])
 
   const gradientStops = useMemo(() => {
     if (!evaluator || data.length === 0) return null
     return computeGradientStops(data, (d: any) => d[dataKey] ?? null, evaluator)
   }, [data, dataKey, evaluator])
 
-  // Determine the line color: use gradient URL if available, otherwise lineColor or undefined (config default)
-  const lineStroke = gradientStops ? `url(#${gradientId})` : lineColor
-
-  // Use ComposedChart when showing range band (needs Area support), or always (for consistency)
-  const useComposed = showRangeBand && minKey && maxKey
+  // Threshold gradient when evaluator active, otherwise derive from chart config
+  const lineStroke = gradientStops
+    ? `url(#${gradientId})`
+    : `var(--color-${dataKey})`
 
   const handleChartClick = (chartData: any) => {
     if (!isMobile) return
@@ -113,12 +107,6 @@ export function VitalLineChart({
     }
   }
 
-  const sharedProps = {
-    data,
-    accessibilityLayer: true as const,
-    onClick: handleChartClick,
-  }
-
   // Mobile: controlled tooltip with click trigger; Desktop: default hover behavior
   const tooltipProps = isMobile
     ? {
@@ -128,103 +116,100 @@ export function VitalLineChart({
       }
     : {}
 
-  const chartContent = (
-    <>
-      {gradientStops && (
-        <defs>
-          <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">
-            {gradientStops.map((stop, i) => (
-              <stop key={i} offset={stop.offset} stopColor={stop.color} />
-            ))}
-          </linearGradient>
-        </defs>
-      )}
-      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-      <XAxis
-        dataKey="recordedAt"
-        tickFormatter={tickFormatter ?? defaultFormatTick}
-        tickLine={false}
-        axisLine={false}
-        minTickGap={80}
-      />
-      <YAxis
-        domain={yDomain ?? ['auto', 'auto']}
-        tickLine={false}
-        axisLine={false}
-        width={40}
-      />
-      {bands?.map((band, i) => (
-        <ReferenceArea
-          key={i}
-          y1={band.y1}
-          y2={band.y2}
-          fill={thresholdBandColors[band.level]}
-          fillOpacity={BAND_OPACITY[band.level]}
-          ifOverflow="hidden"
-        />
-      ))}
-      {thresholdLines.map((t) => (
-        <ReferenceLine
-          key={t.y}
-          y={t.y}
-          stroke={thresholdColors.line}
-          strokeDasharray="4 4"
-          strokeOpacity={0.5}
-        />
-      ))}
-      <ChartTooltip
-        {...tooltipProps}
-        content={<ChartTooltipContent />}
-        cursor={isMobile ? false : { stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '4 4' }}
-      />
-      {useComposed && (
-        <>
-          <Area
-            type="monotone"
-            dataKey={minKey}
-            fill="transparent"
-            stroke="none"
-            stackId="range"
-            isAnimationActive={false}
-          />
-          <Area
-            type="monotone"
-            dataKey={(d: any) => (d[maxKey] ?? 0) - (d[minKey!] ?? 0)}
-            fill={lineColor ?? '#94a3b8'}
-            fillOpacity={0.12}
-            stroke="none"
-            stackId="range"
-            isAnimationActive={false}
-          />
-        </>
-      )}
-      <Line
-        type="monotone"
-        dataKey={dataKey}
-        stroke={lineStroke}
-        strokeWidth={2.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        dot={false}
-        isAnimationActive={false}
-        connectNulls
-      />
-    </>
-  )
-
   return (
     <ChartContainer config={config} className={cn('h-[200px] w-full', className)}>
-      <div key={animKey} className="chart-slide-in contents">
-        {useComposed ? (
-          <ComposedChart {...sharedProps}>
-            {chartContent}
-          </ComposedChart>
-        ) : (
-          <LineChart {...sharedProps}>
-            {chartContent}
-          </LineChart>
+      <ComposedChart
+        data={data}
+        accessibilityLayer
+        onClick={handleChartClick}
+      >
+        {gradientStops && (
+          <defs>
+            <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">
+              {gradientStops.map((stop, i) => (
+                <stop key={i} offset={stop.offset} stopColor={stop.color} />
+              ))}
+            </linearGradient>
+          </defs>
         )}
-      </div>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+        <XAxis
+          dataKey="recordedAt"
+          tickFormatter={tickFormatter ?? defaultFormatTick}
+          tickLine={false}
+          axisLine={false}
+          minTickGap={80}
+        />
+        <YAxis
+          domain={yDomain ?? ['auto', 'auto']}
+          tickLine={false}
+          axisLine={false}
+          width={40}
+        />
+        {bands?.map((band, i) => (
+          <ReferenceArea
+            key={i}
+            y1={band.y1}
+            y2={band.y2}
+            fill={thresholdBandColors[band.level]}
+            fillOpacity={BAND_OPACITY[band.level]}
+            ifOverflow="hidden"
+          />
+        ))}
+        {thresholdLines.map((t) => (
+          <ReferenceLine
+            key={t.y}
+            y={t.y}
+            stroke={thresholdColors.line}
+            strokeDasharray="4 4"
+            strokeOpacity={0.5}
+          />
+        ))}
+        <ChartTooltip
+          {...tooltipProps}
+          content={
+            <VitalTooltipContent
+              dataKeys={[dataKey]}
+              labels={{ [dataKey]: (config[dataKey]?.label as string) ?? dataKey }}
+              units={{ [dataKey]: VITAL_UNITS[dataKey] ?? '' }}
+              evaluator={evaluator}
+            />
+          }
+          cursor={isMobile ? false : { stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '4 4' }}
+        />
+        {showRangeBand && minKey && maxKey && (
+          <>
+            <Area
+              type="monotone"
+              dataKey={minKey}
+              fill="transparent"
+              stroke="none"
+              stackId="range"
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey={(d: any) => (d[maxKey] ?? 0) - (d[minKey!] ?? 0)}
+              fill={`var(--color-${dataKey})`}
+              fillOpacity={0.12}
+              stroke="none"
+              stackId="range"
+              isAnimationActive={false}
+            />
+          </>
+        )}
+        <Line
+          type="monotone"
+          dataKey={dataKey}
+          stroke={lineStroke}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          dot={false}
+          isAnimationActive={false}
+          connectNulls
+        />
+      </ComposedChart>
     </ChartContainer>
   )
 }

@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, Outlet } from '@tanstack/react-router'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/hooks/use-auth'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 
 export const Route = createFileRoute('/portal/_portal')({

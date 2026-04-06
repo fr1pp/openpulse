@@ -30,6 +30,41 @@ export function formatBP(systolic: number | null, diastolic: number | null): str
   return `${sys}/${dia} mmHg`
 }
 
+/**
+ * Split a vital value into its numeric part and unit for independent styling.
+ * Returns { num, unit } where num is the formatted number and unit is the label.
+ */
+export function formatVitalParts(
+  type: VitalType,
+  value: number | null,
+): { num: string; unit: string } {
+  if (value === null || value === undefined) return { num: '--', unit: '' }
+
+  switch (type) {
+    case 'heartRate':
+      return { num: `${Math.round(value)}`, unit: 'bpm' }
+    case 'bpSystolic':
+    case 'bpDiastolic':
+      return { num: `${Math.round(value)}`, unit: '' }
+    case 'spo2':
+      return { num: `${value.toFixed(1)}`, unit: '%' }
+    case 'temperature':
+      return { num: `${value.toFixed(1)}`, unit: '\u00B0C' }
+  }
+}
+
+/**
+ * Split blood pressure into numeric part and unit for independent styling.
+ */
+export function formatBPParts(
+  systolic: number | null,
+  diastolic: number | null,
+): { num: string; unit: string } {
+  const sys = systolic !== null && systolic !== undefined ? Math.round(systolic) : '--'
+  const dia = diastolic !== null && diastolic !== undefined ? Math.round(diastolic) : '--'
+  return { num: `${sys}/${dia}`, unit: 'mmHg' }
+}
+
 /** Abbreviated clinical label for a vital type. */
 export function vitalLabel(type: VitalType): string {
   switch (type) {

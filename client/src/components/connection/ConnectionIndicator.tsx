@@ -1,7 +1,7 @@
 import {
   useConnectionStatus,
   type ConnectionState,
-} from '@/hooks/useConnectionStatus'
+} from '@/hooks/use-connection-status'
 import {
   Tooltip,
   TooltipContent,

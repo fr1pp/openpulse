@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
-import { useSimulatorEvents } from '@/hooks/useSimulatorEvents'
+import { useSimulatorEvents } from '@/hooks/use-simulator-events'
 
 const eventStyles: Record<
   string,

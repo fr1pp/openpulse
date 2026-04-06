@@ -1,4 +1,4 @@
-import { useMemo, useId, useState, useRef, useEffect } from 'react'
+import { useMemo, useId, useState } from 'react'
 import {
   ComposedChart,
   Line,
@@ -12,11 +12,11 @@ import {
 import {
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
 } from '@/components/ui/chart'
 import type { VitalReadingPayload, HistoricalReading } from '@openpulse/shared'
 import type { ThresholdResult } from '@/lib/thresholds'
 import { vitalChartConfig, thresholdColors, thresholdBandColors, BAND_OPACITY } from '@/components/charts/chart-config'
+import { VitalTooltipContent } from '@/components/charts/VitalTooltipContent'
 import { computeGradientStops } from '@/components/charts/threshold-gradient'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
@@ -83,25 +83,16 @@ export function BPDualLineChart({
   const diastolicAreaId = useId()
   const isMobile = useIsMobile()
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
-  const [animKey, setAnimKey] = useState(0)
-  const prevDataLengthRef = useRef(data.length)
-
-  // Trigger slide animation when new data points arrive
-  useEffect(() => {
-    if (data.length > prevDataLengthRef.current) {
-      setAnimKey((k) => k + 1)
-    }
-    prevDataLengthRef.current = data.length
-  }, [data.length])
 
   const systolicGradientStops = useMemo(() => {
     if (!evaluator || data.length === 0) return null
     return computeGradientStops(data, (d: any) => d.bpSystolic ?? null, evaluator)
   }, [data, evaluator])
 
+  // Threshold gradient when evaluator active, otherwise derive from chart config
   const systolicStroke = systolicGradientStops
     ? `url(#${systolicGradientId})`
-    : vitalChartConfig.bpSystolic.color
+    : 'var(--color-bpSystolic)'
 
   const showRangeBands = showRangeBand && systolicMinKey && systolicMaxKey
 
@@ -116,12 +107,6 @@ export function BPDualLineChart({
     }
   }
 
-  const sharedProps = {
-    data,
-    accessibilityLayer: true as const,
-    onClick: handleChartClick,
-  }
-
   // Mobile: controlled tooltip with click trigger; Desktop: default hover behavior
   const tooltipProps = isMobile
     ? {
@@ -133,138 +118,148 @@ export function BPDualLineChart({
 
   return (
     <ChartContainer config={bpConfig} className={cn('h-[200px] w-full', className)}>
-      <div key={animKey} className="chart-slide-in contents">
-        <ComposedChart {...sharedProps}>
-          <defs>
-            {systolicGradientStops && (
-              <linearGradient id={systolicGradientId} x1="0" x2="1" y1="0" y2="0">
-                {systolicGradientStops.map((stop, i) => (
-                  <stop key={i} offset={stop.offset} stopColor={stop.color} />
-                ))}
-              </linearGradient>
-            )}
-            {/* Subtle fill for the diastolic area */}
-            <linearGradient id={diastolicAreaId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={vitalChartConfig.bpDiastolic.color} stopOpacity={0.18} />
-              <stop offset="100%" stopColor={vitalChartConfig.bpDiastolic.color} stopOpacity={0.06} />
+      <ComposedChart
+        data={data}
+        accessibilityLayer
+        onClick={handleChartClick}
+      >
+        <defs>
+          {systolicGradientStops && (
+            <linearGradient id={systolicGradientId} x1="0" x2="1" y1="0" y2="0">
+              {systolicGradientStops.map((stop, i) => (
+                <stop key={i} offset={stop.offset} stopColor={stop.color} />
+              ))}
             </linearGradient>
-          </defs>
+          )}
+          {/* Subtle fill for the diastolic area */}
+          <linearGradient id={diastolicAreaId} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-bpDiastolic)" stopOpacity={0.18} />
+            <stop offset="100%" stopColor="var(--color-bpDiastolic)" stopOpacity={0.06} />
+          </linearGradient>
+        </defs>
 
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis
-            dataKey="recordedAt"
-            tickFormatter={tickFormatter ?? defaultFormatTick}
-            tickLine={false}
-            axisLine={false}
-            minTickGap={80}
+        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+        <XAxis
+          dataKey="recordedAt"
+          tickFormatter={tickFormatter ?? defaultFormatTick}
+          tickLine={false}
+          axisLine={false}
+          minTickGap={80}
+        />
+        <YAxis
+          domain={yDomain ?? ['auto', 'auto']}
+          tickLine={false}
+          axisLine={false}
+          width={40}
+        />
+
+        {bands?.map((band, i) => (
+          <ReferenceArea
+            key={i}
+            y1={band.y1}
+            y2={band.y2}
+            fill={thresholdBandColors[band.level]}
+            fillOpacity={BAND_OPACITY[band.level]}
+            ifOverflow="hidden"
           />
-          <YAxis
-            domain={yDomain ?? ['auto', 'auto']}
-            tickLine={false}
-            axisLine={false}
-            width={40}
-          />
+        ))}
 
-          {bands?.map((band, i) => (
-            <ReferenceArea
-              key={i}
-              y1={band.y1}
-              y2={band.y2}
-              fill={thresholdBandColors[band.level]}
-              fillOpacity={BAND_OPACITY[band.level]}
-              ifOverflow="hidden"
-            />
-          ))}
-
-          {thresholdLines.map((t) => (
-            <ReferenceLine
-              key={t.y}
-              y={t.y}
-              stroke={thresholdColors.line}
-              strokeDasharray="4 4"
-              strokeOpacity={0.5}
-            />
-          ))}
-
-          <ChartTooltip
-            {...tooltipProps}
-            content={<ChartTooltipContent />}
-            cursor={isMobile ? false : { stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '4 4' }}
-          />
-
-          {/* Diastolic as a subtle filled Area — upper boundary IS the diastolic line visually */}
-          <Area
-            type="monotone"
-            dataKey="bpDiastolic"
-            fill={`url(#${diastolicAreaId})`}
-            stroke={vitalChartConfig.bpDiastolic.color}
-            strokeWidth={1.5}
+        {thresholdLines.map((t) => (
+          <ReferenceLine
+            key={t.y}
+            y={t.y}
+            stroke={thresholdColors.line}
+            strokeDasharray="4 4"
             strokeOpacity={0.5}
-            dot={false}
-            isAnimationActive={false}
-            connectNulls
           />
+        ))}
 
-          {/* Aggregated range bands for diastolic (7d/30d) */}
-          {showRangeBands && diastolicMinKey && diastolicMaxKey && (
-            <>
-              <Area
-                type="monotone"
-                dataKey={diastolicMinKey}
-                fill="transparent"
-                stroke="none"
-                stackId="diastolicRange"
-                isAnimationActive={false}
-              />
-              <Area
-                type="monotone"
-                dataKey={(d: any) => (d[diastolicMaxKey] ?? 0) - (d[diastolicMinKey!] ?? 0)}
-                fill={vitalChartConfig.bpDiastolic.color}
-                fillOpacity={0.08}
-                stroke="none"
-                stackId="diastolicRange"
-                isAnimationActive={false}
-              />
-            </>
-          )}
+        <ChartTooltip
+          {...tooltipProps}
+          content={
+            <VitalTooltipContent
+              dataKeys={['bpSystolic', 'bpDiastolic']}
+              labels={{ bpSystolic: 'Systolic', bpDiastolic: 'Diastolic' }}
+              units={{ bpSystolic: 'mmHg', bpDiastolic: 'mmHg' }}
+              evaluator={evaluator}
+              evaluateKey="bpSystolic"
+            />
+          }
+          cursor={isMobile ? false : { stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '4 4' }}
+        />
 
-          {/* Aggregated range bands for systolic (7d/30d) */}
-          {showRangeBands && systolicMinKey && systolicMaxKey && (
-            <>
-              <Area
-                type="monotone"
-                dataKey={systolicMinKey}
-                fill="transparent"
-                stroke="none"
-                stackId="systolicRange"
-                isAnimationActive={false}
-              />
-              <Area
-                type="monotone"
-                dataKey={(d: any) => (d[systolicMaxKey] ?? 0) - (d[systolicMinKey!] ?? 0)}
-                fill={vitalChartConfig.bpSystolic.color}
-                fillOpacity={0.1}
-                stroke="none"
-                stackId="systolicRange"
-                isAnimationActive={false}
-              />
-            </>
-          )}
+        {/* Diastolic as a subtle filled Area — upper boundary IS the diastolic line visually */}
+        <Area
+          type="monotone"
+          dataKey="bpDiastolic"
+          fill={`url(#${diastolicAreaId})`}
+          stroke="var(--color-bpDiastolic)"
+          strokeWidth={1.5}
+          strokeOpacity={0.5}
+          dot={false}
+          isAnimationActive={false}
+          connectNulls
+        />
 
-          {/* Systolic as the primary gradient-colored line — rendered on top */}
-          <Line
-            type="monotone"
-            dataKey="bpSystolic"
-            stroke={systolicStroke}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            dot={false}
-            isAnimationActive={false}
-            connectNulls
-          />
-        </ComposedChart>
-      </div>
+        {/* Aggregated range bands for diastolic (7d/30d) */}
+        {showRangeBands && diastolicMinKey && diastolicMaxKey && (
+          <>
+            <Area
+              type="monotone"
+              dataKey={diastolicMinKey}
+              fill="transparent"
+              stroke="none"
+              stackId="diastolicRange"
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey={(d: any) => (d[diastolicMaxKey] ?? 0) - (d[diastolicMinKey!] ?? 0)}
+              fill="var(--color-bpDiastolic)"
+              fillOpacity={0.08}
+              stroke="none"
+              stackId="diastolicRange"
+              isAnimationActive={false}
+            />
+          </>
+        )}
+
+        {/* Aggregated range bands for systolic (7d/30d) */}
+        {showRangeBands && systolicMinKey && systolicMaxKey && (
+          <>
+            <Area
+              type="monotone"
+              dataKey={systolicMinKey}
+              fill="transparent"
+              stroke="none"
+              stackId="systolicRange"
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey={(d: any) => (d[systolicMaxKey] ?? 0) - (d[systolicMinKey!] ?? 0)}
+              fill="var(--color-bpSystolic)"
+              fillOpacity={0.1}
+              stroke="none"
+              stackId="systolicRange"
+              isAnimationActive={false}
+            />
+          </>
+        )}
+
+        {/* Systolic as the primary gradient-colored line — rendered on top */}
+        <Line
+          type="monotone"
+          dataKey="bpSystolic"
+          stroke={systolicStroke}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          dot={false}
+          isAnimationActive={false}
+          connectNulls
+        />
+      </ComposedChart>
     </ChartContainer>
   )
 }
