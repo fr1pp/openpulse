@@ -1,8 +1,8 @@
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
-import type { AuthState } from '@/hooks/useAuth'
-import { useSocket } from '@/hooks/useSocket'
-import { useVitalsStream } from '@/hooks/useVitalsStream'
+import type { AuthState } from '@/hooks/use-auth'
+import { useSocket } from '@/hooks/use-socket'
+import { useVitalsStream } from '@/hooks/use-vitals-stream'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -18,7 +18,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 /**
  * Side-effect component that manages socket lifecycle and vitals cache bridge.
  * Only rendered when user is authenticated. Returns null — no UI here.
- * ConnectionIndicator is now inline in TopNav (inside _auth layout).
  */
 function SocketBridge() {
   useSocket()

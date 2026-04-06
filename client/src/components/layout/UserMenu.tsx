@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { LogOut, User } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/hooks/use-auth'
 import { useLogout } from '@/api/mutations/auth'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {

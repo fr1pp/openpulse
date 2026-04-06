@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { createFileRoute, redirect, Outlet } from '@tanstack/react-router'
-import { TopNav } from '@/components/layout/TopNav'
-import { DevPanelDrawer } from '@/components/dev-panel/DevPanelDrawer'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { AppSidebar } from '@/components/layout/AppSidebar'
+import { SiteHeader } from '@/components/layout/SiteHeader'
 
 export const Route = createFileRoute('/_auth')({
   beforeLoad: ({ context, location }) => {
@@ -16,17 +16,15 @@ export const Route = createFileRoute('/_auth')({
 })
 
 function AuthLayout() {
-  const [devPanelOpen, setDevPanelOpen] = useState(false)
-
   return (
-    <div className="min-h-screen bg-background">
-      <TopNav onDevPanelOpen={() => setDevPanelOpen(true)} />
-      <div className="pt-14 pb-0">
-        <div className="mx-auto max-w-7xl p-6">
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <SiteHeader />
+        <div className="flex flex-1 flex-col p-6">
           <Outlet />
         </div>
-      </div>
-      <DevPanelDrawer open={devPanelOpen} onOpenChange={setDevPanelOpen} />
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
