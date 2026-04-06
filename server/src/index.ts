@@ -13,9 +13,12 @@ import { patientsRouter } from './routes/patients.js'
 import { simulatorRouter, setEngine } from './routes/simulator.js'
 import { initSocketServer } from './socket/index.js'
 import { BatchEmitter } from './socket/batch-emitter.js'
+import { setCachedPatientIds } from './socket/patient-cache.js'
 import { SimulatorEngine } from './simulator/engine.js'
-import { persistReading } from './simulator/persistence.js'
+import { BatchPersister } from './simulator/persistence.js'
+import { backfillHistory } from './simulator/backfill.js'
 import { startPruningSchedule } from './simulator/pruning.js'
+import { vitalReadings } from './db/schema.js'
 
 const app = express()
 const httpServer = createServer(app)
@@ -54,11 +57,14 @@ const io = initSocketServer(httpServer)
 // Create batch emitter (flushes to Socket.io rooms every 1s)
 const batchEmitter = new BatchEmitter(io)
 
+// Create batch persister (flushes inserts in a single transaction every 1s)
+const batchPersister = new BatchPersister()
+
 // Create simulator engine with callbacks
 const engine = new SimulatorEngine(
-  // onReading: persist to DB + enqueue for Socket.io broadcast
+  // onReading: enqueue for batched DB persist + Socket.io broadcast
   (reading) => {
-    persistReading(reading)
+    batchPersister.enqueue(reading)
     batchEmitter.enqueue(reading)
   },
   // onEvent: broadcast simulator events to all connected sockets
@@ -70,24 +76,29 @@ const engine = new SimulatorEngine(
 // Wire engine to simulator API routes
 setEngine(engine)
 
-// Load initial patients from DB and start simulator
+// Clear existing vitals and backfill 7 days of history for demo
 const db = getDb()
+db.delete(vitalReadings).run()
+
 const activePatients = db.select().from(patients).where(eq(patients.isActive, true)).all()
-engine.refreshPatients(activePatients.map(p => ({
-  id: p.id,
-  firstName: p.firstName,
-  lastName: p.lastName,
-})))
+const patientMeta = activePatients.map(p => ({ id: p.id, firstName: p.firstName, lastName: p.lastName }))
+const initialValuesMap = backfillHistory(patientMeta)
+
+// Start simulator with backfill terminal states for chart continuity
+setCachedPatientIds(activePatients.map(p => p.id))
+engine.refreshPatients(patientMeta, initialValuesMap)
 engine.start()
 batchEmitter.start()
-console.log(`Simulator started: ${activePatients.length} patients, tick every 5s`)
+batchPersister.start()
+console.log(`Simulator started: ${activePatients.length} patients, tick every 30s`)
 
 // Start data pruning schedule (prune on startup + every 6 hours)
 startPruningSchedule(6)
 
-// Auto-detect new patients every 30 seconds
+// Auto-detect new patients every 30 seconds (also refreshes socket patient cache)
 setInterval(() => {
   const currentPatients = db.select().from(patients).where(eq(patients.isActive, true)).all()
+  setCachedPatientIds(currentPatients.map(p => p.id))
   engine.refreshPatients(currentPatients.map(p => ({
     id: p.id,
     firstName: p.firstName,

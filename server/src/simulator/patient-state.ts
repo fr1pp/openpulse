@@ -26,19 +26,26 @@ export class PatientState {
   activeScenario: ActiveScenario | null = null
   isAnomaly: boolean = false
 
-  constructor(patientId: number, patientName: string, baseline: PatientBaseline) {
+  constructor(
+    patientId: number,
+    patientName: string,
+    baseline: PatientBaseline,
+    initialValues?: { heartRate: number; bpSystolic: number; bpDiastolic: number; spo2: number; temperature: number },
+  ) {
     this.patientId = patientId
     this.patientName = patientName
     this.baseline = baseline
 
-    // Initialize current values to baseline means with small random offset for diversity
-    this.currentValues = {
-      heartRate:   baseline.heartRate.mean + gaussianRandom() * baseline.heartRate.stdDev * 0.3,
-      bpSystolic:  baseline.systolic.mean + gaussianRandom() * baseline.systolic.stdDev * 0.3,
-      bpDiastolic: baseline.diastolic.mean + gaussianRandom() * baseline.diastolic.stdDev * 0.3,
-      spo2:        baseline.spo2.mean + gaussianRandom() * baseline.spo2.stdDev * 0.3,
-      temperature: baseline.temperature.mean + gaussianRandom() * baseline.temperature.stdDev * 0.3,
-    }
+    // Use provided initial values (e.g. from backfill) or baseline means with small random offset
+    this.currentValues = initialValues
+      ? { ...initialValues }
+      : {
+          heartRate:   baseline.heartRate.mean + gaussianRandom() * baseline.heartRate.stdDev * 0.3,
+          bpSystolic:  baseline.systolic.mean + gaussianRandom() * baseline.systolic.stdDev * 0.3,
+          bpDiastolic: baseline.diastolic.mean + gaussianRandom() * baseline.diastolic.stdDev * 0.3,
+          spo2:        baseline.spo2.mean + gaussianRandom() * baseline.spo2.stdDev * 0.3,
+          temperature: baseline.temperature.mean + gaussianRandom() * baseline.temperature.stdDev * 0.3,
+        }
   }
 
   /**

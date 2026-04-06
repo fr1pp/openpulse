@@ -214,6 +214,7 @@ router.get('/:patientId/history', requireAuth, (req, res) => {
     )
     .groupBy(bucketExpr)
     .orderBy(bucketExpr)
+    .limit(500)
     .all()
 
   res.json(readings as HistoricalReading[])

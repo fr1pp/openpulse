@@ -2,19 +2,8 @@ import type { VitalReadingPayload } from '@openpulse/shared'
 import { getDb } from '../db/connection.js'
 import { vitalReadings } from '../db/schema.js'
 
-/**
- * Persist a single vital reading to the SQLite database.
- *
- * better-sqlite3 is synchronous, so this is a simple blocking call.
- * At 6 patients x 1 write per 5s = 1.2 writes/sec, this is negligible.
- *
- * HR, systolic, diastolic are integers in schema -- round them.
- * SpO2 and temperature are real (float) -- keep decimal precision
- * (round temperature to 1 decimal).
- */
-export function persistReading(reading: VitalReadingPayload): void {
-  const db = getDb()
-  db.insert(vitalReadings).values({
+function toRow(reading: VitalReadingPayload) {
+  return {
     patientId: reading.patientId,
     heartRate: reading.heartRate !== null ? Math.round(reading.heartRate) : null,
     bpSystolic: reading.bpSystolic !== null ? Math.round(reading.bpSystolic) : null,
@@ -23,5 +12,41 @@ export function persistReading(reading: VitalReadingPayload): void {
     temperature: reading.temperature !== null ? Math.round(reading.temperature * 10) / 10 : null,
     isAnomaly: reading.isAnomaly,
     recordedAt: reading.recordedAt,
-  }).run()
+  }
+}
+
+/**
+ * Batches vital reading inserts and flushes them in a single
+ * multi-row INSERT transaction on a timer.
+ *
+ * At 50 patients x 1 reading per 5s = 10 inserts/sec. Without batching,
+ * each insert is a separate SQLite transaction (with fsync overhead).
+ * Batching to 1 transaction/sec reduces write contention by ~10x.
+ */
+export class BatchPersister {
+  private buffer: VitalReadingPayload[] = []
+  private intervalId: ReturnType<typeof setInterval> | null = null
+
+  enqueue(reading: VitalReadingPayload): void {
+    this.buffer.push(reading)
+  }
+
+  start(intervalMs = 1000): void {
+    this.intervalId = setInterval(() => this.flush(), intervalMs)
+  }
+
+  stop(): void {
+    if (this.intervalId) {
+      clearInterval(this.intervalId)
+      this.intervalId = null
+    }
+    this.flush()
+  }
+
+  private flush(): void {
+    if (this.buffer.length === 0) return
+    const batch = this.buffer.splice(0)
+    const db = getDb()
+    db.insert(vitalReadings).values(batch.map(toRow)).run()
+  }
 }

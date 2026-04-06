@@ -39,7 +39,7 @@ export interface ClientToServerEvents {
 }
 
 /** Time range options for historical chart queries */
-export type TimeRange = '1h' | '6h' | '24h' | '7d' | '30d'
+export type TimeRange = '1h' | '6h' | '1d' | '7d'
 
 /** Aggregation bucket sizes for server-side averaging */
 export type AggregationBucket = '1m' | '5m' | '30m' | '2h'

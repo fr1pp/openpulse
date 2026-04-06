@@ -1,12 +1,10 @@
 import type { Server, Socket } from 'socket.io'
-import { eq } from 'drizzle-orm'
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
 } from '@openpulse/shared'
 import type { AuthPayload } from '../middleware/auth.js'
-import { getDb } from '../db/connection.js'
-import { patients } from '../db/schema.js'
+import { getCachedPatientIds } from './patient-cache.js'
 
 type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>
 type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>
@@ -23,20 +21,15 @@ export function handleConnection(io: TypedServer, socket: TypedSocket): void {
   const user = socket.data.user as AuthPayload
 
   if (user.role === 'healthcare_pro') {
-    // Join all active patient rooms
-    const db = getDb()
-    const activePatients = db
-      .select({ id: patients.id })
-      .from(patients)
-      .where(eq(patients.isActive, true))
-      .all()
+    // Join all active patient rooms (uses cached list to avoid DB query per connection)
+    const activePatientIds = getCachedPatientIds()
 
-    for (const patient of activePatients) {
-      socket.join(`patient:${patient.id}`)
+    for (const id of activePatientIds) {
+      socket.join(`patient:${id}`)
     }
 
     console.log(
-      `[Socket] Healthcare pro ${user.sub} connected, joined ${activePatients.length} patient rooms`,
+      `[Socket] Healthcare pro ${user.sub} connected, joined ${activePatientIds.length} patient rooms`,
     )
   } else if (user.role === 'patient') {
     // Patient joins only their own room

@@ -41,7 +41,7 @@ export class SimulatorEngine {
   private patients: Map<number, PatientState> = new Map()
   private intervalId: ReturnType<typeof setInterval> | null = null
   private running: boolean = false
-  private tickIntervalMs: number = 5000
+  private tickIntervalMs: number = 30_000
   private onReading: (reading: VitalReadingPayload) => void
   private onEvent: (event: SimulatorEventPayload) => void
 
@@ -52,7 +52,7 @@ export class SimulatorEngine {
   ) {
     this.onReading = onReading
     this.onEvent = onEvent
-    this.tickIntervalMs = options?.tickIntervalMs ?? 5000
+    this.tickIntervalMs = options?.tickIntervalMs ?? 30_000
     this.clock = new SimulatedClock(options?.speedMultiplier ?? 1)
   }
 
@@ -223,10 +223,15 @@ export class SimulatorEngine {
   /**
    * Add a patient to the simulation.
    */
-  addPatient(id: number, name: string, baseline?: PatientBaseline): void {
+  addPatient(
+    id: number,
+    name: string,
+    baseline?: PatientBaseline,
+    initialValues?: { heartRate: number; bpSystolic: number; bpDiastolic: number; spo2: number; temperature: number },
+  ): void {
     if (this.patients.has(id)) return
     const patientBaseline = baseline ?? getBaselines()[id] ?? getDefaultBaseline()
-    const state = new PatientState(id, name, patientBaseline)
+    const state = new PatientState(id, name, patientBaseline, initialValues)
     this.patients.set(id, state)
     console.log(`[Simulator] Added patient ${name} (ID: ${id})`)
   }
@@ -246,13 +251,16 @@ export class SimulatorEngine {
    * Sync the simulator with the current patient list from the database.
    * Adds new patients and removes deleted ones.
    */
-  refreshPatients(patientList: Array<{ id: number; firstName: string; lastName: string }>): void {
+  refreshPatients(
+    patientList: Array<{ id: number; firstName: string; lastName: string }>,
+    initialValuesMap?: Map<number, { heartRate: number; bpSystolic: number; bpDiastolic: number; spo2: number; temperature: number }>,
+  ): void {
     const activeIds = new Set(patientList.map(p => p.id))
 
     // Add new patients
     for (const p of patientList) {
       if (!this.patients.has(p.id)) {
-        this.addPatient(p.id, `${p.firstName} ${p.lastName}`)
+        this.addPatient(p.id, `${p.firstName} ${p.lastName}`, undefined, initialValuesMap?.get(p.id))
       }
     }
 
