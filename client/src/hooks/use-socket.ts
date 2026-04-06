@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { socket } from '@/lib/socket'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@/hooks/use-auth'
 
 /**
  * Manages socket lifecycle tied to authentication state.

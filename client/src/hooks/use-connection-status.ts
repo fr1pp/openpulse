@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { socket } from '@/lib/socket'
-import { vitalsKeys } from '@/api/queries/vitals'
 
 export type ConnectionState = 'connected' | 'reconnecting' | 'disconnected'
 
@@ -39,8 +38,18 @@ export function useConnectionStatus(): ConnectionStatus {
     function onReconnect() {
       setStatus('connected')
       setReconnectAttempt(0)
-      // Invalidate vitals queries to trigger backfill after reconnection
-      queryClient.invalidateQueries({ queryKey: vitalsKeys.all })
+      // Invalidate only active latest + recent queries to trigger backfill.
+      // History queries have 5min staleTime and will naturally refetch when accessed.
+      // Using refetchType: 'active' ensures only queries with mounted observers refetch,
+      // preventing a thundering herd of requests for patients the user isn't viewing.
+      queryClient.invalidateQueries({
+        queryKey: ['vitals', 'latest'],
+        refetchType: 'active',
+      })
+      queryClient.invalidateQueries({
+        queryKey: ['vitals', 'recent'],
+        refetchType: 'active',
+      })
     }
 
     socket.on('connect', onConnect)

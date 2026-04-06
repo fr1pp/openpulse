@@ -3,7 +3,7 @@ import type { TimeRange } from '@openpulse/shared'
 
 const DEFAULT_STORAGE_KEY = 'openpulse-time-range'
 const DEFAULT_RANGE: TimeRange = '6h'
-const VALID_RANGES: TimeRange[] = ['6h', '24h', '7d', '30d']
+const VALID_RANGES: TimeRange[] = ['1h', '6h', '1d', '7d']
 
 /**
  * Session-persistent time range state.

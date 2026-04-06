@@ -4,7 +4,7 @@ import { socket } from '@/lib/socket'
 import { vitalsKeys } from '@/api/queries/vitals'
 import type { VitalReadingPayload } from '@openpulse/shared'
 
-const MAX_RECENT_READINGS = 360 // 30 min at 5s intervals
+const MAX_RECENT_READINGS = 60 // 30 min at 30s intervals
 
 /**
  * Bridges Socket.io vitals events into TanStack Query cache.
