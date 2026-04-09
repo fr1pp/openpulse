@@ -10,7 +10,7 @@ import { config } from './lib/config.js'
 import { authRouter } from './routes/auth.js'
 import { vitalsRouter } from './routes/vitals.js'
 import { patientsRouter } from './routes/patients.js'
-import { simulatorRouter, setEngine } from './routes/simulator.js'
+import { simulatorRouter, setEngine, bufferEvent } from './routes/simulator.js'
 import { initSocketServer } from './socket/index.js'
 import { BatchEmitter } from './socket/batch-emitter.js'
 import { setCachedPatientIds } from './socket/patient-cache.js'
@@ -67,8 +67,9 @@ const engine = new SimulatorEngine(
     batchPersister.enqueue(reading)
     batchEmitter.enqueue(reading)
   },
-  // onEvent: broadcast simulator events to all connected sockets
+  // onEvent: broadcast simulator events + buffer for hydration on refresh
   (event) => {
+    bufferEvent(event)
     io.emit('simulator:event', event)
   }
 )

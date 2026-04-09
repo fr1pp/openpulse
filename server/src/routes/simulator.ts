@@ -2,13 +2,20 @@ import { Router, type Router as RouterType } from 'express'
 import { requireAuth } from '../middleware/auth.js'
 import type { SimulatorEngine } from '../simulator/engine.js'
 import { getAllScenarios } from '../simulator/scenarios.js'
-import type { ScenarioId } from '@openpulse/shared'
+import type { ScenarioId, SimulatorEventPayload } from '@openpulse/shared'
 
 const router: RouterType = Router()
 
 // Module-level engine reference. Set by setEngine() during server initialization.
-// The simulator engine is wired in Plan 03-03; until then, endpoints return 503.
 let engine: SimulatorEngine | null = null
+
+// Server-side ring buffer so clients can hydrate recent events after a refresh.
+const MAX_BUFFERED_EVENTS = 50
+let eventBuffer: SimulatorEventPayload[] = []
+
+export function bufferEvent(event: SimulatorEventPayload): void {
+  eventBuffer = [event, ...eventBuffer].slice(0, MAX_BUFFERED_EVENTS)
+}
 
 /**
  * Set the simulator engine reference.
@@ -142,6 +149,14 @@ router.post('/reset-all', requireAuth, (_req, res) => {
  */
 router.get('/scenarios', requireAuth, (_req, res) => {
   res.json(getAllScenarios())
+})
+
+/**
+ * GET /api/simulator/events
+ * Returns the recent event buffer so clients can hydrate after a refresh.
+ */
+router.get('/events', requireAuth, (_req, res) => {
+  res.json(eventBuffer)
 })
 
 export { router as simulatorRouter }

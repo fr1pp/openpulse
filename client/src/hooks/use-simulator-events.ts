@@ -3,10 +3,11 @@ import { socket } from '@/lib/socket'
 import type { SimulatorEventPayload } from '@openpulse/shared'
 
 // Module-level event buffer — survives component mount/unmount cycles.
-const MAX_EVENTS = 30
+const MAX_EVENTS = 50
 let events: SimulatorEventPayload[] = []
 let listeners = new Set<() => void>()
 let listening = false
+let hydrated = false
 
 function notify() {
   for (const cb of listeners) cb()
@@ -21,9 +22,28 @@ function startSocketListener() {
   })
 }
 
+// Fetch buffered events from the server so alerts survive page refresh.
+// Called once on first subscribe; subsequent mounts reuse the module-level buffer.
+async function hydrate() {
+  if (hydrated) return
+  hydrated = true
+  try {
+    const res = await fetch('/api/simulator/events', { credentials: 'include' })
+    if (!res.ok) return
+    const serverEvents: SimulatorEventPayload[] = await res.json()
+    if (serverEvents.length > 0 && events.length === 0) {
+      events = serverEvents.slice(0, MAX_EVENTS)
+      notify()
+    }
+  } catch {
+    // Non-critical — real-time events will still arrive via socket
+  }
+}
+
 function subscribe(cb: () => void) {
   listeners.add(cb)
   startSocketListener()
+  hydrate()
   return () => { listeners.delete(cb) }
 }
 
