@@ -21,11 +21,10 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r --if-present run test",
     "test:coverage": "pnpm -r --if-present run test:coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "pnpm --filter @openpulse/client test:e2e"
   },
   "devDependencies": {
-    "@playwright/test": "^1.59.1",
-    "@vitejs/plugin-react": "^5.1.4",
+    "@types/node": "^25.5.2",
     "@vitest/coverage-v8": "^4.1.3",
     "typescript": "^5.9.3",
     "vitest": "^4.1.3"
