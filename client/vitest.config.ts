@@ -1,25 +1,15 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { defineConfig, mergeConfig } from "vitest/config";
+import viteConfig from "./vite.config";
 
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
-
-const __dirname = fileURLToPath(new URL(".", import.meta.url));
-
-// Does NOT include TanStackRouterVite — that plugin writes files to disk
-// and is unnecessary during test runs.
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: [{ find: "@", replacement: path.resolve(__dirname, "./src") }],
-  },
+export default mergeConfig(viteConfig, defineConfig({
   test: {
     name: "client",
-    globals: true,
     environment: "jsdom",
-    alias: [{ find: "@", replacement: path.resolve(__dirname, "./src") }],
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    clearMocks: true,
+    restoreMocks: true,
+    unstubGlobals: true,
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
@@ -27,4 +17,4 @@ export default defineConfig({
       exclude: ["src/routeTree.gen.ts", "src/vite-env.d.ts", "src/main.tsx", "src/test/**"],
     },
   },
-});
+}));

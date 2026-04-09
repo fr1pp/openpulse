@@ -1,3 +1,5 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { compactRelativeTime } from "@/components/charts/chart-config";
 
 // Fixed "now" used for all tests

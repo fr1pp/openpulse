@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useMediaQuery } from "@/hooks/use-media-query";
 
@@ -19,10 +19,6 @@ function createMatchMediaMock(matches: boolean) {
     },
   };
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("useMediaQuery", () => {
   it("returns true when matchMedia mock has matches: true", () => {

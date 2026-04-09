@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import { patientFormSchema } from "@/lib/patient-schema";
 
 const VALID_PATIENT = {

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -19,10 +19,6 @@ function createMatchMediaMock(matches: boolean) {
     },
   };
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe("useIsMobile", () => {
   it("returns true when media query matches (screen < 768px)", () => {

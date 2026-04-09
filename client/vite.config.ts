@@ -5,15 +5,23 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const isTest = Boolean(process.env.VITEST);
+
 export default defineConfig({
   plugins: [
     // ORDER MATTERS: TanStack Router MUST be first
-    tanstackRouter({
-      target: "react",
-      autoCodeSplitting: true,
-    }),
+    // Excluded during test runs — the plugin writes files to disk
+    ...(!isTest
+      ? [
+          tanstackRouter({
+            target: "react",
+            autoCodeSplitting: true,
+          }),
+        ]
+      : []),
     react(),
-    tailwindcss(),
+    // Excluded during test runs — unnecessary overhead
+    ...(!isTest ? [tailwindcss()] : []),
     // basicSsl(),
   ],
   resolve: {
