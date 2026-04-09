@@ -1,7 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useId } from 'react'
+import { useForm } from '@tanstack/react-form'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
 
 interface LoginFormProps {
   onSubmit: (email: string, password: string) => void
@@ -10,52 +13,120 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const errorId = useId()
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault()
-    onSubmit(email, password)
-  }
+  const form = useForm({
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+    onSubmit: async ({ value }) => {
+      onSubmit(value.email, value.password)
+    },
+  })
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        form.handleSubmit()
+      }}
+      className="flex flex-col gap-5"
+      aria-describedby={error ? errorId : undefined}
+      noValidate
+    >
       {error && (
-        <div className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div
+          id={errorId}
+          role="alert"
+          aria-live="polite"
+          className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
           {error}
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="email">Email address</Label>
-        <Input
-          id="email"
-          type="email"
-          autoComplete="email"
-          placeholder="name@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          disabled={isPending}
-        />
-      </div>
+      <form.Field
+        name="email"
+        validators={{
+          onBlur: z.email({ message: 'Enter a valid email address' }).min(1, 'Email is required'),
+        }}
+      >
+        {(field) => (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={field.name}>Email address</Label>
+            <Input
+              id={field.name}
+              name={field.name}
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              disabled={isPending}
+              aria-required="true"
+              aria-invalid={
+                field.state.meta.isTouched &&
+                field.state.meta.errors.length > 0
+              }
+              className="h-9"
+            />
+            {field.state.meta.isTouched &&
+              field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive" role="alert">
+                  {field.state.meta.errors.join(', ')}
+                </p>
+              )}
+          </div>
+        )}
+      </form.Field>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="Enter your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          disabled={isPending}
-        />
-      </div>
+      <form.Field
+        name="password"
+        validators={{
+          onBlur: z.string().min(1, 'Password is required'),
+        }}
+      >
+        {(field) => (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={field.name}>Password</Label>
+            <Input
+              id={field.name}
+              name={field.name}
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(e) => field.handleChange(e.target.value)}
+              disabled={isPending}
+              aria-required="true"
+              aria-invalid={
+                field.state.meta.isTouched &&
+                field.state.meta.errors.length > 0
+              }
+              className="h-9"
+            />
+            {field.state.meta.isTouched &&
+              field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive" role="alert">
+                  {field.state.meta.errors.join(', ')}
+                </p>
+              )}
+          </div>
+        )}
+      </form.Field>
 
-      <Button type="submit" disabled={isPending} className="mt-1 h-10">
-        {isPending ? 'Signing in...' : 'Sign In'}
+      <Button
+        type="submit"
+        disabled={isPending}
+        size="lg"
+        className="mt-1 w-full gap-2"
+      >
+        {isPending && <Spinner className="size-4" aria-hidden="true" />}
+        {isPending ? 'Signing in…' : 'Sign in'}
       </Button>
     </form>
   )
