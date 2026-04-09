@@ -1,6 +1,8 @@
-import { getDb } from '../db/connection.js'
-import { vitalReadings } from '../db/schema.js'
-import { lt } from 'drizzle-orm'
+import { lt } from "drizzle-orm";
+
+import { getDb } from "../db/connection.js";
+import { vitalReadings } from "../db/schema.js";
+import { log } from "../lib/logger.js";
 
 /**
  * Delete vital readings older than the specified retention period.
@@ -9,14 +11,14 @@ import { lt } from 'drizzle-orm'
  * @returns Number of deleted rows
  */
 export function pruneOldReadings(retentionDays = 30): number {
-  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString()
-  const db = getDb()
-  const result = db.delete(vitalReadings).where(lt(vitalReadings.recordedAt, cutoff)).run()
-  const deleted = result.changes
+  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
+  const db = getDb();
+  const result = db.delete(vitalReadings).where(lt(vitalReadings.recordedAt, cutoff)).run();
+  const deleted = result.changes;
   if (deleted > 0) {
-    console.log(`[Pruning] Pruned ${deleted} readings older than ${retentionDays} days`)
+    log(`[Pruning] Pruned ${deleted} readings older than ${retentionDays} days`);
   }
-  return deleted
+  return deleted;
 }
 
 /**
@@ -28,9 +30,9 @@ export function pruneOldReadings(retentionDays = 30): number {
  */
 export function startPruningSchedule(intervalHours = 6): ReturnType<typeof setInterval> {
   // Run immediately on startup
-  pruneOldReadings()
+  pruneOldReadings();
 
   // Schedule recurring pruning
-  const intervalMs = intervalHours * 60 * 60 * 1000
-  return setInterval(() => pruneOldReadings(), intervalMs)
+  const intervalMs = intervalHours * 60 * 60 * 1000;
+  return setInterval(() => pruneOldReadings(), intervalMs);
 }

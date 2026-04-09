@@ -1,6 +1,7 @@
-import type { VitalReadingPayload } from '@openpulse/shared'
-import { getDb } from '../db/connection.js'
-import { vitalReadings } from '../db/schema.js'
+import type { VitalReadingPayload } from "@openpulse/shared";
+
+import { getDb } from "../db/connection.js";
+import { vitalReadings } from "../db/schema.js";
 
 function toRow(reading: VitalReadingPayload) {
   return {
@@ -12,7 +13,7 @@ function toRow(reading: VitalReadingPayload) {
     temperature: reading.temperature !== null ? Math.round(reading.temperature * 10) / 10 : null,
     isAnomaly: reading.isAnomaly,
     recordedAt: reading.recordedAt,
-  }
+  };
 }
 
 /**
@@ -24,29 +25,29 @@ function toRow(reading: VitalReadingPayload) {
  * Batching to 1 transaction/sec reduces write contention by ~10x.
  */
 export class BatchPersister {
-  private buffer: VitalReadingPayload[] = []
-  private intervalId: ReturnType<typeof setInterval> | null = null
+  private buffer: VitalReadingPayload[] = [];
+  private intervalId: ReturnType<typeof setInterval> | null = null;
 
   enqueue(reading: VitalReadingPayload): void {
-    this.buffer.push(reading)
+    this.buffer.push(reading);
   }
 
   start(intervalMs = 1000): void {
-    this.intervalId = setInterval(() => this.flush(), intervalMs)
+    this.intervalId = setInterval(() => this.flush(), intervalMs);
   }
 
   stop(): void {
     if (this.intervalId) {
-      clearInterval(this.intervalId)
-      this.intervalId = null
+      clearInterval(this.intervalId);
+      this.intervalId = null;
     }
-    this.flush()
+    this.flush();
   }
 
   private flush(): void {
-    if (this.buffer.length === 0) return
-    const batch = this.buffer.splice(0)
-    const db = getDb()
-    db.insert(vitalReadings).values(batch.map(toRow)).run()
+    if (this.buffer.length === 0) return;
+    const batch = this.buffer.splice(0);
+    const db = getDb();
+    db.insert(vitalReadings).values(batch.map(toRow)).run();
   }
 }

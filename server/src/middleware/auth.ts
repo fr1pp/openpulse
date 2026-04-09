@@ -1,54 +1,55 @@
-import jwt from 'jsonwebtoken'
-import type { Request, Response, NextFunction } from 'express'
-import { config } from '../lib/config.js'
+import type { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
+
+import { config } from "../lib/config.js";
 
 export interface AuthPayload {
-  sub: number
-  role: 'clinician' | 'patient'
-  email?: string
-  accessCode?: string
-  adminRole?: 'admin' | 'member'
+  sub: number;
+  role: "clinician" | "patient";
+  email?: string;
+  accessCode?: string;
+  adminRole?: "admin" | "member";
 }
 
 declare global {
   namespace Express {
     interface Request {
-      user?: AuthPayload
+      user?: AuthPayload;
     }
   }
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const token = req.cookies?.token
+  const token = req.cookies?.token;
   if (!token) {
-    res.status(401).json({ error: 'Authentication required' })
-    return
+    res.status(401).json({ error: "Authentication required" });
+    return;
   }
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret) as unknown as AuthPayload
-    req.user = decoded
-    next()
+    const decoded = jwt.verify(token, config.jwtSecret) as unknown as AuthPayload;
+    req.user = decoded;
+    next();
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' })
-    return
+    res.status(401).json({ error: "Invalid or expired token" });
+    return;
   }
 }
 
-export function requireRole(role: 'clinician' | 'patient') {
+export function requireRole(role: "clinician" | "patient") {
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== role) {
-      res.status(403).json({ error: 'Forbidden' })
-      return
+      res.status(403).json({ error: "Forbidden" });
+      return;
     }
-    next()
-  }
+    next();
+  };
 }
 
 export function requireAdminRole(req: Request, res: Response, next: NextFunction) {
-  if (req.user?.adminRole !== 'admin') {
-    res.status(403).json({ error: 'Admin role required' })
-    return
+  if (req.user?.adminRole !== "admin") {
+    res.status(403).json({ error: "Admin role required" });
+    return;
   }
-  next()
+  next();
 }

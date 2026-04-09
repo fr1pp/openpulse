@@ -1,51 +1,67 @@
 // Per-patient mutable simulation state.
 // Tracks current vital values, active scenarios, and anomaly status.
 
-import type { PatientBaseline, PatientSimState, ScenarioId, ScenarioDefinition } from '@openpulse/shared'
-import type { OUParams } from './generators.js'
-import { gaussianRandom } from './generators.js'
+import type {
+  PatientBaseline,
+  PatientSimState,
+  ScenarioId,
+  ScenarioDefinition,
+} from "@openpulse/shared";
+
+import type { OUParams } from "./generators.js";
+import { gaussianRandom } from "./generators.js";
 
 interface ActiveScenario {
-  id: ScenarioId
-  name: string
-  expiresAt: number // simulated time in ms
-  parameterOverrides: Record<string, { muShift?: number; sigmaMultiplier?: number; thetaMultiplier?: number }>
+  id: ScenarioId;
+  name: string;
+  expiresAt: number; // simulated time in ms
+  parameterOverrides: Record<
+    string,
+    { muShift?: number; sigmaMultiplier?: number; thetaMultiplier?: number }
+  >;
 }
 
 export class PatientState {
-  patientId: number
-  patientName: string
+  patientId: number;
+  patientName: string;
   currentValues: {
-    heartRate: number
-    bpSystolic: number
-    bpDiastolic: number
-    spo2: number
-    temperature: number
-  }
-  baseline: PatientBaseline
-  activeScenario: ActiveScenario | null = null
-  isAnomaly: boolean = false
+    heartRate: number;
+    bpSystolic: number;
+    bpDiastolic: number;
+    spo2: number;
+    temperature: number;
+  };
+  baseline: PatientBaseline;
+  activeScenario: ActiveScenario | null = null;
+  isAnomaly: boolean = false;
 
   constructor(
     patientId: number,
     patientName: string,
     baseline: PatientBaseline,
-    initialValues?: { heartRate: number; bpSystolic: number; bpDiastolic: number; spo2: number; temperature: number },
+    initialValues?: {
+      heartRate: number;
+      bpSystolic: number;
+      bpDiastolic: number;
+      spo2: number;
+      temperature: number;
+    }
   ) {
-    this.patientId = patientId
-    this.patientName = patientName
-    this.baseline = baseline
+    this.patientId = patientId;
+    this.patientName = patientName;
+    this.baseline = baseline;
 
     // Use provided initial values (e.g. from backfill) or baseline means with small random offset
     this.currentValues = initialValues
       ? { ...initialValues }
       : {
-          heartRate:   baseline.heartRate.mean + gaussianRandom() * baseline.heartRate.stdDev * 0.3,
-          bpSystolic:  baseline.systolic.mean + gaussianRandom() * baseline.systolic.stdDev * 0.3,
+          heartRate: baseline.heartRate.mean + gaussianRandom() * baseline.heartRate.stdDev * 0.3,
+          bpSystolic: baseline.systolic.mean + gaussianRandom() * baseline.systolic.stdDev * 0.3,
           bpDiastolic: baseline.diastolic.mean + gaussianRandom() * baseline.diastolic.stdDev * 0.3,
-          spo2:        baseline.spo2.mean + gaussianRandom() * baseline.spo2.stdDev * 0.3,
-          temperature: baseline.temperature.mean + gaussianRandom() * baseline.temperature.stdDev * 0.3,
-        }
+          spo2: baseline.spo2.mean + gaussianRandom() * baseline.spo2.stdDev * 0.3,
+          temperature:
+            baseline.temperature.mean + gaussianRandom() * baseline.temperature.stdDev * 0.3,
+        };
   }
 
   /**
@@ -58,14 +74,14 @@ export class PatientState {
       name: scenario.name,
       expiresAt: expiresAtSimTime,
       parameterOverrides: scenario.parameterOverrides,
-    }
+    };
   }
 
   /**
    * Remove the active scenario (called when scenario duration expires).
    */
   clearScenario(): void {
-    this.activeScenario = null
+    this.activeScenario = null;
   }
 
   /**
@@ -73,17 +89,17 @@ export class PatientState {
    * Scenario overrides shift mu, multiply sigma and theta.
    */
   getEffectiveParams(vitalType: string, baseOU: OUParams): OUParams {
-    if (!this.activeScenario) return baseOU
+    if (!this.activeScenario) return baseOU;
 
-    const overrides = this.activeScenario.parameterOverrides[vitalType]
-    if (!overrides) return baseOU
+    const overrides = this.activeScenario.parameterOverrides[vitalType];
+    if (!overrides) return baseOU;
 
     return {
       theta: baseOU.theta * (overrides.thetaMultiplier ?? 1),
       mu: baseOU.mu + (overrides.muShift ?? 0),
       sigma: baseOU.sigma * (overrides.sigmaMultiplier ?? 1),
       dt: baseOU.dt,
-    }
+    };
   }
 
   /**
@@ -91,14 +107,14 @@ export class PatientState {
    */
   resetToBaseline(): void {
     this.currentValues = {
-      heartRate:   this.baseline.heartRate.mean,
-      bpSystolic:  this.baseline.systolic.mean,
+      heartRate: this.baseline.heartRate.mean,
+      bpSystolic: this.baseline.systolic.mean,
       bpDiastolic: this.baseline.diastolic.mean,
-      spo2:        this.baseline.spo2.mean,
+      spo2: this.baseline.spo2.mean,
       temperature: this.baseline.temperature.mean,
-    }
-    this.activeScenario = null
-    this.isAnomaly = false
+    };
+    this.activeScenario = null;
+    this.isAnomaly = false;
   }
 
   /**
@@ -117,6 +133,6 @@ export class PatientState {
           }
         : null,
       isAnomaly: this.isAnomaly,
-    }
+    };
   }
 }

@@ -1,11 +1,12 @@
-import { Router, type Router as RouterType } from 'express'
-import { eq, and, gte, lte, desc, asc, avg, min, max, sql } from 'drizzle-orm'
-import { requireAuth } from '../middleware/auth.js'
-import { getDb } from '../db/connection.js'
-import { vitalReadings } from '../db/schema.js'
-import type { HistoricalReading, AggregationBucket } from '@openpulse/shared'
+import type { HistoricalReading, AggregationBucket } from "@openpulse/shared";
+import { eq, and, gte, lte, desc, asc, avg, min, max, sql } from "drizzle-orm";
+import { Router, type Router as RouterType } from "express";
 
-const router: RouterType = Router()
+import { getDb } from "../db/connection.js";
+import { vitalReadings } from "../db/schema.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const router: RouterType = Router();
 
 /**
  * GET /api/vitals/:patientId/recent
@@ -19,40 +20,34 @@ const router: RouterType = Router()
  *
  * Role enforcement: patients can only access their own data.
  */
-router.get('/:patientId/recent', requireAuth, (req, res) => {
-  const rawId = req.params.patientId
-  const patientId = parseInt(Array.isArray(rawId) ? rawId[0] : rawId, 10)
+router.get("/:patientId/recent", requireAuth, (req, res) => {
+  const rawId = req.params.patientId;
+  const patientId = parseInt(Array.isArray(rawId) ? rawId[0] : rawId, 10);
   if (isNaN(patientId)) {
-    res.status(400).json({ error: 'Invalid patient ID' })
-    return
+    res.status(400).json({ error: "Invalid patient ID" });
+    return;
   }
 
   // Patients can only see their own data
-  if (req.user!.role === 'patient' && req.user!.sub !== patientId) {
-    res.status(403).json({ error: 'Forbidden' })
-    return
+  if (req.user!.role === "patient" && req.user!.sub !== patientId) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
   }
 
-  const since = (req.query.since as string) ||
-    new Date(Date.now() - 30 * 60 * 1000).toISOString()
-  const limit = Math.min(parseInt((req.query.limit as string) || '360', 10), 1000)
+  const since = (req.query.since as string) || new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const limit = Math.min(parseInt((req.query.limit as string) || "360", 10), 1000);
 
-  const db = getDb()
+  const db = getDb();
   const readings = db
     .select()
     .from(vitalReadings)
-    .where(
-      and(
-        eq(vitalReadings.patientId, patientId),
-        gte(vitalReadings.recordedAt, since),
-      ),
-    )
+    .where(and(eq(vitalReadings.patientId, patientId), gte(vitalReadings.recordedAt, since)))
     .orderBy(asc(vitalReadings.recordedAt))
     .limit(limit)
-    .all()
+    .all();
 
-  res.json(readings)
-})
+  res.json(readings);
+});
 
 /**
  * GET /api/vitals/:patientId/latest
@@ -62,31 +57,31 @@ router.get('/:patientId/recent', requireAuth, (req, res) => {
  *
  * Role enforcement: patients can only access their own data.
  */
-router.get('/:patientId/latest', requireAuth, (req, res) => {
-  const rawId = req.params.patientId
-  const patientId = parseInt(Array.isArray(rawId) ? rawId[0] : rawId, 10)
+router.get("/:patientId/latest", requireAuth, (req, res) => {
+  const rawId = req.params.patientId;
+  const patientId = parseInt(Array.isArray(rawId) ? rawId[0] : rawId, 10);
   if (isNaN(patientId)) {
-    res.status(400).json({ error: 'Invalid patient ID' })
-    return
+    res.status(400).json({ error: "Invalid patient ID" });
+    return;
   }
 
   // Patients can only see their own data
-  if (req.user!.role === 'patient' && req.user!.sub !== patientId) {
-    res.status(403).json({ error: 'Forbidden' })
-    return
+  if (req.user!.role === "patient" && req.user!.sub !== patientId) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
   }
 
-  const db = getDb()
+  const db = getDb();
   const reading = db
     .select()
     .from(vitalReadings)
     .where(eq(vitalReadings.patientId, patientId))
     .orderBy(desc(vitalReadings.recordedAt))
     .limit(1)
-    .get()
+    .get();
 
-  res.json(reading ?? null)
-})
+  res.json(reading ?? null);
+});
 
 /**
  * GET /api/vitals/:patientId/history
@@ -102,36 +97,36 @@ router.get('/:patientId/latest', requireAuth, (req, res) => {
  *
  * Role enforcement: patients can only access their own data.
  */
-router.get('/:patientId/history', requireAuth, (req, res) => {
-  const rawId = req.params.patientId
-  const patientId = parseInt(Array.isArray(rawId) ? rawId[0] : rawId, 10)
+router.get("/:patientId/history", requireAuth, (req, res) => {
+  const rawId = req.params.patientId;
+  const patientId = parseInt(Array.isArray(rawId) ? rawId[0] : rawId, 10);
   if (isNaN(patientId)) {
-    res.status(400).json({ error: 'Invalid patient ID' })
-    return
+    res.status(400).json({ error: "Invalid patient ID" });
+    return;
   }
 
   // Patients can only see their own data
-  if (req.user!.role === 'patient' && req.user!.sub !== patientId) {
-    res.status(403).json({ error: 'Forbidden' })
-    return
+  if (req.user!.role === "patient" && req.user!.sub !== patientId) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
   }
 
-  const since = req.query.since as string | undefined
+  const since = req.query.since as string | undefined;
   if (!since) {
-    res.status(400).json({ error: 'Missing required query parameter: since' })
-    return
+    res.status(400).json({ error: "Missing required query parameter: since" });
+    return;
   }
 
-  const until = (req.query.until as string) || new Date().toISOString()
-  const aggregate = req.query.aggregate === 'true'
-  const bucket = req.query.bucket as AggregationBucket | undefined
+  const until = (req.query.until as string) || new Date().toISOString();
+  const aggregate = req.query.aggregate === "true";
+  const bucket = req.query.bucket as AggregationBucket | undefined;
 
-  if (aggregate && bucket && !['1m', '5m', '30m', '1h', '2h'].includes(bucket)) {
-    res.status(400).json({ error: 'Invalid bucket value. Must be one of: 1m, 5m, 30m, 1h, 2h' })
-    return
+  if (aggregate && bucket && !["1m", "5m", "30m", "1h", "2h"].includes(bucket)) {
+    res.status(400).json({ error: "Invalid bucket value. Must be one of: 1m, 5m, 30m, 1h, 2h" });
+    return;
   }
 
-  const db = getDb()
+  const db = getDb();
 
   if (!aggregate) {
     // Raw mode: return all readings within the time window
@@ -142,12 +137,12 @@ router.get('/:patientId/history', requireAuth, (req, res) => {
         and(
           eq(vitalReadings.patientId, patientId),
           gte(vitalReadings.recordedAt, since),
-          lte(vitalReadings.recordedAt, until),
-        ),
+          lte(vitalReadings.recordedAt, until)
+        )
       )
       .orderBy(asc(vitalReadings.recordedAt))
       .limit(5000)
-      .all()
+      .all();
 
     const result: HistoricalReading[] = readings.map((r) => ({
       recordedAt: r.recordedAt,
@@ -156,36 +151,36 @@ router.get('/:patientId/history', requireAuth, (req, res) => {
       bpDiastolic: r.bpDiastolic,
       spo2: r.spo2,
       temperature: r.temperature,
-    }))
+    }));
 
-    res.json(result)
-    return
+    res.json(result);
+    return;
   }
 
   // Aggregated mode: bucket and compute avg/min/max per bucket
   if (!bucket) {
-    res.status(400).json({ error: 'bucket param is required when aggregate=true' })
-    return
+    res.status(400).json({ error: "bucket param is required when aggregate=true" });
+    return;
   }
 
   // Build bucket expression based on bucket size
-  let bucketExpr: ReturnType<typeof sql<string>>
+  let bucketExpr: ReturnType<typeof sql<string>>;
   switch (bucket) {
-    case '1m':
-      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:%M:00', recorded_at)`
-      break
-    case '5m':
-      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:', recorded_at) || printf('%02d', (CAST(strftime('%M', recorded_at) AS INTEGER) / 5) * 5) || ':00'`
-      break
-    case '30m':
-      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:', recorded_at) || printf('%02d', (CAST(strftime('%M', recorded_at) AS INTEGER) / 30) * 30) || ':00'`
-      break
-    case '1h':
-      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:00:00', recorded_at)`
-      break
-    case '2h':
-      bucketExpr = sql<string>`strftime('%Y-%m-%dT', recorded_at) || printf('%02d', (CAST(strftime('%H', recorded_at) AS INTEGER) / 2) * 2) || ':00:00'`
-      break
+    case "1m":
+      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:%M:00', recorded_at)`;
+      break;
+    case "5m":
+      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:', recorded_at) || printf('%02d', (CAST(strftime('%M', recorded_at) AS INTEGER) / 5) * 5) || ':00'`;
+      break;
+    case "30m":
+      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:', recorded_at) || printf('%02d', (CAST(strftime('%M', recorded_at) AS INTEGER) / 30) * 30) || ':00'`;
+      break;
+    case "1h":
+      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:00:00', recorded_at)`;
+      break;
+    case "2h":
+      bucketExpr = sql<string>`strftime('%Y-%m-%dT', recorded_at) || printf('%02d', (CAST(strftime('%H', recorded_at) AS INTEGER) / 2) * 2) || ':00:00'`;
+      break;
   }
 
   const readings = db
@@ -212,15 +207,15 @@ router.get('/:patientId/history', requireAuth, (req, res) => {
       and(
         eq(vitalReadings.patientId, patientId),
         gte(vitalReadings.recordedAt, since),
-        lte(vitalReadings.recordedAt, until),
-      ),
+        lte(vitalReadings.recordedAt, until)
+      )
     )
     .groupBy(bucketExpr)
     .orderBy(bucketExpr)
     .limit(500)
-    .all()
+    .all();
 
-  res.json(readings as HistoricalReading[])
-})
+  res.json(readings as HistoricalReading[]);
+});
 
-export { router as vitalsRouter }
+export { router as vitalsRouter };

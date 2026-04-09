@@ -1,16 +1,15 @@
-import type { Server as HttpServer } from 'http'
-import { Server } from 'socket.io'
-import { parse as parseCookie } from 'cookie'
-import jwt from 'jsonwebtoken'
-import type {
-  ServerToClientEvents,
-  ClientToServerEvents,
-} from '@openpulse/shared'
-import type { AuthPayload } from '../middleware/auth.js'
-import { config } from '../lib/config.js'
-import { handleConnection } from './handlers.js'
+import type { Server as HttpServer } from "node:http";
 
-export type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>
+import type { ServerToClientEvents, ClientToServerEvents } from "@openpulse/shared";
+import { parse as parseCookie } from "cookie";
+import jwt from "jsonwebtoken";
+import { Server } from "socket.io";
+
+import { config } from "../lib/config.js";
+import type { AuthPayload } from "../middleware/auth.js";
+import { handleConnection } from "./handlers.js";
+
+export type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 /**
  * Initialize Socket.io server with JWT cookie authentication and room management.
@@ -24,41 +23,40 @@ export type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>
 export function initSocketServer(httpServer: HttpServer): TypedServer {
   const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     cors: {
-      origin: process.env.NODE_ENV === 'production'
-        ? process.env.CLIENT_URL
-        : 'http://localhost:5173',
+      origin:
+        process.env.NODE_ENV === "production" ? process.env.CLIENT_URL : "http://localhost:5173",
       credentials: true,
     },
-  })
+  });
 
   // JWT auth middleware -- parse cookie manually for reliability
   // (io.engine.use(cookieParser()) may not always attach .cookies to
   // the Engine.IO request object, so we parse from the raw header)
   io.use((socket, next) => {
-    const rawCookie = socket.request.headers.cookie
+    const rawCookie = socket.request.headers.cookie;
     if (!rawCookie) {
-      return next(new Error('Authentication required'))
+      return next(new Error("Authentication required"));
     }
 
-    const cookies = parseCookie(rawCookie)
-    const token = cookies.token
+    const cookies = parseCookie(rawCookie);
+    const token = cookies.token;
     if (!token) {
-      return next(new Error('Authentication required'))
+      return next(new Error("Authentication required"));
     }
 
     try {
-      const decoded = jwt.verify(token, config.jwtSecret) as unknown as AuthPayload
-      socket.data.user = decoded
-      next()
+      const decoded = jwt.verify(token, config.jwtSecret) as unknown as AuthPayload;
+      socket.data.user = decoded;
+      next();
     } catch {
-      next(new Error('Invalid or expired token'))
+      next(new Error("Invalid or expired token"));
     }
-  })
+  });
 
   // Handle new connections
-  io.on('connection', (socket) => {
-    handleConnection(io, socket)
-  })
+  io.on("connection", (socket) => {
+    handleConnection(io, socket);
+  });
 
-  return io
+  return io;
 }

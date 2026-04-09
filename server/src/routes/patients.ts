@@ -1,11 +1,12 @@
-import { Router, type Router as RouterType } from 'express'
-import { eq, and } from 'drizzle-orm'
-import { requireAuth, requireRole, requireAdminRole } from '../middleware/auth.js'
-import { getDb } from '../db/connection.js'
-import { patients } from '../db/schema.js'
-import { generateAccessCode } from '../lib/access-code.js'
+import { eq, and } from "drizzle-orm";
+import { Router, type Router as RouterType } from "express";
 
-const router: RouterType = Router()
+import { getDb } from "../db/connection.js";
+import { patients } from "../db/schema.js";
+import { generateAccessCode } from "../lib/access-code.js";
+import { requireAuth, requireRole, requireAdminRole } from "../middleware/auth.js";
+
+const router: RouterType = Router();
 
 /**
  * GET /api/patients
@@ -15,8 +16,8 @@ const router: RouterType = Router()
  *
  * Role enforcement: clinician only.
  */
-router.get('/', requireAuth, requireRole('clinician'), (_req, res) => {
-  const db = getDb()
+router.get("/", requireAuth, requireRole("clinician"), (_req, res) => {
+  const db = getDb();
   const result = db
     .select({
       id: patients.id,
@@ -28,10 +29,10 @@ router.get('/', requireAuth, requireRole('clinician'), (_req, res) => {
     })
     .from(patients)
     .where(eq(patients.isActive, true))
-    .all()
+    .all();
 
-  res.json(result)
-})
+  res.json(result);
+});
 
 /**
  * GET /api/patients/:id
@@ -39,23 +40,23 @@ router.get('/', requireAuth, requireRole('clinician'), (_req, res) => {
  * Returns full patient data including accessCode and qrCodeData.
  * Role enforcement: any clinician.
  */
-router.get('/:id', requireAuth, requireRole('clinician'), (req, res) => {
-  const db = getDb()
-  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
+router.get("/:id", requireAuth, requireRole("clinician"), (req, res) => {
+  const db = getDb();
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
 
   const patient = db
     .select()
     .from(patients)
     .where(and(eq(patients.id, id), eq(patients.isActive, true)))
-    .get()
+    .get();
 
   if (!patient) {
-    res.status(404).json({ error: 'Patient not found' })
-    return
+    res.status(404).json({ error: "Patient not found" });
+    return;
   }
 
-  res.json(patient)
-})
+  res.json(patient);
+});
 
 /**
  * POST /api/patients
@@ -63,26 +64,26 @@ router.get('/:id', requireAuth, requireRole('clinician'), (req, res) => {
  * Creates a new patient with auto-generated 4-char access code.
  * Role enforcement: admin only.
  */
-router.post('/', requireAuth, requireRole('clinician'), requireAdminRole, (req, res) => {
-  const { firstName, lastName, dateOfBirth, gender } = req.body
+router.post("/", requireAuth, requireRole("clinician"), requireAdminRole, (req, res) => {
+  const { firstName, lastName, dateOfBirth, gender } = req.body;
 
   if (!firstName || !lastName || !dateOfBirth || !gender) {
-    res.status(400).json({ error: 'firstName, lastName, dateOfBirth, and gender are required' })
-    return
+    res.status(400).json({ error: "firstName, lastName, dateOfBirth, and gender are required" });
+    return;
   }
 
-  const db = getDb()
-  const accessCode = generateAccessCode()
-  const qrCodeData = `/portal/login?code=${accessCode}`
+  const db = getDb();
+  const accessCode = generateAccessCode();
+  const qrCodeData = `/portal/login?code=${accessCode}`;
 
   const newPatient = db
     .insert(patients)
     .values({ firstName, lastName, dateOfBirth, gender, accessCode, qrCodeData })
     .returning()
-    .get()
+    .get();
 
-  res.status(201).json(newPatient)
-})
+  res.status(201).json(newPatient);
+});
 
 /**
  * PATCH /api/patients/:id
@@ -90,39 +91,39 @@ router.post('/', requireAuth, requireRole('clinician'), requireAdminRole, (req, 
  * Updates patient demographics (firstName, lastName, dateOfBirth, gender).
  * Role enforcement: any clinician.
  */
-router.patch('/:id', requireAuth, requireRole('clinician'), (req, res) => {
-  const db = getDb()
-  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
+router.patch("/:id", requireAuth, requireRole("clinician"), (req, res) => {
+  const db = getDb();
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
 
-  const { firstName, lastName, dateOfBirth, gender } = req.body
-  const updates: Record<string, unknown> = {}
+  const { firstName, lastName, dateOfBirth, gender } = req.body;
+  const updates: Record<string, unknown> = {};
 
-  if (firstName !== undefined) updates.firstName = firstName
-  if (lastName !== undefined) updates.lastName = lastName
-  if (dateOfBirth !== undefined) updates.dateOfBirth = dateOfBirth
-  if (gender !== undefined) updates.gender = gender
+  if (firstName !== undefined) updates.firstName = firstName;
+  if (lastName !== undefined) updates.lastName = lastName;
+  if (dateOfBirth !== undefined) updates.dateOfBirth = dateOfBirth;
+  if (gender !== undefined) updates.gender = gender;
 
   if (Object.keys(updates).length === 0) {
-    res.status(400).json({ error: 'No fields to update' })
-    return
+    res.status(400).json({ error: "No fields to update" });
+    return;
   }
 
-  updates.updatedAt = new Date().toISOString()
+  updates.updatedAt = new Date().toISOString();
 
   const updated = db
     .update(patients)
     .set(updates)
     .where(and(eq(patients.id, id), eq(patients.isActive, true)))
     .returning()
-    .get()
+    .get();
 
   if (!updated) {
-    res.status(404).json({ error: 'Patient not found' })
-    return
+    res.status(404).json({ error: "Patient not found" });
+    return;
   }
 
-  res.json(updated)
-})
+  res.json(updated);
+});
 
 /**
  * DELETE /api/patients/:id
@@ -130,24 +131,24 @@ router.patch('/:id', requireAuth, requireRole('clinician'), (req, res) => {
  * Soft-deletes a patient by setting isActive=false.
  * Role enforcement: admin only.
  */
-router.delete('/:id', requireAuth, requireRole('clinician'), requireAdminRole, (req, res) => {
-  const db = getDb()
-  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
+router.delete("/:id", requireAuth, requireRole("clinician"), requireAdminRole, (req, res) => {
+  const db = getDb();
+  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
 
   const deleted = db
     .update(patients)
     .set({ isActive: false, updatedAt: new Date().toISOString() })
     .where(and(eq(patients.id, id), eq(patients.isActive, true)))
     .returning()
-    .get()
+    .get();
 
   if (!deleted) {
-    res.status(404).json({ error: 'Patient not found' })
-    return
+    res.status(404).json({ error: "Patient not found" });
+    return;
   }
 
-  res.json({ success: true })
-})
+  res.json({ success: true });
+});
 
 /**
  * PATCH /api/patients/:id/access-code
@@ -155,32 +156,38 @@ router.delete('/:id', requireAuth, requireRole('clinician'), requireAdminRole, (
  * Regenerates a unique access code for the patient.
  * Role enforcement: admin only.
  */
-router.patch('/:id/access-code', requireAuth, requireRole('clinician'), requireAdminRole, (req, res) => {
-  const db = getDb()
-  const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
+router.patch(
+  "/:id/access-code",
+  requireAuth,
+  requireRole("clinician"),
+  requireAdminRole,
+  (req, res) => {
+    const db = getDb();
+    const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
 
-  // Verify patient exists and is active
-  const existing = db
-    .select({ id: patients.id })
-    .from(patients)
-    .where(and(eq(patients.id, id), eq(patients.isActive, true)))
-    .get()
+    // Verify patient exists and is active
+    const existing = db
+      .select({ id: patients.id })
+      .from(patients)
+      .where(and(eq(patients.id, id), eq(patients.isActive, true)))
+      .get();
 
-  if (!existing) {
-    res.status(404).json({ error: 'Patient not found' })
-    return
+    if (!existing) {
+      res.status(404).json({ error: "Patient not found" });
+      return;
+    }
+
+    const newCode = generateAccessCode();
+    const newQrCodeData = `/portal/login?code=${newCode}`;
+
+    db.update(patients)
+      .set({ accessCode: newCode, qrCodeData: newQrCodeData, updatedAt: new Date().toISOString() })
+      .where(eq(patients.id, id))
+      .returning()
+      .get();
+
+    res.json({ id, accessCode: newCode, qrCodeData: newQrCodeData });
   }
+);
 
-  const newCode = generateAccessCode()
-  const newQrCodeData = `/portal/login?code=${newCode}`
-
-  db.update(patients)
-    .set({ accessCode: newCode, qrCodeData: newQrCodeData, updatedAt: new Date().toISOString() })
-    .where(eq(patients.id, id))
-    .returning()
-    .get()
-
-  res.json({ id, accessCode: newCode, qrCodeData: newQrCodeData })
-})
-
-export { router as patientsRouter }
+export { router as patientsRouter };
