@@ -25,7 +25,7 @@ export function PatientSortToggle({ sortBy, onSortChange }: PatientSortTogglePro
             key={mode}
             onClick={() => onSortChange(mode)}
             className={cn(
-              'rounded-full px-3 py-1 text-sm font-medium transition-all duration-150',
+              'rounded-full px-3 py-1 text-sm font-medium transition-colors duration-200',
               isActive
                 ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',

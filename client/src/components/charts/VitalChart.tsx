@@ -110,8 +110,8 @@ export function VitalChart({
 
   return (
     <ChartContainer config={config} className={cn('min-h-[200px] w-full', className)}>
-      <AreaChart data={data} accessibilityLayer onClick={handleChartClick} margin={{ left: 0, right: 0, top: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} />
+      <AreaChart data={data as VitalReadingPayload[]} accessibilityLayer onClick={handleChartClick} margin={{ left: 0, right: 0, top: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
         <XAxis
           dataKey="recordedAt"
           tickFormatter={tickFormatter ?? defaultFormatTick}

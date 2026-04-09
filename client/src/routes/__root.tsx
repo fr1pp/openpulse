@@ -32,9 +32,7 @@ function RootComponent() {
     <TooltipProvider delayDuration={300}>
       <div className="min-h-screen bg-background text-foreground">
         {auth.isAuthenticated && <SocketBridge />}
-        <main>
-          <Outlet />
-        </main>
+        <Outlet />
         <Toaster />
       </div>
     </TooltipProvider>

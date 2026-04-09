@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSimulatorStatus } from '@/hooks/use-simulator-status'
@@ -20,7 +19,6 @@ function SimulatorPage() {
   const [confirmReset, setConfirmReset] = useState(false)
 
   const patients = status?.patients ?? []
-  const isRunning = status?.running ?? false
 
   function handleResetAll() {
     if (!confirmReset) {
@@ -41,23 +39,10 @@ function SimulatorPage() {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 shrink-0">
-              <Terminal className="size-5 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Simulator
-            </h1>
-            <div
-              className={`w-2.5 h-2.5 rounded-full shrink-0 transition-colors ${
-                isRunning
-                  ? 'bg-emerald-500 shadow-[0_0_6px_2px_rgba(16,185,129,0.4)]'
-                  : 'bg-amber-500'
-              }`}
-              aria-label={isRunning ? 'Simulator running' : 'Simulator paused'}
-            />
-          </div>
-          <p className="text-sm text-muted-foreground pl-[46px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Simulator
+          </h1>
+          <p className="text-sm text-muted-foreground">
             Control the patient vitals simulator and trigger scenarios
           </p>
         </div>

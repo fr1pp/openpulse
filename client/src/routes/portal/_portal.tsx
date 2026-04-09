@@ -18,7 +18,7 @@ function PortalLayout() {
     <div className="min-h-screen bg-background">
       <TopNav showNavLinks={false} />
       <div className="pt-14">
-        <div className="mx-auto max-w-7xl p-6">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
           <Outlet />
         </div>
       </div>

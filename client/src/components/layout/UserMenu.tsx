@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { LogOut, User } from 'lucide-react'
+import { LogOut, Loader2, User } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { useLogout } from '@/api/mutations/auth'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -61,10 +61,12 @@ export function UserMenu() {
         <DropdownMenuItem
           onClick={handleLogout}
           disabled={logout.isPending}
-          className="text-muted-foreground focus:text-foreground"
+          className="flex items-center gap-2 text-muted-foreground focus:text-foreground"
         >
-          <LogOut className="mr-2 h-4 w-4" />
-          Log out
+          {logout.isPending
+            ? <Loader2 className="h-4 w-4 animate-spin" />
+            : <LogOut className="h-4 w-4" />}
+          {logout.isPending ? 'Signing out…' : 'Log out'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

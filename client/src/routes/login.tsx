@@ -42,18 +42,32 @@ function LoginPage() {
     : null
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      {/* Subtle radial vignette to give the flat background depth */}
+      <div
+        className="pointer-events-none fixed inset-0"
+        aria-hidden="true"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 60% at 50% 40%, transparent 40%, oklch(0.94 0.012 78 / 0.45) 100%)',
+        }}
+      />
+
+      <div className="relative w-full max-w-sm">
         <Link
           to="/"
-          className="mb-8 flex items-center justify-center text-2xl font-semibold tracking-tight"
+          aria-label="openpulse — go to home"
+          className="mb-8 flex items-center justify-center gap-0 font-display text-2xl font-semibold tracking-tight transition-opacity hover:opacity-75 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <span className="text-foreground">open</span>
-          <span className="text-red-500">pulse</span>
+          <span className="text-destructive">pulse</span>
         </Link>
-        <Card className="shadow-md">
+
+        <Card className="shadow-sm ring-1 ring-border/60">
           <CardHeader className="pb-4 pt-8 text-center">
-            <h1 className="text-xl font-semibold text-foreground">Sign in</h1>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
+              Sign in
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Clinician access
             </p>
@@ -69,7 +83,7 @@ function LoginPage() {
               Are you a patient?{' '}
               <Link
                 to="/patient-login"
-                className="font-medium text-primary underline-offset-4 hover:underline"
+                className="font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 Log in here
               </Link>
@@ -77,6 +91,6 @@ function LoginPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   )
 }

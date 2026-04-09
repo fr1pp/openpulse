@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { UserPlus, Users } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { patientsQueryOptions } from '@/api/queries/patients'
 import type { PatientListItem } from '@/api/queries/patients'
 import { useAdminRole } from '@/hooks/use-admin-role'
@@ -36,15 +36,10 @@ function ManagementPage() {
       {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 shrink-0">
-              <Users className="size-5 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Patient Management
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground pl-[46px]">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Patient Management
+          </h1>
+          <p className="text-sm text-muted-foreground">
             Manage patient records, access codes, and demographics
           </p>
         </div>
@@ -57,11 +52,11 @@ function ManagementPage() {
       </div>
 
       {/* Table area */}
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto overflow-y-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
         {isLoading ? (
           <div className="p-4 space-y-2">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-11 rounded-lg" />
+              <Skeleton key={i} className="h-10 rounded-lg" />
             ))}
           </div>
         ) : (

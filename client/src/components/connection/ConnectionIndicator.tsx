@@ -50,14 +50,24 @@ export function ConnectionIndicator() {
     return () => clearInterval(id)
   }, [])
 
+  const tooltipText =
+    status === 'reconnecting' && reconnectAttempt > 0
+      ? `${config.label} (attempt ${reconnectAttempt})`
+      : lastDataAt
+        ? `${config.label} · Last data ${formatRelative(lastDataAt)}`
+        : `${config.label} · Waiting for data…`
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground cursor-default"
+          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           role="status"
+          aria-label={tooltipText}
+          aria-live="polite"
+          tabIndex={0}
         >
-          <span className="relative flex h-2.5 w-2.5">
+          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
             {status !== 'disconnected' && (
               <span className={`absolute inset-0 rounded-full animate-ping ${config.ring}`} />
             )}
@@ -67,11 +77,7 @@ export function ConnectionIndicator() {
         </div>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={8}>
-        {status === 'reconnecting' && reconnectAttempt > 0
-          ? `${config.label} (attempt ${reconnectAttempt})`
-          : lastDataAt
-            ? `${config.label} · Last data ${formatRelative(lastDataAt)}`
-            : `${config.label} · Waiting for data…`}
+        {tooltipText}
       </TooltipContent>
     </Tooltip>
   )

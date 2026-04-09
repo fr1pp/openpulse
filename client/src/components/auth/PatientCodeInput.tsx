@@ -87,7 +87,7 @@ export function PatientCodeInput({
   }
 
   return (
-    <div className="flex items-center justify-center gap-3" role="group" aria-label="Access code">
+    <div className="flex items-center justify-center gap-3" role="group" aria-label="Access code — 4 characters">
       {chars.map((char, index) => (
         <input
           key={index}
@@ -98,14 +98,17 @@ export function PatientCodeInput({
           inputMode="text"
           maxLength={1}
           autoComplete="off"
-          aria-label={`Code digit ${index + 1} of ${CODE_LENGTH}`}
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-label={`Character ${index + 1} of ${CODE_LENGTH}`}
           value={char}
           onChange={(e) => handleChange(index, e)}
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
           disabled={disabled}
-          className="h-16 w-14 rounded-xl border-2 border-input bg-muted/50 text-center text-2xl font-bold uppercase text-foreground shadow-sm transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30 disabled:opacity-50 sm:h-[4.5rem] sm:w-16 sm:text-3xl"
+          className="h-16 w-14 rounded-xl border-2 border-input bg-muted/50 text-center text-2xl font-bold uppercase text-foreground shadow-sm transition-all duration-150 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 sm:h-[4.5rem] sm:w-16 sm:text-3xl"
         />
       ))}
     </div>

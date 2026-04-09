@@ -72,7 +72,7 @@ export function VitalTooltipContent({
   const threshold = evaluator && primaryValue != null ? evaluator(primaryValue) : null
 
   return (
-    <div className="rounded-lg border border-border/50 bg-background px-3 py-2 text-xs shadow-xl">
+    <div className="rounded-lg border border-border/50 bg-background px-3 py-2 text-xs shadow-xl" role="tooltip">
       {/* Timestamp */}
       {recordedAt && (
         <div className="mb-1.5 text-muted-foreground">

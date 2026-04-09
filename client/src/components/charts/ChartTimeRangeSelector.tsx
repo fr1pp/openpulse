@@ -36,7 +36,7 @@ export function ChartTimeRangeSelector({ value, onChange, className }: ChartTime
             type="button"
             onClick={() => onChange(rangeValue)}
             className={cn(
-              'min-h-[26px] min-w-[32px] px-1.5 text-[11px] font-semibold tracking-wide transition-colors duration-100',
+              'min-h-[32px] min-w-[36px] px-2 text-[11px] font-semibold tracking-wide transition-colors duration-150',
               'first:rounded-l-[5px] last:rounded-r-[5px]',
               isActive
                 ? 'bg-background text-foreground shadow-sm'

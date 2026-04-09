@@ -81,11 +81,35 @@ export function QrScanner({ onScan, onError, onClose }: QrScannerProps) {
   return (
     <div className="flex w-full flex-col items-center gap-4">
       {isStarting && (
-        <p className="text-sm text-muted-foreground">Starting camera...</p>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+          <svg
+            className="h-4 w-4 animate-spin"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
+          </svg>
+          Starting camera…
+        </p>
       )}
 
       <div
         id={elementId}
+        role="img"
+        aria-label="Camera viewfinder for QR code scanning"
         className="w-full max-w-[280px] overflow-hidden rounded-xl border border-border bg-muted/20"
       />
 
@@ -98,7 +122,7 @@ export function QrScanner({ onScan, onError, onClose }: QrScannerProps) {
           }
           onClose()
         }}
-        className="min-h-[48px] min-w-[44px]"
+        className="w-full max-w-[280px] min-h-[48px]"
       >
         Cancel
       </Button>

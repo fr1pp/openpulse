@@ -142,13 +142,13 @@ function PatientDetailPage() {
     <div className="flex flex-col gap-6">
       {/* Patient info + Access code */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border bg-card p-4 shadow-sm">
+        <div className="rounded-2xl border bg-card p-4 shadow-sm" role="region" aria-label="Patient information">
           <div className="flex items-center gap-2 mb-3">
-            <User className="h-4 w-4 text-muted-foreground" />
+            <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-foreground">Patient Info</h3>
             {patient && (
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditOpen(true)}>
-                <Pencil className="h-3.5 w-3.5" />
+              <Button variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={() => setEditOpen(true)}>
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="sr-only">Edit patient</span>
               </Button>
             )}
@@ -160,7 +160,7 @@ function PatientDetailPage() {
                 <span className="text-sm font-medium">{patient.firstName} {patient.lastName}</span>
               </div>
               <div className="flex flex-col gap-0.5">
-                <span className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" />Date of Birth</span>
+                <span className="text-xs text-muted-foreground flex items-center gap-1"><Calendar className="h-3 w-3" aria-hidden="true" />Date of Birth</span>
                 <span className="text-sm font-medium">{new Date(patient.dateOfBirth).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
               </div>
               <div className="flex flex-col gap-0.5">
@@ -169,7 +169,7 @@ function PatientDetailPage() {
               </div>
               {patient.primaryCondition && (
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-xs text-muted-foreground flex items-center gap-1"><Stethoscope className="h-3 w-3" />Condition</span>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1"><Stethoscope className="h-3 w-3" aria-hidden="true" />Condition</span>
                   <span className="text-sm font-medium">{patient.primaryCondition}</span>
                 </div>
               )}
@@ -182,40 +182,40 @@ function PatientDetailPage() {
       </div>
 
       {/* Zone legend — applies to all four charts below */}
-      <div className="flex justify-end">
+      <div className="flex justify-end" role="note" aria-label="Chart zone key">
         <ChartZoneLegend />
       </div>
 
       {/* Charts */}
       {isInitialLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Vital sign charts loading" aria-busy="true">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[300px] sm:h-[380px] rounded-2xl" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" role="region" aria-label="Vital sign charts">
           {/* Heart Rate */}
           <VitalChartPanel
-              icon={Heart}
-              label="HR"
-              currentValue={formatVitalParts('heartRate', latest?.heartRate ?? null).num}
-              unit={formatVitalParts('heartRate', latest?.heartRate ?? null).unit}
-              threshold={evaluateHeartRate(latest?.heartRate ?? null)}
-              patientId={id}
-              storageKey="openpulse-time-range-heartRate"
-              lastUpdated={latest?.recordedAt}
-              renderChart={renderHR}
+            icon={Heart}
+            label="HR"
+            currentValue={formatVitalParts('heartRate', latest?.heartRate ?? null).num}
+            unit={formatVitalParts('heartRate', latest?.heartRate ?? null).unit}
+            threshold={evaluateHeartRate(latest?.heartRate ?? null)}
+            patientId={id}
+            storageKey="openpulse-time-range-heartRate"
+            lastUpdated={latest?.recordedAt}
+            renderChart={renderHR}
           />
 
           {/* Blood Pressure */}
           <VitalChartPanel
             icon={Activity}
-              label="BP"
-              currentValue={formatBPParts(latest?.bpSystolic ?? null, latest?.bpDiastolic ?? null).num}
-              unit={formatBPParts(latest?.bpSystolic ?? null, latest?.bpDiastolic ?? null).unit}
-              threshold={evaluateBPSystolic(latest?.bpSystolic ?? null)}
-              patientId={id}
+            label="BP"
+            currentValue={formatBPParts(latest?.bpSystolic ?? null, latest?.bpDiastolic ?? null).num}
+            unit={formatBPParts(latest?.bpSystolic ?? null, latest?.bpDiastolic ?? null).unit}
+            threshold={evaluateBPSystolic(latest?.bpSystolic ?? null)}
+            patientId={id}
             storageKey="openpulse-time-range-bp"
             lastUpdated={latest?.recordedAt}
             renderChart={renderBP}
@@ -246,8 +246,8 @@ function PatientDetailPage() {
             lastUpdated={latest?.recordedAt}
             renderChart={renderTemp}
           />
-          </div>
-        )}
+        </div>
+      )}
 
       {/* Edit patient dialog */}
       <EditPatientDialog

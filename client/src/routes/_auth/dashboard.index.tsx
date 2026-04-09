@@ -14,7 +14,6 @@ import {
   evaluateTemperature,
   worstOfFour,
 } from '@/lib/thresholds'
-import { LayoutDashboard } from 'lucide-react'
 import type { VitalReadingPayload } from '@openpulse/shared'
 
 export const Route = createFileRoute('/_auth/dashboard/')({
@@ -82,16 +81,11 @@ function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 shrink-0">
-            <LayoutDashboard className="size-5 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Dashboard
-          </h1>
-        </div>
-        <p className="text-sm text-muted-foreground pl-[46px]">
+      <div className="space-y-0.5">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          Dashboard
+        </h1>
+        <p className="text-sm text-muted-foreground">
           Real-time patient vital signs overview
         </p>
       </div>

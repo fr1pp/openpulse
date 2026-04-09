@@ -21,9 +21,9 @@ export function PortalGreeting({ firstName }: PortalGreetingProps) {
   const wellnessNote = getWellnessNote()
 
   return (
-    <div className="mb-8 bg-card rounded-2xl p-6 md:p-8 border border-border shadow-sm">
+    <div className="mb-10">
       {/* Time-aware greeting with patient name — large, warm, personal */}
-      <h1 className="text-2xl md:text-3xl font-semibold text-foreground leading-tight">
+      <h1 className="text-3xl md:text-4xl font-semibold font-display text-foreground leading-tight tracking-tight">
         {greeting}
         {firstName && (
           <>
@@ -32,7 +32,7 @@ export function PortalGreeting({ firstName }: PortalGreetingProps) {
           </>
         )}
       </h1>
-      <p className="text-base text-muted-foreground mt-2">{wellnessNote}</p>
+      <p className="text-base text-muted-foreground mt-2 leading-relaxed">{wellnessNote}</p>
     </div>
   )
 }

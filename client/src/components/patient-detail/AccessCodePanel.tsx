@@ -28,7 +28,7 @@ export function AccessCodePanel({ patientId, patientName }: AccessCodePanelProps
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border bg-card p-4 shadow-sm">
+      <div className="rounded-2xl border bg-card p-4 shadow-sm" role="region" aria-label="Patient access code" aria-busy="true">
         <Skeleton className="mb-3 h-5 w-32" />
         <div className="flex items-center gap-6">
           <Skeleton className="h-16 w-32" />
@@ -55,17 +55,17 @@ export function AccessCodePanel({ patientId, patientName }: AccessCodePanelProps
 
   return (
     <>
-      <div className="rounded-2xl border bg-card p-4 shadow-sm">
+      <div className="rounded-2xl border bg-card p-4 shadow-sm" role="region" aria-label="Patient access code">
         <div className="flex items-center gap-2 mb-3">
-          <KeyRound className="h-4 w-4 text-muted-foreground" />
+          <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-foreground">Access Code</h3>
         </div>
 
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           {/* Code display */}
           <div className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">Patient Code</span>
-            <span className="font-mono text-4xl font-bold tracking-widest">
+            <span className="text-xs text-muted-foreground">Patient code</span>
+            <span className="font-mono text-4xl font-bold tracking-widest" aria-label={`Access code: ${patient.accessCode}`}>
               {patient.accessCode}
             </span>
           </div>
@@ -82,12 +82,12 @@ export function AccessCodePanel({ patientId, patientName }: AccessCodePanelProps
 
           {/* Action buttons */}
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:ml-auto">
-            <Button variant="outline" size="sm" onClick={handleCopy} className="w-full sm:w-auto">
-              <Copy className="mr-2 h-3.5 w-3.5" />
+            <Button variant="outline" size="sm" onClick={handleCopy} className="w-full sm:w-auto" aria-label="Copy access code to clipboard">
+              <Copy className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
               Copy Code
             </Button>
-            <Button variant="outline" size="sm" onClick={handlePrint} className="w-full sm:w-auto">
-              <Printer className="mr-2 h-3.5 w-3.5" />
+            <Button variant="outline" size="sm" onClick={handlePrint} className="w-full sm:w-auto" aria-label="Print access card">
+              <Printer className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
               Print
             </Button>
             {isAdmin && (
@@ -96,8 +96,9 @@ export function AccessCodePanel({ patientId, patientName }: AccessCodePanelProps
                 size="sm"
                 onClick={() => setRegenOpen(true)}
                 className="w-full sm:w-auto"
+                aria-label="Regenerate access code"
               >
-                <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
                 Regenerate
               </Button>
             )}

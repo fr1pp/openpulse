@@ -1,5 +1,7 @@
 import { RefreshCw } from 'lucide-react'
 import { useRegenAccessCode } from '@/api/mutations/patients'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,6 +12,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer'
 
 interface RegenCodeDialogProps {
   open: boolean
@@ -27,6 +38,7 @@ export function RegenCodeDialog({
   onRegenerated,
 }: RegenCodeDialogProps) {
   const regenAccessCode = useRegenAccessCode(patientId)
+  const isDesktop = useMediaQuery('(min-width: 768px)')
 
   const handleRegen = async () => {
     const result = await regenAccessCode.mutateAsync()
@@ -37,34 +49,61 @@ export function RegenCodeDialog({
     })
   }
 
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="sm:max-w-md">
-        <AlertDialogHeader>
-          <div className="flex items-center gap-3 mb-1">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-500/10 shrink-0">
-              <RefreshCw className="size-5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <AlertDialogTitle>Regenerate Access Code</AlertDialogTitle>
-          </div>
-          <AlertDialogDescription className="text-sm leading-relaxed">
-            This will generate a new access code for{' '}
-            <span className="font-semibold text-foreground">{patientName}</span>
-            . The current code will stop working immediately. Any printed cards
-            will need to be reprinted.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+  const description = (
+    <>
+      This will generate a new access code for{' '}
+      <span className="font-semibold text-foreground">{patientName}</span>.
+      The current code will stop working immediately. Any printed cards will need to be reprinted.
+    </>
+  )
 
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleRegen}
-            disabled={regenAccessCode.isPending}
-          >
+  if (isDesktop) {
+    return (
+      <AlertDialog open={open} onOpenChange={onOpenChange}>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-500/10 shrink-0">
+                <RefreshCw className="size-5 text-amber-600 dark:text-amber-400" />
+              </div>
+              <AlertDialogTitle>Regenerate Access Code</AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="text-sm leading-relaxed">
+              {description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleRegen}
+              disabled={regenAccessCode.isPending}
+            >
+              {regenAccessCode.isPending ? 'Regenerating...' : 'Regenerate Code'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="text-left">
+          <DrawerTitle>Regenerate Access Code</DrawerTitle>
+          <DrawerDescription className="text-sm leading-relaxed">
+            {description}
+          </DrawerDescription>
+        </DrawerHeader>
+        <DrawerFooter className="pt-4">
+          <Button onClick={handleRegen} disabled={regenAccessCode.isPending}>
             {regenAccessCode.isPending ? 'Regenerating...' : 'Regenerate Code'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </Button>
+          <DrawerClose asChild>
+            <Button variant="outline">Cancel</Button>
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
   )
 }

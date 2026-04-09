@@ -79,21 +79,29 @@ function PatientLoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
       {/* Wordmark */}
-      <Link to="/" className="mb-8 flex items-center text-2xl font-semibold tracking-tight">
+      <Link
+        to="/"
+        className="mb-10 flex items-center text-2xl font-semibold tracking-tight transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
+        aria-label="openpulse — go to home"
+      >
         <span className="text-foreground">open</span>
-        <span className="text-red-500">pulse</span>
+        <span className="text-destructive">pulse</span>
       </Link>
 
       <div className="w-full max-w-2xl">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold text-foreground">Welcome</h1>
-          <p className="mt-1 text-base text-muted-foreground">
+        <div className="mb-8 text-center">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Welcome</h1>
+          <p className="mt-2 text-base text-muted-foreground">
             Use either option below to view your health information
           </p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 rounded-lg bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-5 rounded-lg bg-destructive/10 px-4 py-3 text-center text-sm text-destructive"
+          >
             {errorMessage}
           </div>
         )}
@@ -102,14 +110,15 @@ function PatientLoginPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
           {/* Panel 1: Enter Access Code */}
           <Card
-            className={`cursor-pointer shadow-sm transition-shadow hover:shadow-md ${
-              activeMethod === 'code' ? 'ring-2 ring-ring' : ''
+            className={`cursor-pointer shadow-sm transition-all duration-200 hover:shadow-md ${
+              activeMethod === 'code' ? 'ring-2 ring-ring shadow-md' : ''
             }`}
             onClick={() => setActiveMethod('code')}
+            aria-pressed={activeMethod === 'code'}
           >
             <CardContent className="flex flex-col items-center gap-5 p-6">
               <div className="text-center">
-                <h2 className="text-base font-semibold text-foreground">Enter Access Code</h2>
+                <h2 className="font-display text-base font-semibold text-foreground">Enter Access Code</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Type the 4-character code from your card
                 </p>
@@ -134,31 +143,58 @@ function PatientLoginPage() {
                     }
                   }}
                 >
-                  {patientLogin.isPending ? 'Checking code...' : 'Log In'}
+                  {patientLogin.isPending ? (
+                    <span className="flex items-center gap-2">
+                      <svg
+                        className="h-4 w-4 animate-spin"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                        />
+                      </svg>
+                      Checking code…
+                    </span>
+                  ) : (
+                    'Log In'
+                  )}
                 </Button>
               </form>
             </CardContent>
           </Card>
 
           {/* Mobile "or" divider */}
-          <div className="relative flex items-center md:hidden">
+          <div className="relative flex items-center md:hidden" aria-hidden="true">
             <div className="flex-1 border-t border-border" />
-            <span className="mx-3 text-xs uppercase text-muted-foreground">or</span>
+            <span className="mx-3 text-xs uppercase tracking-widest text-muted-foreground">or</span>
             <div className="flex-1 border-t border-border" />
           </div>
 
           {/* Panel 2: Scan QR Code */}
           <Card
-            className={`cursor-pointer shadow-sm transition-shadow hover:shadow-md ${
-              activeMethod === 'scan' ? 'ring-2 ring-ring' : ''
+            className={`cursor-pointer shadow-sm transition-all duration-200 hover:shadow-md ${
+              activeMethod === 'scan' ? 'ring-2 ring-ring shadow-md' : ''
             }`}
             onClick={() => {
               if (activeMethod !== 'scan') setActiveMethod('scan')
             }}
+            aria-pressed={activeMethod === 'scan'}
           >
             <CardContent className="flex flex-col items-center gap-5 p-6">
               <div className="text-center">
-                <h2 className="text-base font-semibold text-foreground">Scan QR Code</h2>
+                <h2 className="font-display text-base font-semibold text-foreground">Scan QR Code</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Point your camera at the QR code on your card
                 </p>
@@ -193,12 +229,12 @@ function PatientLoginPage() {
                   onClose={() => setActiveMethod('code')}
                 />
               ) : (
-                <div className="flex w-full flex-col items-center gap-4">
+                <div className="flex w-full flex-col items-center gap-4" aria-hidden="true">
                   {/* Placeholder camera icon area */}
-                  <div className="flex h-[140px] w-full max-w-[200px] items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/30">
+                  <div className="flex h-[140px] w-full max-w-[200px] items-center justify-center rounded-xl border border-dashed border-border bg-muted/30">
                     <div className="flex flex-col items-center gap-2 text-muted-foreground">
                       <svg
-                        className="h-10 w-10"
+                        className="h-10 w-10 opacity-60"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -213,7 +249,7 @@ function PatientLoginPage() {
                         <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
                         <rect width="10" height="10" x="7" y="7" rx="1" />
                       </svg>
-                      <span className="text-xs">Tap to activate</span>
+                      <span className="text-xs tracking-wide">Tap to activate</span>
                     </div>
                   </div>
                   <Button
@@ -224,6 +260,7 @@ function PatientLoginPage() {
                       setActiveMethod('scan')
                     }}
                     className="w-full min-h-[48px] text-base"
+                    aria-label="Open camera to scan QR code"
                   >
                     Open Camera
                   </Button>
@@ -233,11 +270,11 @@ function PatientLoginPage() {
           </Card>
         </div>
 
-        <div className="mt-6 text-center text-sm text-muted-foreground">
+        <div className="mt-8 text-center text-sm text-muted-foreground">
           Are you a clinician?{' '}
           <Link
             to="/login"
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-70"
           >
             Log in here
           </Link>

@@ -18,14 +18,14 @@ function AuthLayout() {
   return (
     <div className="min-h-screen bg-background">
       <TopNav />
-      <div className="pt-14 pb-0">
-        <div className="mx-auto max-w-7xl p-6">
-          <div className="mb-4">
+      <main className="pt-14">
+        <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">
+          <div className="mb-5">
             <PageBreadcrumb />
           </div>
           <Outlet />
         </div>
-      </div>
+      </main>
     </div>
   )
 }

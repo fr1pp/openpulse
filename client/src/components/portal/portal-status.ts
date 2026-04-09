@@ -39,9 +39,9 @@ export const CARD_TINT: Record<ThresholdLevel | 'unknown', string> = {
  * Status phrase text color per threshold level.
  */
 export const STATUS_TEXT_COLOR: Record<ThresholdLevel | 'unknown', string> = {
-  normal: 'text-emerald-700/70 dark:text-emerald-400/70',
-  concerning: 'text-amber-700/70 dark:text-amber-400/70',
-  critical: 'text-red-700/70 dark:text-red-400/70',
+  normal: 'text-emerald-700 dark:text-emerald-400',
+  concerning: 'text-amber-700 dark:text-amber-500',
+  critical: 'text-red-700 dark:text-red-400',
   unknown: 'text-muted-foreground',
 }
 

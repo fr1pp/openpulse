@@ -58,17 +58,22 @@ export const VitalChartPanel = memo(function VitalChartPanel({
     historicalVitalsQueryOptions(patientId, range),
   )
 
-  const isHistory = range !== '6h' || (historyData !== undefined && historyData.length > 0)
+  // All views use historical data (no real-time range option exists)
+  const isHistory = true
   const activeData = historyData ?? []
 
   return (
-    <div className="rounded-2xl ring-1 ring-border/50 bg-card shadow-sm overflow-hidden">
+    <div
+      className="rounded-2xl ring-1 ring-border/50 bg-card shadow-sm overflow-hidden"
+      role="region"
+      aria-label={`${label} vital chart`}
+    >
       {/* Header */}
       <div className="px-4 sm:px-5 pt-4 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col items-start gap-1.5">
             <div className="flex items-center gap-2">
-              <Icon className="h-4 w-4 text-muted-foreground" />
+              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span className="text-base font-medium text-muted-foreground">{label}</span>
             </div>
             <ChartTimeRangeSelector value={range} onChange={updateRange} />

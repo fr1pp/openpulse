@@ -11,9 +11,9 @@ export function AccessCard({ patientName, accessCode, qrUrl }: AccessCardProps) 
   return (
     <div className="print-card flex flex-col items-center gap-5 rounded-2xl border border-border bg-card p-8 text-center shadow-sm print:border-2 print:border-black print:bg-white print:shadow-none">
       {/* Wordmark */}
-      <div className="flex items-center text-lg font-semibold tracking-tight print:text-black">
+      <div className="flex items-center font-display text-lg font-semibold tracking-tight print:text-black">
         <span className="text-foreground print:text-black">open</span>
-        <span className="text-red-500 print:text-black">pulse</span>
+        <span className="text-destructive print:text-black">pulse</span>
       </div>
 
       {/* Divider */}

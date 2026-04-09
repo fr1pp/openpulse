@@ -64,7 +64,9 @@ function useBreadcrumbs(): Crumb[] {
 
 export function PageBreadcrumb() {
   const crumbs = useBreadcrumbs()
-  if (crumbs.length === 0) return null
+
+  // Only render when there's a navigable trail (2+ crumbs)
+  if (crumbs.length < 2) return null
 
   return (
     <Breadcrumb>
@@ -72,7 +74,7 @@ export function PageBreadcrumb() {
         {crumbs.map((crumb, i) => {
           const isLast = i === crumbs.length - 1
           return (
-            <BreadcrumbItem key={i}>
+            <BreadcrumbItem key={crumb.label}>
               {i > 0 && <BreadcrumbSeparator />}
               {crumb.to && !isLast ? (
                 <BreadcrumbLink asChild>

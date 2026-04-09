@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -57,7 +58,7 @@ export function RecentAlertsPanel() {
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-xs px-2 text-muted-foreground hover:text-foreground"
+            className="h-7 text-xs px-2 text-muted-foreground hover:text-foreground transition-colors duration-150"
             onClick={clearEvents}
           >
             Clear
@@ -67,8 +68,12 @@ export function RecentAlertsPanel() {
       <CardContent className="p-0 flex-1 min-h-0 border-t">
         <ScrollArea className="h-[450px]">
           {events.length === 0 ? (
-            <div className="flex items-center justify-center h-24 text-sm text-muted-foreground px-4">
-              No events yet
+            <div className="flex flex-col items-center justify-center gap-2 h-full min-h-[200px] text-center px-6 py-12">
+              <Bell className="h-7 w-7 text-muted-foreground/25" aria-hidden="true" />
+              <p className="text-sm font-medium text-muted-foreground">No events yet</p>
+              <p className="text-xs text-muted-foreground/60 leading-relaxed">
+                Threshold crossings and anomalies will appear here in real time.
+              </p>
             </div>
           ) : (
             <div>
@@ -77,10 +82,7 @@ export function RecentAlertsPanel() {
                 return (
                   <div
                     key={`${event.timestamp}-${event.patientId}-${i}`}
-                    className={cn(
-                      'flex items-start gap-3 px-4 py-2.5 border-b border-border/40 last:border-0',
-                      i % 2 === 1 ? 'bg-muted/20' : ''
-                    )}
+                    className="flex items-start gap-3 px-4 py-2.5 border-b border-border/40 last:border-0"
                   >
                     <span
                       className={cn(
@@ -98,9 +100,12 @@ export function RecentAlertsPanel() {
                         {event.message}
                       </div>
                     </div>
-                    <span className="text-[11px] text-muted-foreground font-mono tabular-nums shrink-0 mt-0.5">
+                    <time
+                      dateTime={event.timestamp}
+                      className="text-[11px] text-muted-foreground font-mono tabular-nums shrink-0 mt-0.5"
+                    >
                       {formatTime(event.timestamp)}
-                    </span>
+                    </time>
                   </div>
                 )
               })}
