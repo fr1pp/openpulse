@@ -1,8 +1,7 @@
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useForm } from '@tanstack/react-form'
 import { useUpdatePatient } from '@/api/mutations/patients'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { patientFormSchema } from '@/lib/patient-schema'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,14 +12,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -28,15 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-const editPatientSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format'),
-  gender: z.enum(['male', 'female', 'other'], { error: 'Gender is required' }),
-})
-
-type EditPatientFormValues = z.infer<typeof editPatientSchema>
 
 interface EditPatientDialogProps {
   open: boolean
@@ -50,137 +42,232 @@ interface EditPatientDialogProps {
   } | null
 }
 
+function EditPatientFormContent({
+  patient,
+  onOpenChange,
+  isDesktop,
+}: {
+  patient: NonNullable<EditPatientDialogProps['patient']>
+  onOpenChange: (open: boolean) => void
+  isDesktop: boolean
+}) {
+  const updatePatient = useUpdatePatient(patient.id)
+
+  const form = useForm({
+    defaultValues: {
+      firstName: patient.firstName,
+      lastName: patient.lastName,
+      dateOfBirth: patient.dateOfBirth,
+      gender: patient.gender,
+    },
+    onSubmit: async ({ value }) => {
+      await updatePatient.mutateAsync(value)
+      onOpenChange(false)
+    },
+  })
+
+  const fields = (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form.Field
+          name="firstName"
+          validators={{ onSubmit: patientFormSchema.shape.firstName }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`edit-${field.name}`}>First Name</Label>
+              <Input
+                id={`edit-${field.name}`}
+                autoComplete="given-name"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
+              />
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+        <form.Field
+          name="lastName"
+          validators={{ onSubmit: patientFormSchema.shape.lastName }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`edit-${field.name}`}>Last Name</Label>
+              <Input
+                id={`edit-${field.name}`}
+                autoComplete="family-name"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
+              />
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form.Field
+          name="dateOfBirth"
+          validators={{ onSubmit: patientFormSchema.shape.dateOfBirth }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`edit-${field.name}`}>Date of Birth</Label>
+              <Input
+                id={`edit-${field.name}`}
+                type="date"
+                max={new Date().toISOString().split('T')[0]}
+                autoComplete="bday"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
+              />
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+        <form.Field
+          name="gender"
+          validators={{ onSubmit: patientFormSchema.shape.gender }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label>Gender</Label>
+              <Select value={field.state.value} onValueChange={(val) => field.handleChange(val)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+      </div>
+    </>
+  )
+
+  if (isDesktop) {
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          form.handleSubmit()
+        }}
+        className="space-y-4"
+      >
+        {fields}
+        <DialogFooter className="pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={updatePatient.isPending}>
+            {updatePatient.isPending ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </DialogFooter>
+      </form>
+    )
+  }
+
+  return (
+    <>
+      <form
+        id="edit-patient-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          form.handleSubmit()
+        }}
+        className="space-y-4 px-4"
+      >
+        {fields}
+      </form>
+      <DrawerFooter className="pt-4">
+        <Button
+          type="submit"
+          form="edit-patient-form"
+          disabled={updatePatient.isPending}
+        >
+          {updatePatient.isPending ? 'Saving...' : 'Save Changes'}
+        </Button>
+        <DrawerClose asChild>
+          <Button variant="outline">Cancel</Button>
+        </DrawerClose>
+      </DrawerFooter>
+    </>
+  )
+}
+
 export function EditPatientDialog({
   open,
   onOpenChange,
   patient,
 }: EditPatientDialogProps) {
-  const updatePatient = useUpdatePatient(patient?.id ?? 0)
+  const isDesktop = useMediaQuery('(min-width: 768px)')
 
-  const form = useForm<EditPatientFormValues>({
-    resolver: zodResolver(editPatientSchema),
-    mode: 'onSubmit',
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      dateOfBirth: '',
-      gender: undefined,
-    },
-  })
-
-  // Pre-populate form fields when patient changes
-  useEffect(() => {
-    if (patient) {
-      form.reset({
-        firstName: patient.firstName,
-        lastName: patient.lastName,
-        dateOfBirth: patient.dateOfBirth,
-        gender: patient.gender as 'male' | 'female' | 'other',
-      })
-    }
-  }, [patient, form])
-
-  const onSubmit = async (values: EditPatientFormValues) => {
-    await updatePatient.mutateAsync(values)
-    onOpenChange(false)
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Patient</DialogTitle>
+            <DialogDescription>
+              Update the patient's demographic information.
+            </DialogDescription>
+          </DialogHeader>
+          {patient && (
+            <EditPatientFormContent
+              key={patient.id}
+              patient={patient}
+              onOpenChange={onOpenChange}
+              isDesktop={isDesktop}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    )
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Edit Patient</DialogTitle>
-          <DialogDescription>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="text-left">
+          <DrawerTitle>Edit Patient</DrawerTitle>
+          <DrawerDescription>
             Update the patient's demographic information.
-          </DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="First name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Last name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="dateOfBirth"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date of Birth</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="gender"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Gender</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={updatePatient.isPending}>
-                {updatePatient.isPending ? 'Saving...' : 'Save Changes'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          </DrawerDescription>
+        </DrawerHeader>
+        {patient && (
+          <EditPatientFormContent
+            key={patient.id}
+            patient={patient}
+            onOpenChange={onOpenChange}
+            isDesktop={isDesktop}
+          />
+        )}
+      </DrawerContent>
+    </Drawer>
   )
 }
