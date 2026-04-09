@@ -6,7 +6,10 @@
   "license": "MIT",
   "packageManager": "pnpm@10.29.3",
   "pnpm": {
-    "onlyBuiltDependencies": ["esbuild", "better-sqlite3"]
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "better-sqlite3"
+    ]
   },
   "scripts": {
     "dev": "pnpm --parallel -r run dev",
@@ -15,9 +18,16 @@
     "build": "pnpm -r run build",
     "db:push": "pnpm --filter @openpulse/server db:push",
     "db:seed": "pnpm --filter @openpulse/server db:seed",
-    "typecheck": "pnpm -r run typecheck"
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "test:coverage": "pnpm -r --if-present run test:coverage",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "@playwright/test": "^1.59.1",
+    "@vitejs/plugin-react": "^5.1.4",
+    "@vitest/coverage-v8": "^4.1.3",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.3"
   }
 }
