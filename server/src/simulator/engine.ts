@@ -41,7 +41,7 @@ export class SimulatorEngine {
   private patients: Map<number, PatientState> = new Map()
   private intervalId: ReturnType<typeof setInterval> | null = null
   private running: boolean = false
-  private tickIntervalMs: number = 30_000
+  private tickIntervalMs: number = 120_000
   private onReading: (reading: VitalReadingPayload) => void
   private onEvent: (event: SimulatorEventPayload) => void
 
@@ -52,7 +52,7 @@ export class SimulatorEngine {
   ) {
     this.onReading = onReading
     this.onEvent = onEvent
-    this.tickIntervalMs = options?.tickIntervalMs ?? 30_000
+    this.tickIntervalMs = options?.tickIntervalMs ?? 120_000
     this.clock = new SimulatedClock(options?.speedMultiplier ?? 1)
   }
 

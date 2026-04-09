@@ -4,43 +4,26 @@ import { CARD_TINT } from './portal-status'
 interface PatientVitalCardProps {
   label: string
   value: string
-  /** Unit label (e.g. 'bpm'). Rendered smaller and uncolored beside the value. */
   unit?: string
   valueTextClass: string
   level: ThresholdLevel | 'unknown'
-  /** ISO date string of the most recent vital reading (recordedAt) */
   timestamp?: string
-  /** Inline actions rendered next to the label (e.g. time range selector). */
   headerActions?: React.ReactNode
   children?: React.ReactNode
 }
 
-/**
- * Computes a human-readable relative time string from an ISO timestamp.
- */
-function relativeTime(timestamp: string): string {
-  const diffMs = Date.now() - new Date(timestamp).getTime()
-  const mins = Math.floor(diffMs / 60000)
-  if (mins < 1) return 'just now'
-  if (mins === 1) return '1 minute ago'
-  return `${mins} minutes ago`
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime()
+  const seconds = Math.floor(diffMs / 1000)
+  if (seconds < 60) return 'just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ago`
 }
 
-function isStale(timestamp: string): boolean {
-  const diffMs = Date.now() - new Date(timestamp).getTime()
-  return diffMs > 5 * 60 * 1000 // > 5 minutes
-}
-
-/**
- * Simplified patient vital card for the portal — always shows chart.
- * No expand/collapse interaction, no status phrase text.
- * Chart renders directly as children, always visible.
- *
- * Apple Health / accessibility-first design:
- * - Large value text for elderly readability
- * - Subtle card tint per threshold level
- * - Freshness indicator below value
- */
 export function PatientVitalCard({
   label,
   value,
@@ -51,53 +34,35 @@ export function PatientVitalCard({
   headerActions,
   children,
 }: PatientVitalCardProps) {
-  const stale = timestamp ? isStale(timestamp) : false
-
   return (
-    <div
-      className={`rounded-2xl border shadow-sm ${CARD_TINT[level]}`}
-    >
-      {/* Card header — vital label, large value, freshness */}
-      <div className="px-5 pt-5 pb-3">
-        <div className="flex flex-col items-start">
-          {/* Vital label + inline actions */}
-          <div className="flex items-center gap-2.5">
-            <span className="text-base font-medium text-muted-foreground">{label}</span>
-            {headerActions}
-          </div>
-          {/* Large vital number — sized for elderly readability */}
-          <span className="flex items-baseline gap-2 mt-1">
-            <span className={`text-4xl sm:text-5xl font-bold font-mono tabular-nums leading-none ${valueTextClass}`}>
+    <div className={`rounded-2xl shadow-sm overflow-hidden ${CARD_TINT[level]}`}>
+      {/* Header — matches clinician layout: label+range left, value right */}
+      <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-muted-foreground">{label}</span>
+          {headerActions}
+        </div>
+        <div className="flex flex-col items-end gap-0.5">
+          <span className="flex items-baseline gap-1.5 leading-none">
+            <span className={`text-3xl font-bold font-mono tabular-nums ${valueTextClass}`}>
               {value}
             </span>
             {unit && (
-              <span className="text-base sm:text-lg font-medium text-muted-foreground/50">
+              <span className="text-sm font-medium text-muted-foreground/60">
                 {unit}
               </span>
             )}
           </span>
-
-          {/* Freshness indicator — shows relative time below the value */}
           {timestamp && (
-            <span
-              className={`text-sm mt-2 transition-colors duration-300 ${
-                stale
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-muted-foreground'
-              }`}
-            >
-              Updated {relativeTime(timestamp)}
+            <span className="text-[11px] text-muted-foreground/60">
+              {formatRelativeTime(timestamp)}
             </span>
           )}
         </div>
       </div>
 
-      {/* Chart area — always visible, with slight horizontal bleed */}
-      {children && (
-        <div className="pb-5 px-1">
-          {children}
-        </div>
-      )}
+      {/* Chart — flush with card edges */}
+      {children}
     </div>
   )
 }

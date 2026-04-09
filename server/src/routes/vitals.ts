@@ -126,8 +126,8 @@ router.get('/:patientId/history', requireAuth, (req, res) => {
   const aggregate = req.query.aggregate === 'true'
   const bucket = req.query.bucket as AggregationBucket | undefined
 
-  if (aggregate && bucket && !['1m', '5m', '30m', '2h'].includes(bucket)) {
-    res.status(400).json({ error: 'Invalid bucket value. Must be one of: 1m, 5m, 30m, 2h' })
+  if (aggregate && bucket && !['1m', '5m', '30m', '1h', '2h'].includes(bucket)) {
+    res.status(400).json({ error: 'Invalid bucket value. Must be one of: 1m, 5m, 30m, 1h, 2h' })
     return
   }
 
@@ -179,6 +179,9 @@ router.get('/:patientId/history', requireAuth, (req, res) => {
       break
     case '30m':
       bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:', recorded_at) || printf('%02d', (CAST(strftime('%M', recorded_at) AS INTEGER) / 30) * 30) || ':00'`
+      break
+    case '1h':
+      bucketExpr = sql<string>`strftime('%Y-%m-%dT%H:00:00', recorded_at)`
       break
     case '2h':
       bucketExpr = sql<string>`strftime('%Y-%m-%dT', recorded_at) || printf('%02d', (CAST(strftime('%H', recorded_at) AS INTEGER) / 2) * 2) || ':00:00'`

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import {
   useConnectionStatus,
   type ConnectionState,
@@ -10,56 +11,67 @@ import {
 
 const statusConfig: Record<
   ConnectionState,
-  { color: string; label: string; pulse: boolean; hidden: boolean }
+  { color: string; ring: string; label: string }
 > = {
   connected: {
     color: 'bg-green-500',
-    label: 'Live connection active',
-    pulse: false,
-    hidden: true, // connected is the normal state — hide the dot
+    ring: 'bg-green-500/30',
+    label: 'Live',
   },
   reconnecting: {
     color: 'bg-amber-500',
-    label: 'Reconnecting...',
-    pulse: true,
-    hidden: false,
+    ring: 'bg-amber-500/30',
+    label: 'Reconnecting',
   },
   disconnected: {
     color: 'bg-red-500',
-    label: 'Connection lost',
-    pulse: false,
-    hidden: false,
+    ring: 'bg-red-500/30',
+    label: 'Disconnected',
   },
 }
 
+function formatRelative(date: Date): string {
+  const s = Math.floor((Date.now() - date.getTime()) / 1000)
+  if (s < 5) return 'just now'
+  if (s < 60) return `${s}s ago`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  return `${h}h ago`
+}
+
 export function ConnectionIndicator() {
-  const { status, reconnectAttempt } = useConnectionStatus()
+  const { status, reconnectAttempt, lastDataAt } = useConnectionStatus()
   const config = statusConfig[status]
+  const [, tick] = useState(0)
 
-  const tooltipText =
-    status === 'reconnecting' && reconnectAttempt > 0
-      ? `${config.label} (attempt ${reconnectAttempt})`
-      : config.label
-
-  if (config.hidden) {
-    return null
-  }
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 5000)
+    return () => clearInterval(id)
+  }, [])
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className="flex items-center justify-center px-1"
-          aria-label={tooltipText}
+          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground cursor-default"
           role="status"
         >
-          <div
-            className={`h-2 w-2 rounded-full ${config.color} ${config.pulse ? 'animate-pulse' : ''}`}
-          />
+          <span className="relative flex h-2.5 w-2.5">
+            {status !== 'disconnected' && (
+              <span className={`absolute inset-0 rounded-full animate-ping ${config.ring}`} />
+            )}
+            <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${config.color}`} />
+          </span>
+          <span className="hidden sm:inline font-medium">{config.label}</span>
         </div>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={8}>
-        {tooltipText}
+        {status === 'reconnecting' && reconnectAttempt > 0
+          ? `${config.label} (attempt ${reconnectAttempt})`
+          : lastDataAt
+            ? `${config.label} · Last data ${formatRelative(lastDataAt)}`
+            : `${config.label} · Waiting for data…`}
       </TooltipContent>
     </Tooltip>
   )

@@ -4,37 +4,37 @@ import { patients, healthcarePros } from './schema.js'
 import type { InsertPatient, InsertHealthcarePro } from './schema.js'
 import { config } from '../lib/config.js'
 
-// 6 patients with distinct ages, conditions, and risk profiles
+// 9 patients spanning a universal demographic range
 const SEED_PATIENTS: InsertPatient[] = [
   {
-    firstName: 'Margaret',
-    lastName: 'Thompson',
-    dateOfBirth: '1941-03-15',
+    firstName: 'Priya',
+    lastName: 'Sharma',
+    dateOfBirth: '1994-07-11',
     gender: 'female',
-    accessCode: 'MT85',
-    qrCodeData: '/portal/login?code=MT85',
-    primaryCondition: 'Hypertension, mild COPD',
-    notes: 'Elevated BP baseline, lower SpO2 typical for age and COPD',
+    accessCode: 'PS32',
+    qrCodeData: '/portal/login?code=PS32',
+    primaryCondition: 'Gestational hypertension',
+    notes: 'Elevated BP during third trimester, otherwise healthy baseline',
   },
   {
-    firstName: 'Robert',
-    lastName: 'Chen',
-    dateOfBirth: '1955-08-22',
-    gender: 'male',
-    accessCode: 'RC71',
-    qrCodeData: '/portal/login?code=RC71',
-    primaryCondition: 'Well-controlled type 2 diabetes',
-    notes: 'Generally healthy vitals, occasional mild hypoglycemia episodes',
-  },
-  {
-    firstName: 'Dorothy',
+    firstName: 'Marcus',
     lastName: 'Williams',
-    dateOfBirth: '1933-11-08',
+    dateOfBirth: '1988-03-25',
+    gender: 'male',
+    accessCode: 'MW38',
+    qrCodeData: '/portal/login?code=MW38',
+    primaryCondition: 'Asthma (moderate persistent)',
+    notes: 'Lower SpO2 during exacerbations, otherwise athletic baseline',
+  },
+  {
+    firstName: 'Sofia',
+    lastName: 'Reyes',
+    dateOfBirth: '1970-12-03',
     gender: 'female',
-    accessCode: 'DW92',
-    qrCodeData: '/portal/login?code=DW92',
-    primaryCondition: 'Atrial fibrillation, osteoporosis',
-    notes: 'Irregular heart rate baseline due to AF, lower resting BP',
+    accessCode: 'SR55',
+    qrCodeData: '/portal/login?code=SR55',
+    primaryCondition: 'Type 2 diabetes, early-stage CKD',
+    notes: 'Closely monitored BP and glucose, mild fluid retention',
   },
   {
     firstName: 'James',
@@ -47,24 +47,54 @@ const SEED_PATIENTS: InsertPatient[] = [
     notes: 'Higher resting HR, slightly lower SpO2, closely monitored',
   },
   {
-    firstName: 'Evelyn',
-    lastName: 'Kowalski',
-    dateOfBirth: '1950-01-19',
+    firstName: 'Aisha',
+    lastName: 'Okafor',
+    dateOfBirth: '2001-09-18',
     gender: 'female',
-    accessCode: 'EK76',
-    qrCodeData: '/portal/login?code=EK76',
-    primaryCondition: 'Hypothyroidism',
-    notes: 'Lower resting HR and temperature baseline typical of hypothyroidism',
+    accessCode: 'AO25',
+    qrCodeData: '/portal/login?code=AO25',
+    primaryCondition: 'Sickle cell disease',
+    notes: 'Periodic pain crises, lower baseline SpO2, elevated resting HR',
   },
   {
-    firstName: 'Arthur',
-    lastName: 'Patel',
-    dateOfBirth: '1944-09-12',
+    firstName: 'Robert',
+    lastName: 'Chen',
+    dateOfBirth: '1955-08-22',
     gender: 'male',
-    accessCode: 'AP81',
-    qrCodeData: '/portal/login?code=AP81',
-    primaryCondition: 'Post-stroke recovery, hypertension',
-    notes: 'Elevated BP baseline, occasional temperature fluctuations',
+    accessCode: 'RC71',
+    qrCodeData: '/portal/login?code=RC71',
+    primaryCondition: 'Post-CABG recovery, hyperlipidemia',
+    notes: 'Recovering well, stable vitals, lipid management ongoing',
+  },
+  {
+    firstName: 'Elena',
+    lastName: 'Volkov',
+    dateOfBirth: '1982-04-07',
+    gender: 'female',
+    accessCode: 'EV44',
+    qrCodeData: '/portal/login?code=EV44',
+    primaryCondition: 'Multiple sclerosis (relapsing-remitting)',
+    notes: 'Baseline temperature slightly elevated during relapses, fatigue-related HR variability',
+  },
+  {
+    firstName: 'Daniel',
+    lastName: 'Nakamura',
+    dateOfBirth: '1960-11-29',
+    gender: 'male',
+    accessCode: 'DN65',
+    qrCodeData: '/portal/login?code=DN65',
+    primaryCondition: 'Atrial fibrillation, hypertension',
+    notes: 'Irregular heart rate baseline due to AF, elevated BP on medication',
+  },
+  {
+    firstName: 'Liam',
+    lastName: 'Torres',
+    dateOfBirth: '2008-01-14',
+    gender: 'male',
+    accessCode: 'LT18',
+    qrCodeData: '/portal/login?code=LT18',
+    primaryCondition: 'Type 1 diabetes',
+    notes: 'Adolescent patient, generally healthy vitals, glucose monitoring primary concern',
   },
 ]
 
@@ -112,7 +142,7 @@ export async function seed() {
     return
   }
 
-  // Insert all 6 patients
+  // Insert all patients
   db.insert(patients).values(SEED_PATIENTS).run()
   console.log(`Seeded ${SEED_PATIENTS.length} patients`)
 }

@@ -50,8 +50,8 @@ export function RecentAlertsPanel() {
   const { events, clearEvents } = useSimulatorEvents()
 
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="flex flex-row items-center justify-between pb-3 shrink-0">
+    <Card className="flex flex-col pb-0">
+      <CardHeader className="flex flex-row items-center justify-between pb-1 shrink-0">
         <CardTitle className="text-base font-semibold">Recent Events</CardTitle>
         {events.length > 0 && (
           <Button
@@ -64,8 +64,8 @@ export function RecentAlertsPanel() {
           </Button>
         )}
       </CardHeader>
-      <CardContent className="p-0 flex-1 min-h-0">
-        <ScrollArea className="h-[420px]">
+      <CardContent className="p-0 flex-1 min-h-0 border-t">
+        <ScrollArea className="h-[450px]">
           {events.length === 0 ? (
             <div className="flex items-center justify-center h-24 text-sm text-muted-foreground px-4">
               No events yet

@@ -154,12 +154,12 @@ export function PatientVitalsTable({
   onPatientClick,
 }: PatientVitalsTableProps) {
   return (
-    <Card className="flex flex-col">
-      <CardHeader className="flex flex-row items-center justify-between pb-3 shrink-0">
+    <Card className="flex flex-col pb-0">
+      <CardHeader className="flex flex-row items-center justify-between pb-0 shrink-0">
         <CardTitle className="text-base font-semibold">Patient Monitor</CardTitle>
         <PatientSortToggle sortBy={sortBy} onSortChange={onSortChange} />
       </CardHeader>
-      <CardContent className="p-0">
+      <CardContent className="p-0 border-t">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

@@ -28,8 +28,7 @@ import {
   tempBands,
   compactRelativeTime,
 } from '@/components/charts/chart-config'
-import { VitalLineChart } from '@/components/charts/VitalLineChart'
-import { BPDualLineChart } from '@/components/charts/BPDualLineChart'
+import { VitalChart } from '@/components/charts/VitalChart'
 import { ChartTimeRangeSelector } from '@/components/charts/ChartTimeRangeSelector'
 import { useTimeRange } from '@/hooks/use-time-range'
 import type { TimeRange } from '@openpulse/shared'
@@ -72,7 +71,7 @@ const HeartRateSection = memo(function HeartRateSection({ patientId }: { patient
       timestamp={latest?.recordedAt}
       headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <VitalLineChart
+      <VitalChart
         data={historyData ?? []}
         dataKey="heartRate"
         config={{ heartRate: vitalChartConfig.heartRate }}
@@ -112,14 +111,17 @@ const BloodPressureSection = memo(function BloodPressureSection({ patientId }: {
       timestamp={latest?.recordedAt}
       headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <BPDualLineChart
+      <VitalChart
         data={historyData ?? []}
+        dataKey="bpSystolic"
+        config={{ bpSystolic: vitalChartConfig.bpSystolic }}
         thresholdLines={bpThresholdLines}
         bands={bpBands}
         yDomain={vitalYDomains.bpSystolic}
         evaluator={evaluateBPSystolic}
         tickFormatter={compactRelativeTime}
         className="h-[180px]"
+        tooltipKeys={[{ key: 'bpDiastolic', label: 'Diastolic', unit: 'mmHg' }]}
       />
     </PatientVitalCard>
   )
@@ -150,7 +152,7 @@ const SpO2Section = memo(function SpO2Section({ patientId }: { patientId: number
       timestamp={latest?.recordedAt}
       headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <VitalLineChart
+      <VitalChart
         data={historyData ?? []}
         dataKey="spo2"
         config={{ spo2: vitalChartConfig.spo2 }}
@@ -190,7 +192,7 @@ const TemperatureSection = memo(function TemperatureSection({ patientId }: { pat
       timestamp={latest?.recordedAt}
       headerActions={<ChartTimeRangeSelector value={range} onChange={setRange as (r: TimeRange) => void} />}
     >
-      <VitalLineChart
+      <VitalChart
         data={historyData ?? []}
         dataKey="temperature"
         config={{ temperature: vitalChartConfig.temperature }}
@@ -230,7 +232,7 @@ function VitalsPage() {
       <PortalGreeting firstName={user?.firstName} />
 
       {/* Always-visible vital cards with per-chart time range selectors */}
-      <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <HeartRateSection patientId={patientId} />
         <BloodPressureSection patientId={patientId} />
         <SpO2Section patientId={patientId} />

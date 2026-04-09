@@ -90,12 +90,12 @@ engine.refreshPatients(patientMeta, initialValuesMap)
 engine.start()
 batchEmitter.start()
 batchPersister.start()
-console.log(`Simulator started: ${activePatients.length} patients, tick every 30s`)
+console.log(`Simulator started: ${activePatients.length} patients, tick every 2m`)
 
 // Start data pruning schedule (prune on startup + every 6 hours)
 startPruningSchedule(6)
 
-// Auto-detect new patients every 30 seconds (also refreshes socket patient cache)
+// Auto-detect new patients every 2 minutes (also refreshes socket patient cache)
 setInterval(() => {
   const currentPatients = db.select().from(patients).where(eq(patients.isActive, true)).all()
   setCachedPatientIds(currentPatients.map(p => p.id))
@@ -104,7 +104,7 @@ setInterval(() => {
     firstName: p.firstName,
     lastName: p.lastName,
   })))
-}, 30_000)
+}, 120_000)
 
 // Use httpServer.listen() instead of app.listen() so Socket.io can attach
 httpServer.listen(config.port, () => {

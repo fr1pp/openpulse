@@ -28,7 +28,7 @@ const BASELINE_KEY_MAP: Record<string, keyof PatientBaseline> = {
   temperature: 'temperature',
 }
 
-const TICK_INTERVAL_MS = 30_000
+const TICK_INTERVAL_MS = 120_000
 const BATCH_SIZE = 1000
 
 type CurrentValues = {

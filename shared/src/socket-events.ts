@@ -42,7 +42,7 @@ export interface ClientToServerEvents {
 export type TimeRange = '1h' | '6h' | '1d' | '7d'
 
 /** Aggregation bucket sizes for server-side averaging */
-export type AggregationBucket = '1m' | '5m' | '30m' | '2h'
+export type AggregationBucket = '1m' | '5m' | '30m' | '1h' | '2h'
 
 /**
  * Unified response shape for both raw and aggregated historical readings.

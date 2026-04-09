@@ -1,7 +1,6 @@
 import { createFileRoute, redirect, Outlet } from '@tanstack/react-router'
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
-import { AppSidebar } from '@/components/layout/AppSidebar'
-import { SiteHeader } from '@/components/layout/SiteHeader'
+import { TopNav } from '@/components/layout/TopNav'
+import { PageBreadcrumb } from '@/components/layout/PageBreadcrumb'
 
 export const Route = createFileRoute('/_auth')({
   beforeLoad: ({ context, location }) => {
@@ -17,14 +16,16 @@ export const Route = createFileRoute('/_auth')({
 
 function AuthLayout() {
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <SiteHeader />
-        <div className="flex flex-1 flex-col p-6">
+    <div className="min-h-screen bg-background">
+      <TopNav />
+      <div className="pt-14 pb-0">
+        <div className="mx-auto max-w-7xl p-6">
+          <div className="mb-4">
+            <PageBreadcrumb />
+          </div>
           <Outlet />
         </div>
-      </SidebarInset>
-    </SidebarProvider>
+      </div>
+    </div>
   )
 }

@@ -143,16 +143,23 @@
 @media print {
   body * {
     visibility: hidden;
+    margin: 0;
+    padding: 0;
+    height: 0;
+    overflow: hidden;
   }
   .print-card,
   .print-card * {
     visibility: visible;
+    height: auto;
+    overflow: visible;
   }
   .print-card {
-    position: absolute;
+    position: fixed;
     left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    top: 0;
+    transform: translateX(-50%);
+    margin-top: 2cm;
     text-align: center;
     padding: 2rem;
     border: 2px solid #000;

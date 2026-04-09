@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, keepPreviousData } from '@tanstack/react-query'
 import type { VitalReadingPayload, HistoricalReading, TimeRange } from '@openpulse/shared'
 
 export const vitalsKeys = {
@@ -60,10 +60,10 @@ const TIME_RANGE_MS: Record<TimeRange, number> = {
 // Ranges that use server-side aggregation
 const AGGREGATE_RANGES: TimeRange[] = ['1d', '7d']
 
-// Bucket sizes: 1d -> 5m (~288 pts), 7d -> 30m (~336 pts)
+// Bucket sizes: 1d -> 5m (~288 pts), 7d -> 1h (~168 pts)
 const BUCKET_MAP: Partial<Record<TimeRange, string>> = {
   '1d': '5m',
-  '7d': '30m',
+  '7d': '1h',
 }
 
 export async function fetchHistoricalVitals(
@@ -101,6 +101,7 @@ export function historicalVitalsQueryOptions(patientId: number, range: TimeRange
     staleTime: 5 * 60 * 1000,   // 5 min — historical data doesn't change second-to-second
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
+    placeholderData: keepPreviousData,
   })
 }
 

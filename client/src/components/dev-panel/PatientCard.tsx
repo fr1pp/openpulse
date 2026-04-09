@@ -76,7 +76,7 @@ export function PatientCard({
   return (
     <div
       className={cn(
-        'rounded-xl bg-background/60 border transition-all duration-150',
+        'rounded-xl bg-card border transition-all duration-150',
         isExpanded
           ? 'border-border shadow-sm'
           : 'border-border/60 hover:border-border/90'

@@ -7,6 +7,7 @@ export type ConnectionState = 'connected' | 'reconnecting' | 'disconnected'
 export interface ConnectionStatus {
   status: ConnectionState
   reconnectAttempt: number
+  lastDataAt: Date | null
 }
 
 /**
@@ -19,6 +20,7 @@ export function useConnectionStatus(): ConnectionStatus {
     socket.connected ? 'connected' : 'disconnected',
   )
   const [reconnectAttempt, setReconnectAttempt] = useState(0)
+  const [lastDataAt, setLastDataAt] = useState<Date | null>(null)
 
   useEffect(() => {
     function onConnect() {
@@ -52,18 +54,26 @@ export function useConnectionStatus(): ConnectionStatus {
       })
     }
 
+    function onData() {
+      setLastDataAt(new Date())
+    }
+
     socket.on('connect', onConnect)
     socket.on('disconnect', onDisconnect)
+    socket.on('vitals:update', onData)
+    socket.on('vitals:batch', onData)
     socket.io.on('reconnect_attempt', onReconnectAttempt)
     socket.io.on('reconnect', onReconnect)
 
     return () => {
       socket.off('connect', onConnect)
       socket.off('disconnect', onDisconnect)
+      socket.off('vitals:update', onData)
+      socket.off('vitals:batch', onData)
       socket.io.off('reconnect_attempt', onReconnectAttempt)
       socket.io.off('reconnect', onReconnect)
     }
   }, [queryClient])
 
-  return { status, reconnectAttempt }
+  return { status, reconnectAttempt, lastDataAt }
 }

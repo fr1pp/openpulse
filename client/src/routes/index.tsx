@@ -1,15 +1,11 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { LandingPage } from '@/components/landing/LandingPage'
 
 export const Route = createFileRoute('/')({
-  beforeLoad: ({ context }) => {
-    if (context.auth.isAuthenticated) {
-      if (context.auth.user?.role === 'healthcare_pro') {
-        throw redirect({ to: '/dashboard' })
-      }
-      if (context.auth.user?.role === 'patient') {
-        throw redirect({ to: '/portal/vitals' })
-      }
-    }
-    throw redirect({ to: '/login' })
-  },
+  component: IndexPage,
 })
+
+function IndexPage() {
+  const { auth } = Route.useRouteContext()
+  return <LandingPage auth={auth} />
+}

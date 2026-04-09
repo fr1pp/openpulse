@@ -20,7 +20,7 @@ function PortalLayout() {
   return (
     <div className="min-h-screen bg-background">
       <header className="bg-background/95 backdrop-blur-sm border-b border-border px-6 py-4">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
           {/* Portal wordmark — not linked to /dashboard */}
           <span className="flex items-center font-semibold tracking-tight text-lg text-foreground">
             <span>open</span>
@@ -36,7 +36,7 @@ function PortalLayout() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl p-6">
+      <div className="mx-auto max-w-7xl p-6">
         <Outlet />
       </div>
     </div>
