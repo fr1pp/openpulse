@@ -9,8 +9,7 @@ dist
 drizzle/
 *.gen.ts
 *.tsbuildinfo
-client/.tanstack/
-.claude/
+.tanstack
 
 # TypeScript build artifacts (client uses Vite, tsc is type-check only)
 client/src/**/*.js
