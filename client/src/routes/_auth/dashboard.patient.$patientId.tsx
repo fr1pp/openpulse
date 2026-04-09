@@ -83,7 +83,7 @@ function PatientDetailPage() {
         bands={hrBands}
         yDomain={vitalYDomains.heartRate}
         evaluator={evaluateHeartRate}
-        className="h-[280px]"
+        className="h-[240px] sm:h-[280px]"
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
     ), [],
@@ -99,7 +99,7 @@ function PatientDetailPage() {
         bands={bpBands}
         yDomain={vitalYDomains.bpSystolic}
         evaluator={evaluateBPSystolic}
-        className="h-[280px]"
+        className="h-[240px] sm:h-[280px]"
         tooltipKeys={[{ key: 'bpDiastolic', label: 'Diastolic', unit: 'mmHg' }]}
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
@@ -116,7 +116,7 @@ function PatientDetailPage() {
         bands={spo2Bands}
         yDomain={vitalYDomains.spo2}
         evaluator={evaluateSpO2}
-        className="h-[280px]"
+        className="h-[240px] sm:h-[280px]"
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
     ), [],
@@ -132,7 +132,7 @@ function PatientDetailPage() {
         bands={tempBands}
         yDomain={vitalYDomains.temperature}
         evaluator={evaluateTemperature}
-        className="h-[280px]"
+        className="h-[240px] sm:h-[280px]"
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
     ), [],
@@ -152,9 +152,6 @@ function PatientDetailPage() {
                 <span className="sr-only">Edit patient</span>
               </Button>
             )}
-            <div className="ml-auto">
-              <ChartZoneLegend />
-            </div>
           </div>
           {patient ? (
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
@@ -184,11 +181,16 @@ function PatientDetailPage() {
         <AccessCodePanel patientId={id} patientName={patientName} />
       </div>
 
+      {/* Zone legend — applies to all four charts below */}
+      <div className="flex justify-end">
+        <ChartZoneLegend />
+      </div>
+
       {/* Charts */}
       {isInitialLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-[380px] rounded-2xl" />
+            <Skeleton key={i} className="h-[300px] sm:h-[380px] rounded-2xl" />
           ))}
         </div>
       ) : (
