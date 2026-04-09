@@ -1,1 +1,1 @@
-export type UserRole = 'clinician' | 'patient'
+export type UserRole = "clinician" | "patient";
