@@ -27,7 +27,7 @@ export function UserMenu() {
   function handleLogout() {
     logout.mutate(undefined, {
       onSuccess: () => {
-        navigate({ to: '/login' })
+        navigate({ to: '/' })
       },
     })
   }

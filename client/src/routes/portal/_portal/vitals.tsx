@@ -222,7 +222,7 @@ function VitalsPage() {
   const handleLogout = () => {
     logout.mutate(undefined, {
       onSuccess: () => {
-        navigate({ to: '/patient-login' })
+        navigate({ to: '/' })
       },
     })
   }

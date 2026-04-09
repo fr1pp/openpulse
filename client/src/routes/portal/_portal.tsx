@@ -1,6 +1,5 @@
 import { createFileRoute, redirect, Outlet } from '@tanstack/react-router'
-import { useAuth } from '@/hooks/use-auth'
-import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { TopNav } from '@/components/layout/TopNav'
 
 export const Route = createFileRoute('/portal/_portal')({
   beforeLoad: ({ context, location }) => {
@@ -15,29 +14,13 @@ export const Route = createFileRoute('/portal/_portal')({
 })
 
 function PortalLayout() {
-  const { user } = useAuth()
-
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-background/95 backdrop-blur-sm border-b border-border px-6 py-4">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          {/* Portal wordmark — not linked to /dashboard */}
-          <span className="flex items-center font-semibold tracking-tight text-lg text-foreground">
-            <span>open</span>
-            <span className="text-red-500">pulse</span>
-          </span>
-
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground">
-              {user?.firstName} {user?.lastName}
-            </span>
-            <ThemeToggle />
-          </div>
+      <TopNav showNavLinks={false} />
+      <div className="pt-14">
+        <div className="mx-auto max-w-7xl p-6">
+          <Outlet />
         </div>
-      </header>
-
-      <div className="mx-auto max-w-7xl p-6">
-        <Outlet />
       </div>
     </div>
   )
