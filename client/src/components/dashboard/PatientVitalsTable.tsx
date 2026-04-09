@@ -1,6 +1,13 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Heart, Activity, Wind, Thermometer } from 'lucide-react'
+import {
+  useReactTable,
+  getCoreRowModel,
+  createColumnHelper,
+  flexRender,
+} from '@tanstack/react-table'
+import type { RowData } from '@tanstack/react-table'
+import { ArrowRight, Heart, Activity, Wind, Thermometer, Users } from 'lucide-react'
 import type { PatientListItem } from '@/api/queries/patients'
 import { vitalsKeys, fetchLatestVital } from '@/api/queries/vitals'
 import {
@@ -15,6 +22,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PatientSortToggle, type SortMode } from '@/components/dashboard/PatientSortToggle'
 import { cn } from '@/lib/utils'
+
+// Extend ColumnMeta with thClassName (merges with PatientTable.tsx augmentation)
+declare module '@tanstack/react-table' {
+  // biome-ignore lint: required by TanStack Table's interface signature
+  interface ColumnMeta<TData extends RowData, TValue> {
+    thClassName?: string
+  }
+}
 
 interface PatientVitalsTableProps {
   patients: PatientListItem[]
@@ -54,7 +69,7 @@ const PatientVitalsRow = memo(function PatientVitalsRow({
 
   return (
     <tr
-      className="group border-b border-border/50 last:border-0 hover:bg-muted/30 cursor-pointer transition-colors"
+      className="group border-b border-border/50 last:border-0 hover:bg-muted/30 cursor-pointer transition-colors duration-150"
       onClick={() => onPatientClick(patient.id)}
     >
       {/* Status dot */}
@@ -62,10 +77,11 @@ const PatientVitalsRow = memo(function PatientVitalsRow({
         <span
           className={cn('block h-2.5 w-2.5 rounded-full', LEVEL_DOT[worst.level])}
           aria-label={`Status: ${worst.level}`}
+          role="img"
         />
       </td>
 
-      {/* Name + condition */}
+      {/* Name */}
       <td className="py-3 pr-4">
         <div className="text-sm font-medium text-foreground leading-tight">
           {patient.firstName} {patient.lastName}
@@ -138,13 +154,81 @@ const PatientVitalsRow = memo(function PatientVitalsRow({
 
       {/* Navigate */}
       <td className="w-10 px-4 py-3 text-right">
-        <ArrowRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors ml-auto" />
+        <ArrowRight
+          className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors duration-150 ml-auto"
+          aria-hidden="true"
+        />
       </td>
     </tr>
   )
 })
 
 const SKELETON_ROWS = 6
+
+// Column helper and definitions are stable — defined outside the component
+const columnHelper = createColumnHelper<PatientListItem>()
+
+const columns = [
+  columnHelper.display({
+    id: 'status',
+    header: () => null,
+    meta: { thClassName: 'w-10 px-4 py-2.5' },
+  }),
+  columnHelper.display({
+    id: 'patient',
+    header: () => (
+      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        Patient
+      </span>
+    ),
+    meta: { thClassName: 'py-2.5 pr-4 text-left' },
+  }),
+  columnHelper.display({
+    id: 'hr',
+    header: () => (
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <Heart className="h-3 w-3" aria-hidden="true" />
+        HR
+      </span>
+    ),
+    meta: { thClassName: 'w-24 py-2.5 pr-4 text-left' },
+  }),
+  columnHelper.display({
+    id: 'bp',
+    header: () => (
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <Activity className="h-3 w-3" aria-hidden="true" />
+        BP
+      </span>
+    ),
+    meta: { thClassName: 'w-28 py-2.5 pr-4 text-left' },
+  }),
+  columnHelper.display({
+    id: 'spo2',
+    header: () => (
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <Wind className="h-3 w-3" aria-hidden="true" />
+        SpO₂
+      </span>
+    ),
+    meta: { thClassName: 'w-20 py-2.5 pr-4 text-left' },
+  }),
+  columnHelper.display({
+    id: 'temp',
+    header: () => (
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+        <Thermometer className="h-3 w-3" aria-hidden="true" />
+        Temp
+      </span>
+    ),
+    meta: { thClassName: 'w-20 py-2.5 pr-4 text-left' },
+  }),
+  columnHelper.display({
+    id: 'navigate',
+    header: () => null,
+    meta: { thClassName: 'w-10 px-4 py-2.5' },
+  }),
+]
 
 export function PatientVitalsTable({
   patients,
@@ -153,6 +237,15 @@ export function PatientVitalsTable({
   onSortChange,
   onPatientClick,
 }: PatientVitalsTableProps) {
+  const data = useMemo(() => patients, [patients])
+
+  const table = useReactTable({
+    data,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (row) => String(row.id),
+  })
+
   return (
     <Card className="flex flex-col pb-0">
       <CardHeader className="flex flex-row items-center justify-between pb-0 shrink-0">
@@ -161,39 +254,17 @@ export function PatientVitalsTable({
       </CardHeader>
       <CardContent className="p-0 border-t">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" aria-label="Patient vitals">
             <thead>
-              <tr className="border-b border-border bg-muted/30">
-                <th className="w-10 px-4 py-2.5" />
-                <th className="py-2.5 pr-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Patient
-                </th>
-                <th className="w-24 py-2.5 pr-4 text-left">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    <Heart className="h-3 w-3" />
-                    HR
-                  </span>
-                </th>
-                <th className="w-28 py-2.5 pr-4 text-left">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    <Activity className="h-3 w-3" />
-                    BP
-                  </span>
-                </th>
-                <th className="w-20 py-2.5 pr-4 text-left">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    <Wind className="h-3 w-3" />
-                    SpO₂
-                  </span>
-                </th>
-                <th className="w-20 py-2.5 pr-4 text-left">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    <Thermometer className="h-3 w-3" />
-                    Temp
-                  </span>
-                </th>
-                <th className="w-10 px-4 py-2.5" />
-              </tr>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id} className="border-b border-border bg-muted/30">
+                  {headerGroup.headers.map((header) => (
+                    <th key={header.id} scope="col" className={header.column.columnDef.meta?.thClassName}>
+                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                    </th>
+                  ))}
+                </tr>
+              ))}
             </thead>
             <tbody>
               {isLoading
@@ -203,8 +274,7 @@ export function PatientVitalsTable({
                         <Skeleton className="h-2.5 w-2.5 rounded-full" />
                       </td>
                       <td className="py-3 pr-4">
-                        <Skeleton className="h-4 w-32 mb-1" />
-                        <Skeleton className="h-3 w-24" />
+                        <Skeleton className="h-4 w-32" />
                       </td>
                       <td className="py-3 pr-4"><Skeleton className="h-4 w-16" /></td>
                       <td className="py-3 pr-4"><Skeleton className="h-4 w-20" /></td>
@@ -213,19 +283,17 @@ export function PatientVitalsTable({
                       <td className="w-10 px-4 py-3" />
                     </tr>
                   ))
-                : patients.map((patient) => (
-                    <PatientVitalsRow
-                      key={patient.id}
-                      patient={patient}
-                      onPatientClick={onPatientClick}
-                    />
+                : table.getRowModel().rows.map((row) => (
+                    <PatientVitalsRow key={row.id} patient={row.original} onPatientClick={onPatientClick} />
                   ))}
             </tbody>
           </table>
 
           {!isLoading && patients.length === 0 && (
-            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-              No patients found
+            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center px-4">
+              <Users className="h-8 w-8 text-muted-foreground/30" aria-hidden="true" />
+              <p className="text-sm font-medium text-muted-foreground">No patients assigned</p>
+              <p className="text-xs text-muted-foreground/70">Patients will appear here once they are added to your monitoring panel.</p>
             </div>
           )}
         </div>

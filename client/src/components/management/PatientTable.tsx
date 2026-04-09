@@ -31,6 +31,7 @@ declare module '@tanstack/react-table' {
   interface ColumnMeta<TData, TValue> {
     className?: string
     headerClassName?: string
+    thClassName?: string
   }
 
   // biome-ignore lint: required by TanStack Table's interface signature
