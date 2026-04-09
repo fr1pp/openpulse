@@ -1,4 +1,5 @@
 import type { TimeRange } from '@openpulse/shared'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
 const RANGES: { value: TimeRange; label: string }[] = [
@@ -14,40 +15,28 @@ export interface ChartTimeRangeSelectorProps {
   className?: string
 }
 
-/**
- * Compact inline button group for time range selection.
- * Designed to sit next to a metric label in a header row.
- */
 export function ChartTimeRangeSelector({ value, onChange, className }: ChartTimeRangeSelectorProps) {
   return (
-    <div
-      className={cn(
-        'inline-flex items-center rounded-md border border-border/60 bg-muted/30 p-px',
-        className,
-      )}
-      role="group"
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(v) => {
+        if (v) onChange(v as TimeRange)
+      }}
+      variant="outline"
+      size="sm"
+      className={cn('h-7 sm:h-8', className)}
       aria-label="Select time range"
     >
-      {RANGES.map(({ value: rangeValue, label }) => {
-        const isActive = value === rangeValue
-        return (
-          <button
-            key={rangeValue}
-            type="button"
-            onClick={() => onChange(rangeValue)}
-            className={cn(
-              'min-h-[32px] min-w-[36px] px-2 text-[11px] font-semibold tracking-wide transition-colors duration-150',
-              'first:rounded-l-[5px] last:rounded-r-[5px]',
-              isActive
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground/70 hover:text-foreground hover:bg-muted/50',
-            )}
-            aria-pressed={isActive}
-          >
-            {label}
-          </button>
-        )
-      })}
-    </div>
+      {RANGES.map(({ value: rangeValue, label }) => (
+        <ToggleGroupItem
+          key={rangeValue}
+          value={rangeValue}
+          className="px-2 sm:px-2.5 text-[10px] sm:text-xs font-base tracking-wide"
+        >
+          {label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }

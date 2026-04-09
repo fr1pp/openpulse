@@ -16,5 +16,8 @@
     "db:push": "pnpm --filter @openpulse/server db:push",
     "db:seed": "pnpm --filter @openpulse/server db:seed",
     "typecheck": "pnpm -r run typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
   }
 }

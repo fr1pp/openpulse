@@ -91,7 +91,7 @@ const columns = [
         )
       },
       meta: {
-        headerClassName: 'pl-1',
+        headerClassName: 'pl-4',
       },
     }
   ),

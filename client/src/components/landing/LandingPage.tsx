@@ -132,7 +132,7 @@ export function LandingPage({ auth }: { auth: AuthState }) {
 
       <main id="main-content">
       {/* ─── Hero ──────────────────────────────────────────────────── */}
-      <section aria-labelledby="hero-heading" className="relative flex min-h-[92vh] flex-col justify-center overflow-hidden px-6 pt-14 pb-28 md:px-12">
+      <section aria-labelledby="hero-heading" className="relative flex min-h-[60vh] flex-col justify-center overflow-hidden px-6 md:px-12">
         {/*
           ECG waveform — the one memorable visual detail.
           A single cardiac cycle sits centre-right of the baseline,
@@ -213,7 +213,7 @@ export function LandingPage({ auth }: { auth: AuthState }) {
       <section
         ref={featuresRef.ref}
         aria-labelledby="features-heading"
-        className="mx-auto max-w-screen-lg px-6 py-20 md:px-12"
+        className="mx-auto max-w-screen-lg px-6 py-10 md:px-12"
       >
         <h2 id="features-heading" className="sr-only">Key features</h2>
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">

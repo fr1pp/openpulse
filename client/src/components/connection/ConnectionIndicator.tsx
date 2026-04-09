@@ -67,7 +67,7 @@ export function ConnectionIndicator() {
           aria-live="polite"
           tabIndex={0}
         >
-          <span className="relative inline-flex h-2 w-2 shrink-0 translate-y-[-1px]" aria-hidden="true">
+          <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
             {status !== 'disconnected' && (
               <span className={`absolute inset-0 rounded-full animate-ping ${config.ring}`} />
             )}
