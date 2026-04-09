@@ -1,7 +1,7 @@
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { useForm } from '@tanstack/react-form'
 import { useCreatePatient } from '@/api/mutations/patients'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { patientFormSchema } from '@/lib/patient-schema'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,14 +12,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -27,15 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-const createPatientSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format'),
-  gender: z.enum(['male', 'female', 'other'], { error: 'Gender is required' }),
-})
-
-type CreatePatientFormValues = z.infer<typeof createPatientSchema>
 
 interface CreatePatientDialogProps {
   open: boolean
@@ -54,129 +47,155 @@ export function CreatePatientDialog({
   onCreated,
 }: CreatePatientDialogProps) {
   const createPatient = useCreatePatient()
+  const isDesktop = useMediaQuery('(min-width: 768px)')
 
-  const form = useForm<CreatePatientFormValues>({
-    resolver: zodResolver(createPatientSchema),
-    mode: 'onSubmit',
+  const form = useForm({
     defaultValues: {
       firstName: '',
       lastName: '',
       dateOfBirth: '',
-      gender: undefined,
+      gender: '' as string,
+    },
+    onSubmit: async ({ value }) => {
+      const result = await createPatient.mutateAsync(value)
+      form.reset()
+      onOpenChange(false)
+      onCreated({
+        firstName: result.firstName,
+        lastName: result.lastName,
+        accessCode: result.accessCode,
+        qrCodeData: result.qrCodeData,
+      })
     },
   })
 
-  const onSubmit = async (values: CreatePatientFormValues) => {
-    const result = await createPatient.mutateAsync(values)
-    onOpenChange(false)
+  const handleOpenChange = (isOpen: boolean) => {
     form.reset()
-    onCreated({
-      firstName: result.firstName,
-      lastName: result.lastName,
-      accessCode: result.accessCode,
-      qrCodeData: result.qrCodeData,
-    })
+    onOpenChange(isOpen)
   }
 
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(isOpen) => {
-        if (isOpen) {
-          form.reset()
-        } else {
-          form.reset()
-        }
-        onOpenChange(isOpen)
-      }}
-    >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add Patient</DialogTitle>
-          <DialogDescription>
-            Enter the patient's details. An access code and QR card will be generated automatically.
-          </DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="First name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+  const fields = (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form.Field
+          name="firstName"
+          validators={{ onSubmit: patientFormSchema.shape.firstName }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`create-${field.name}`}>First Name</Label>
+              <Input
+                id={`create-${field.name}`}
+                autoComplete="given-name"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               />
-
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Last name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="dateOfBirth"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date of Birth</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          )}
+        </form.Field>
+        <form.Field
+          name="lastName"
+          validators={{ onSubmit: patientFormSchema.shape.lastName }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`create-${field.name}`}>Last Name</Label>
+              <Input
+                id={`create-${field.name}`}
+                autoComplete="family-name"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               />
-
-              <FormField
-                control={form.control}
-                name="gender"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Gender</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
             </div>
+          )}
+        </form.Field>
+      </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form.Field
+          name="dateOfBirth"
+          validators={{ onSubmit: patientFormSchema.shape.dateOfBirth }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`create-${field.name}`}>Date of Birth</Label>
+              <Input
+                id={`create-${field.name}`}
+                type="date"
+                max={new Date().toISOString().split('T')[0]}
+                autoComplete="bday"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
+              />
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+        <form.Field
+          name="gender"
+          validators={{ onSubmit: patientFormSchema.shape.gender }}
+        >
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label>Gender</Label>
+              <Select value={field.state.value} onValueChange={(val) => field.handleChange(val)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+              )}
+            </div>
+          )}
+        </form.Field>
+      </div>
+    </>
+  )
+
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Patient</DialogTitle>
+            <DialogDescription>
+              Enter the patient's details. An access code and QR card will be generated automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              form.handleSubmit()
+            }}
+            className="space-y-4"
+          >
+            {fields}
             <DialogFooter className="pt-2">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => {
-                  form.reset()
-                  onOpenChange(false)
-                }}
+                onClick={() => handleOpenChange(false)}
               >
                 Cancel
               </Button>
@@ -185,8 +204,44 @@ export function CreatePatientDialog({
               </Button>
             </DialogFooter>
           </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={handleOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="text-left">
+          <DrawerTitle>Add Patient</DrawerTitle>
+          <DrawerDescription>
+            Enter the patient's details. An access code and QR card will be generated automatically.
+          </DrawerDescription>
+        </DrawerHeader>
+        <form
+          id="create-patient-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            form.handleSubmit()
+          }}
+          className="space-y-4 px-4"
+        >
+          {fields}
+        </form>
+        <DrawerFooter className="pt-4">
+          <Button
+            type="submit"
+            form="create-patient-form"
+            disabled={createPatient.isPending}
+          >
+            {createPatient.isPending ? 'Creating...' : 'Create Patient'}
+          </Button>
+          <DrawerClose asChild>
+            <Button variant="outline">Cancel</Button>
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
   )
 }
