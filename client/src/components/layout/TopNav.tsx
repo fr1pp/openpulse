@@ -68,13 +68,13 @@ export function TopNav({ showNavLinks = true, rightContent }: TopNavProps) {
       >
         <div className="flex items-center justify-between h-14 px-4 md:px-6 mx-auto max-w-7xl">
           {/* Left: hamburger (mobile) + logo + connection status */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-baseline gap-2">
             {showNavLinks && (
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setMobileMenuOpen(true)}
-                className="md:hidden h-8 w-8 -ml-1 text-muted-foreground hover:text-foreground shrink-0"
+                className="md:hidden h-8 w-8 -ml-1 text-muted-foreground hover:text-foreground shrink-0 self-center"
                 aria-label="Open navigation menu"
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav-sheet"

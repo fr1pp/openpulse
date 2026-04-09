@@ -61,17 +61,17 @@ export function ConnectionIndicator() {
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-muted-foreground cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+          className="flex items-baseline gap-1.5 px-2 rounded-md text-xs text-muted-foreground cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           role="status"
           aria-label={tooltipText}
           aria-live="polite"
           tabIndex={0}
         >
-          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+          <span className="relative inline-flex h-2 w-2 shrink-0 translate-y-[-1px]" aria-hidden="true">
             {status !== 'disconnected' && (
               <span className={`absolute inset-0 rounded-full animate-ping ${config.ring}`} />
             )}
-            <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${config.color}`} />
+            <span className={`relative inline-flex h-2 w-2 rounded-full ${config.color}`} />
           </span>
           <span className="hidden sm:inline font-medium">{config.label}</span>
         </div>
