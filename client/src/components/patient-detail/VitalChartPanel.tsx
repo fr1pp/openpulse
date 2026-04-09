@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ChartTimeRangeSelector } from '@/components/charts/ChartTimeRangeSelector'
 import { useTimeRange } from '@/hooks/use-time-range'
 import { historicalVitalsQueryOptions } from '@/api/queries/vitals'
+import { formatRelativeTime } from '@/lib/vitals-format'
 import type { ThresholdResult } from '@/lib/thresholds'
 import type { VitalReadingPayload, HistoricalReading } from '@openpulse/shared'
 
@@ -36,24 +37,9 @@ export interface VitalChartPanelProps {
 }
 
 /**
- * Self-contained chart panel with Apple Health minimal styling.
- * Owns its time range selection and historical data fetching.
- * Header: icon + label on left, colored text vital value on right.
- * Renders ChartTimeRangeSelector below the header row.
- * No border flash effect — clean static card.
+ * Self-contained chart panel.
+ * Header: icon + label + time range selector stacked on left; colored value + unit + timestamp on right.
  */
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime()
-  const seconds = Math.floor(diffMs / 1000)
-  if (seconds < 60) return 'just now'
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
-
 export const VitalChartPanel = memo(function VitalChartPanel({
   icon: Icon,
   label,
@@ -78,35 +64,39 @@ export const VitalChartPanel = memo(function VitalChartPanel({
   return (
     <div className="rounded-2xl ring-1 ring-border/50 bg-card shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium text-muted-foreground">{label}</span>
-          <ChartTimeRangeSelector value={range} onChange={updateRange} />
-        </div>
-        <div className="flex flex-col items-end gap-0.5">
-          <span className="flex items-baseline gap-1.5 leading-none">
-            <span className={`text-3xl font-bold font-mono tabular-nums ${threshold.valueTextClass}`}>
-              {currentValue}
+      <div className="px-4 sm:px-5 pt-4 pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col items-start gap-1.5">
+            <div className="flex items-center gap-2">
+              <Icon className="h-4 w-4 text-muted-foreground" />
+              <span className="text-base font-medium text-muted-foreground">{label}</span>
+            </div>
+            <ChartTimeRangeSelector value={range} onChange={updateRange} />
+          </div>
+          <div className="flex flex-col items-end gap-0.5">
+            <span className="flex items-baseline gap-1.5 leading-none">
+              <span className={`text-3xl font-bold font-mono tabular-nums ${threshold.valueTextClass}`}>
+                {currentValue}
+              </span>
+              {unit && (
+                <span className="text-sm font-medium text-muted-foreground/60">
+                  {unit}
+                </span>
+              )}
             </span>
-            {unit && (
-              <span className="text-sm font-medium text-muted-foreground/60">
-                {unit}
+            {lastUpdated && (
+              <span className="text-[11px] text-muted-foreground/60">
+                {formatRelativeTime(lastUpdated)}
               </span>
             )}
-          </span>
-          {lastUpdated && (
-            <span className="text-[11px] text-muted-foreground/60">
-              {formatRelativeTime(lastUpdated)}
-            </span>
-          )}
+          </div>
         </div>
       </div>
 
       {/* Chart — flush with card edges */}
       {historyLoading ? (
-        <div className="px-5 pb-4">
-          <Skeleton className="h-[280px] w-full rounded-xl" />
+        <div className="px-4 sm:px-5 pb-4">
+          <Skeleton className="h-[240px] sm:h-[280px] w-full rounded-xl" />
         </div>
       ) : (
         renderChart(activeData, range, isHistory)
