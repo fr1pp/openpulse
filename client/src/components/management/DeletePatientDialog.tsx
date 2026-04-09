@@ -1,11 +1,8 @@
-import { useState } from 'react'
-import { useForm } from '@tanstack/react-form'
-import { TriangleAlert } from 'lucide-react'
-import { useDeletePatient } from '@/api/mutations/patients'
-import { useMediaQuery } from '@/hooks/use-media-query'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useForm } from "@tanstack/react-form";
+import { TriangleAlert } from "lucide-react";
+import { useState } from "react";
+
+import { useDeletePatient } from "@/api/mutations/patients";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +12,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerClose,
@@ -24,46 +22,45 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-} from '@/components/ui/drawer'
+} from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 interface DeletePatientDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   patient: {
-    id: number
-    firstName: string
-    lastName: string
-  } | null
+    id: number;
+    firstName: string;
+    lastName: string;
+  } | null;
 }
 
-export function DeletePatientDialog({
-  open,
-  onOpenChange,
-  patient,
-}: DeletePatientDialogProps) {
-  const deletePatient = useDeletePatient()
-  const isDesktop = useMediaQuery('(min-width: 768px)')
+export function DeletePatientDialog({ open, onOpenChange, patient }: DeletePatientDialogProps) {
+  const deletePatient = useDeletePatient();
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
-  const fullName = patient ? `${patient.firstName} ${patient.lastName}` : ''
+  const fullName = patient ? `${patient.firstName} ${patient.lastName}` : "";
 
   const form = useForm({
-    defaultValues: { confirmName: '' },
+    defaultValues: { confirmName: "" },
     onSubmit: async ({ value }) => {
-      if (!patient || value.confirmName !== fullName) return
-      await deletePatient.mutateAsync(patient.id)
-      form.reset()
-      onOpenChange(false)
+      if (!patient || value.confirmName !== fullName) return;
+      await deletePatient.mutateAsync(patient.id);
+      form.reset();
+      onOpenChange(false);
     },
-  })
+  });
 
-  const [isConfirmed, setIsConfirmed] = useState(false)
+  const [isConfirmed, setIsConfirmed] = useState(false);
 
   function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
-      form.reset()
-      setIsConfirmed(false)
+      form.reset();
+      setIsConfirmed(false);
     }
-    onOpenChange(isOpen)
+    onOpenChange(isOpen);
   }
 
   const confirmInput = (
@@ -81,10 +78,9 @@ export function DeletePatientDialog({
     >
       {(field) => (
         <div className="space-y-2">
-          <Label htmlFor={field.name} className="text-sm text-muted-foreground font-normal">
-            Type{' '}
-            <span className="font-mono font-semibold text-foreground">{fullName}</span>{' '}
-            to confirm:
+          <Label htmlFor={field.name} className="text-sm font-normal text-muted-foreground">
+            Type <span className="font-mono font-semibold text-foreground">{fullName}</span> to
+            confirm:
           </Label>
           <Input
             id={field.name}
@@ -95,12 +91,18 @@ export function DeletePatientDialog({
             aria-label="Confirm patient name"
           />
           {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-            <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+            <p className="text-sm text-destructive">
+              {field.state.meta.errors
+                .map((e: unknown): string =>
+                  typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                )
+                .join(", ")}
+            </p>
           )}
         </div>
       )}
     </form.Field>
-  )
+  );
 
   if (isDesktop) {
     return (
@@ -108,27 +110,27 @@ export function DeletePatientDialog({
         <AlertDialogContent className="sm:max-w-md">
           <form
             onSubmit={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              form.handleSubmit()
+              e.preventDefault();
+              e.stopPropagation();
+              void form.handleSubmit();
             }}
           >
             <AlertDialogHeader>
-              <div className="flex items-center gap-3 mb-1">
-                <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-destructive/10 shrink-0">
+              <div className="mb-1 flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10">
                   <TriangleAlert className="size-5 text-destructive" />
                 </div>
-                <AlertDialogTitle className="text-destructive text-lg">
+                <AlertDialogTitle className="text-lg text-destructive">
                   Delete Patient
                 </AlertDialogTitle>
               </div>
-              <AlertDialogDescription className="text-sm leading-relaxed">
-                This action cannot be undone. Patient{' '}
-                <span className="font-semibold text-foreground">{fullName}</span>{' '}
-                will be removed from all views and their access code will stop working.
+              <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                This action cannot be undone. Patient{" "}
+                <span className="font-semibold text-foreground">{fullName}</span> will be removed
+                from all views and their access code will stop working.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="py-1">{confirmInput}</div>
+            <div className="py-3">{confirmInput}</div>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
@@ -136,13 +138,13 @@ export function DeletePatientDialog({
                 variant="destructive"
                 disabled={!isConfirmed || deletePatient.isPending}
               >
-                {deletePatient.isPending ? 'Deleting...' : 'Delete Patient'}
+                {deletePatient.isPending ? "Deleting..." : "Delete Patient"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </form>
         </AlertDialogContent>
       </AlertDialog>
-    )
+    );
   }
 
   return (
@@ -150,27 +152,27 @@ export function DeletePatientDialog({
       <DrawerContent>
         <form
           onSubmit={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            form.handleSubmit()
+            e.preventDefault();
+            e.stopPropagation();
+            void form.handleSubmit();
           }}
         >
           <DrawerHeader className="text-left">
             <DrawerTitle className="text-destructive">Delete Patient</DrawerTitle>
             <DrawerDescription>
-              This action cannot be undone. Patient{' '}
-              <span className="font-semibold text-foreground">{fullName}</span>{' '}
-              will be removed from all views and their access code will stop working.
+              This action cannot be undone. Patient{" "}
+              <span className="font-semibold text-foreground">{fullName}</span> will be removed from
+              all views and their access code will stop working.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="px-4 py-1">{confirmInput}</div>
+          <div className="px-4 py-3">{confirmInput}</div>
           <DrawerFooter className="pt-4">
             <Button
               type="submit"
               variant="destructive"
               disabled={!isConfirmed || deletePatient.isPending}
             >
-              {deletePatient.isPending ? 'Deleting...' : 'Delete Patient'}
+              {deletePatient.isPending ? "Deleting..." : "Delete Patient"}
             </Button>
             <DrawerClose asChild>
               <Button variant="outline">Cancel</Button>
@@ -179,5 +181,5 @@ export function DeletePatientDialog({
         </form>
       </DrawerContent>
     </Drawer>
-  )
+  );
 }

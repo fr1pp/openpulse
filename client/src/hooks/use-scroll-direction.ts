@@ -1,41 +1,41 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from "react";
 
-type ScrollDirection = 'up' | 'down'
+type ScrollDirection = "up" | "down";
 
 export function useScrollDirection(threshold = 10): ScrollDirection {
-  const [direction, setDirection] = useState<ScrollDirection>('up')
-  const lastScrollY = useRef(0)
-  const ticking = useRef(false)
+  const [direction, setDirection] = useState<ScrollDirection>("up");
+  const lastScrollY = useRef(0);
+  const ticking = useRef(false);
 
   useEffect(() => {
-    lastScrollY.current = Math.max(0, window.scrollY)
+    lastScrollY.current = Math.max(0, window.scrollY);
 
     const updateDirection = () => {
-      const scrollY = Math.max(0, window.scrollY)
+      const scrollY = Math.max(0, window.scrollY);
       if (scrollY < 64) {
-        setDirection('up')
-        lastScrollY.current = scrollY
-        ticking.current = false
-        return
+        setDirection("up");
+        lastScrollY.current = scrollY;
+        ticking.current = false;
+        return;
       }
-      const diff = scrollY - lastScrollY.current
+      const diff = scrollY - lastScrollY.current;
       if (Math.abs(diff) >= threshold) {
-        setDirection(diff > 0 ? 'down' : 'up')
-        lastScrollY.current = scrollY
+        setDirection(diff > 0 ? "down" : "up");
+        lastScrollY.current = scrollY;
       }
-      ticking.current = false
-    }
+      ticking.current = false;
+    };
 
     const onScroll = () => {
       if (!ticking.current) {
-        requestAnimationFrame(updateDirection)
-        ticking.current = true
+        requestAnimationFrame(updateDirection);
+        ticking.current = true;
       }
-    }
+    };
 
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [threshold])
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [threshold]);
 
-  return direction
+  return direction;
 }

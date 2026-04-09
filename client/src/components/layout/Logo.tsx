@@ -1,14 +1,26 @@
-import { Link } from '@tanstack/react-router'
+import { Link } from "@tanstack/react-router";
 
-export function Logo() {
+import { cn } from "@/lib/utils";
+
+interface LogoProps {
+  size?: "sm" | "lg";
+  className?: string;
+}
+
+export function Logo({ size = "sm", className }: LogoProps) {
   return (
     <Link
       to="/"
-      className="flex items-center font-semibold tracking-tight text-lg text-foreground hover:opacity-75 transition-opacity duration-200"
       aria-label="openpulse — go to home"
+      className={cn(
+        "flex items-center font-display font-semibold tracking-tight transition-opacity hover:opacity-75",
+        "focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+        size === "sm" ? "text-lg" : "text-2xl",
+        className
+      )}
     >
-      <span>open</span>
-      <span className="text-destructive">pulse</span>
+      <span className="text-foreground">open</span>
+      <span className="text-brand">pulse</span>
     </Link>
-  )
+  );
 }

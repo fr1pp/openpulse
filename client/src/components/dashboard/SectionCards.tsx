@@ -1,89 +1,125 @@
-import { Users, AlertCircle, AlertTriangle } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from "@/components/ui/skeleton";
+import type { SeverityFilter } from "@/lib/patient-severity";
+import { cn } from "@/lib/utils";
 
 export interface SectionCardsStats {
-  total: number
-  critical: number
-  concerning: number
-  normal: number
+  total: number;
+  critical: number;
+  concerning: number;
+  normal: number;
 }
 
 interface SectionCardsProps {
-  stats: SectionCardsStats
-  isLoading: boolean
+  stats: SectionCardsStats;
+  isLoading: boolean;
+  activeFilter: SeverityFilter | undefined;
+  onFilterChange: (filter: SeverityFilter | undefined) => void;
 }
 
-export function SectionCards({ stats, isLoading }: SectionCardsProps) {
+export function SectionCards({
+  stats,
+  isLoading,
+  activeFilter,
+  onFilterChange,
+}: SectionCardsProps) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-wrap items-center gap-5">
+        {[48, 28, 40, 32].map((w, i) => (
+          <Skeleton
+            key={i}
+            className={`h-7 w-${w === 48 ? "12" : w === 28 ? "8" : w === 40 ? "10" : "8"} rounded`}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      {/* Total patients */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Total Patients</CardTitle>
-          <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <Skeleton className="h-8 w-12" />
-          ) : (
-            <div className="text-3xl font-bold font-mono tabular-nums">{stats.total}</div>
-          )}
-          <p className="text-xs text-muted-foreground mt-1">under active monitoring</p>
-        </CardContent>
-      </Card>
+    <div
+      className="flex flex-wrap items-center gap-2"
+      role="group"
+      aria-label="Patient status summary"
+    >
+      {/* Total — inert */}
+      <div className="flex items-baseline gap-1.5 px-2 py-1">
+        <span className="font-mono text-2xl leading-none font-bold text-foreground tabular-nums">
+          {stats.total}
+        </span>
+        <span className="text-xs text-muted-foreground">patients</span>
+      </div>
 
-      {/* Critical */}
-      <Card className={stats.critical > 0 ? 'border-red-500/25 bg-red-500/[0.02]' : ''}>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Critical</CardTitle>
-          <AlertCircle
-            className={`h-4 w-4 ${stats.critical > 0 ? 'text-red-500' : 'text-muted-foreground'}`}
-            aria-hidden="true"
-          />
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <Skeleton className="h-8 w-8" />
-          ) : (
-            <div
-              className={`text-3xl font-bold font-mono tabular-nums ${stats.critical > 0 ? 'text-red-600/80 dark:text-red-400/80' : ''}`}
-              aria-label={`${stats.critical} critical patient${stats.critical !== 1 ? 's' : ''}`}
-            >
-              {stats.critical}
-            </div>
-          )}
-          <p className="text-xs text-muted-foreground mt-1">
-            {stats.critical > 0 ? 'require immediate attention' : 'none at this time'}
-          </p>
-        </CardContent>
-      </Card>
+      <Divider />
 
-      {/* Concerning */}
-      <Card className={stats.concerning > 0 ? 'border-amber-500/25 bg-amber-500/[0.02]' : ''}>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Concerning</CardTitle>
-          <AlertTriangle
-            className={`h-4 w-4 ${stats.concerning > 0 ? 'text-amber-500' : 'text-muted-foreground'}`}
-            aria-hidden="true"
-          />
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <Skeleton className="h-8 w-8" />
-          ) : (
-            <div
-              className={`text-3xl font-bold font-mono tabular-nums ${stats.concerning > 0 ? 'text-amber-600/80 dark:text-amber-400/80' : ''}`}
-              aria-label={`${stats.concerning} concerning patient${stats.concerning !== 1 ? 's' : ''}`}
-            >
-              {stats.concerning}
-            </div>
+      {/* Critical — clickable filter toggle */}
+      <button
+        type="button"
+        onClick={() => onFilterChange(activeFilter === "critical" ? undefined : "critical")}
+        disabled={stats.critical === 0 && activeFilter !== "critical"}
+        className={cn(
+          "flex items-baseline gap-1.5 rounded-lg px-2 py-1",
+          "transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          stats.critical > 0 || activeFilter === "critical"
+            ? "cursor-pointer hover:bg-red-500/8"
+            : "cursor-default opacity-60",
+          activeFilter === "critical" ? "bg-red-500/10 ring-1 ring-red-500/25" : ""
+        )}
+        aria-pressed={activeFilter === "critical"}
+        aria-label={`${stats.critical} critical patients — click to filter`}
+      >
+        <span
+          className={cn(
+            "font-mono text-2xl leading-none font-bold tabular-nums",
+            stats.critical > 0 ? "text-red-600/90 dark:text-red-400/90" : "text-foreground"
           )}
-          <p className="text-xs text-muted-foreground mt-1">
-            {stats.concerning > 0 ? 'warrant closer review' : 'none at this time'}
-          </p>
-        </CardContent>
-      </Card>
+        >
+          {stats.critical}
+        </span>
+        <span className="text-xs text-muted-foreground">critical</span>
+      </button>
+
+      <Divider />
+
+      {/* Concerning — clickable filter toggle */}
+      <button
+        type="button"
+        onClick={() => onFilterChange(activeFilter === "concerning" ? undefined : "concerning")}
+        disabled={stats.concerning === 0 && activeFilter !== "concerning"}
+        className={cn(
+          "flex items-baseline gap-1.5 rounded-lg px-2 py-1",
+          "transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          stats.concerning > 0 || activeFilter === "concerning"
+            ? "cursor-pointer hover:bg-amber-500/8"
+            : "cursor-default opacity-60",
+          activeFilter === "concerning" ? "bg-amber-500/10 ring-1 ring-amber-500/25" : ""
+        )}
+        aria-pressed={activeFilter === "concerning"}
+        aria-label={`${stats.concerning} concerning patients — click to filter`}
+      >
+        <span
+          className={cn(
+            "font-mono text-2xl leading-none font-bold tabular-nums",
+            stats.concerning > 0 ? "text-amber-600/90 dark:text-amber-400/90" : "text-foreground"
+          )}
+        >
+          {stats.concerning}
+        </span>
+        <span className="text-xs text-muted-foreground">concerning</span>
+      </button>
+
+      <Divider />
+
+      {/* Stable — inert, shows the reassuring "all clear" count */}
+      <div className="flex items-baseline gap-1.5 px-2 py-1">
+        <span className="font-mono text-2xl leading-none font-bold text-foreground tabular-nums">
+          {stats.normal}
+        </span>
+        <span className="text-xs text-muted-foreground">stable</span>
+      </div>
     </div>
-  )
+  );
+}
+
+function Divider() {
+  return <div className="mx-1 hidden h-4 w-px shrink-0 bg-border/60 sm:block" aria-hidden="true" />;
 }

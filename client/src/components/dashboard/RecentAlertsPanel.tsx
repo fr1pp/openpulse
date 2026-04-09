@@ -1,118 +1,113 @@
-import { Bell } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { useSimulatorEvents } from '@/hooks/use-simulator-events'
-import { cn } from '@/lib/utils'
+import { Bell } from "lucide-react";
 
-const EVENT_STYLES: Record<string, { label: string; className: string }> = {
-  threshold_entered: {
-    label: 'warn',
-    className: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
-  },
-  threshold_exited: {
-    label: 'ok',
-    className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-  },
-  anomaly_started: {
-    label: 'alert',
-    className: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
-  },
-  anomaly_resolved: {
-    label: 'ok',
-    className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-  },
-  scenario_started: {
-    label: 'start',
-    className: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
-  },
-  scenario_ended: {
-    label: 'end',
-    className: 'bg-muted text-muted-foreground',
-  },
-}
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useSimulatorEvents } from "@/hooks/use-simulator-events";
+import { cn } from "@/lib/utils";
 
-const FALLBACK_STYLE = { label: '?', className: 'bg-muted text-muted-foreground' }
+// Simulator lifecycle events are internal artifacts, not clinical observations.
+const HIDDEN_EVENT_TYPES = new Set(["scenario_started", "scenario_ended"]);
+
+const EVENT_DOT: Record<string, string> = {
+  threshold_entered: "bg-amber-400",
+  threshold_exited: "bg-emerald-400",
+  anomaly_started: "bg-red-500",
+  anomaly_resolved: "bg-emerald-400",
+};
+
+const EVENT_LABEL: Record<string, string> = {
+  threshold_entered: "Warning",
+  threshold_exited: "Resolved",
+  anomaly_started: "Critical",
+  anomaly_resolved: "Resolved",
+};
 
 function formatTime(iso: string): string {
   try {
-    return new Date(iso).toLocaleTimeString('en-US', {
+    return new Date(iso).toLocaleTimeString("en-US", {
       hour12: false,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
   } catch {
-    return '--:--:--'
+    return "--:--:--";
   }
 }
 
 export function RecentAlertsPanel() {
-  const { events, clearEvents } = useSimulatorEvents()
+  const { events, clearEvents } = useSimulatorEvents();
+  const visibleEvents = events.filter((e) => !HIDDEN_EVENT_TYPES.has(e.type));
 
   return (
-    <Card className="flex flex-col pb-0">
-      <CardHeader className="flex flex-row items-center justify-between pb-1 shrink-0">
-        <CardTitle className="text-base font-semibold">Recent Events</CardTitle>
-        {events.length > 0 && (
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:h-[705.4px]">
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-5 py-4">
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">Events</h2>
+        {visibleEvents.length > 0 && (
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-xs px-2 text-muted-foreground hover:text-foreground transition-colors duration-150"
+            className="h-6 px-2 text-xs text-muted-foreground/75 hover:text-foreground"
             onClick={clearEvents}
           >
             Clear
           </Button>
         )}
-      </CardHeader>
-      <CardContent className="p-0 flex-1 min-h-0 border-t">
-        <ScrollArea className="h-[450px]">
-          {events.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 h-full min-h-[200px] text-center px-6 py-12">
-              <Bell className="h-7 w-7 text-muted-foreground/25" aria-hidden="true" />
+      </div>
+
+      {/* Timeline feed */}
+      <ScrollArea className="min-h-0 flex-1">
+        {visibleEvents.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+            <Bell className="h-6 w-6 text-muted-foreground/35" aria-hidden="true" />
+            <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">No events yet</p>
-              <p className="text-xs text-muted-foreground/60 leading-relaxed">
-                Threshold crossings and anomalies will appear here in real time.
+              <p className="mx-auto max-w-[22ch] text-xs leading-relaxed text-muted-foreground/70">
+                Threshold crossings and anomalies appear here in real time.
               </p>
             </div>
-          ) : (
-            <div>
-              {events.map((event, i) => {
-                const style = EVENT_STYLES[event.type] ?? FALLBACK_STYLE
-                return (
-                  <div
-                    key={`${event.timestamp}-${event.patientId}-${i}`}
-                    className="flex items-start gap-3 px-4 py-2.5 border-b border-border/40 last:border-0"
+          </div>
+        ) : (
+          <div>
+            {visibleEvents.map((event, i) => {
+              const dotClass = EVENT_DOT[event.type] ?? "bg-border";
+              const label = EVENT_LABEL[event.type] ?? "Event";
+              return (
+                <div
+                  key={`${event.timestamp}-${event.patientId}-${i}`}
+                  className="flex items-start gap-3 border-b border-border/30 px-4 py-3 last:border-0"
+                >
+                  {/* Timestamp */}
+                  <time
+                    dateTime={event.timestamp}
+                    className="w-14 shrink-0 pt-px font-mono text-[10px] text-muted-foreground/70 tabular-nums"
                   >
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-medium shrink-0 mt-0.5',
-                        style.className
-                      )}
-                    >
-                      {style.label}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-medium text-foreground truncate">
-                        {event.patientName}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5 leading-snug line-clamp-2">
-                        {event.message}
-                      </div>
-                    </div>
-                    <time
-                      dateTime={event.timestamp}
-                      className="text-[11px] text-muted-foreground font-mono tabular-nums shrink-0 mt-0.5"
-                    >
-                      {formatTime(event.timestamp)}
-                    </time>
+                    {formatTime(event.timestamp)}
+                  </time>
+
+                  {/* Content */}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs leading-tight font-medium text-foreground">
+                      {event.patientName}
+                    </p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground/80">
+                      {event.message}
+                    </p>
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </ScrollArea>
-      </CardContent>
-    </Card>
-  )
+
+                  {/* Status dot */}
+                  <span
+                    className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", dotClass)}
+                    aria-label={label}
+                    role="img"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </ScrollArea>
+    </div>
+  );
 }

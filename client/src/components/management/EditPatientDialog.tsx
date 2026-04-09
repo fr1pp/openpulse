@@ -1,8 +1,7 @@
-import { useForm } from '@tanstack/react-form'
-import { useUpdatePatient } from '@/api/mutations/patients'
-import { useMediaQuery } from '@/hooks/use-media-query'
-import { patientFormSchema } from '@/lib/patient-schema'
-import { Button } from '@/components/ui/button'
+import { useForm } from "@tanstack/react-form";
+
+import { useUpdatePatient } from "@/api/mutations/patients";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog'
+} from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerClose,
@@ -19,27 +18,29 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-} from '@/components/ui/drawer'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+} from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
+} from "@/components/ui/select";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { patientFormSchema } from "@/lib/patient-schema";
 
 interface EditPatientDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   patient: {
-    id: number
-    firstName: string
-    lastName: string
-    dateOfBirth: string
-    gender: string
-  } | null
+    id: number;
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+  } | null;
 }
 
 function EditPatientFormContent({
@@ -47,11 +48,11 @@ function EditPatientFormContent({
   onOpenChange,
   isDesktop,
 }: {
-  patient: NonNullable<EditPatientDialogProps['patient']>
-  onOpenChange: (open: boolean) => void
-  isDesktop: boolean
+  patient: NonNullable<EditPatientDialogProps["patient"]>;
+  onOpenChange: (open: boolean) => void;
+  isDesktop: boolean;
 }) {
-  const updatePatient = useUpdatePatient(patient.id)
+  const updatePatient = useUpdatePatient(patient.id);
 
   const form = useForm({
     defaultValues: {
@@ -61,18 +62,15 @@ function EditPatientFormContent({
       gender: patient.gender,
     },
     onSubmit: async ({ value }) => {
-      await updatePatient.mutateAsync(value)
-      onOpenChange(false)
+      await updatePatient.mutateAsync(value);
+      onOpenChange(false);
     },
-  })
+  });
 
   const fields = (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <form.Field
-          name="firstName"
-          validators={{ onSubmit: patientFormSchema.shape.firstName }}
-        >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form.Field name="firstName" validators={{ onSubmit: patientFormSchema.shape.firstName }}>
           {(field) => (
             <div className="flex flex-col gap-2">
               <Label htmlFor={`edit-${field.name}`}>First Name</Label>
@@ -85,15 +83,18 @@ function EditPatientFormContent({
                 aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               />
               {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+                <p className="text-sm text-destructive">
+                  {field.state.meta.errors
+                    .map((e: unknown): string =>
+                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                    )
+                    .join(", ")}
+                </p>
               )}
             </div>
           )}
         </form.Field>
-        <form.Field
-          name="lastName"
-          validators={{ onSubmit: patientFormSchema.shape.lastName }}
-        >
+        <form.Field name="lastName" validators={{ onSubmit: patientFormSchema.shape.lastName }}>
           {(field) => (
             <div className="flex flex-col gap-2">
               <Label htmlFor={`edit-${field.name}`}>Last Name</Label>
@@ -106,14 +107,20 @@ function EditPatientFormContent({
                 aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               />
               {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+                <p className="text-sm text-destructive">
+                  {field.state.meta.errors
+                    .map((e: unknown): string =>
+                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                    )
+                    .join(", ")}
+                </p>
               )}
             </div>
           )}
         </form.Field>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <form.Field
           name="dateOfBirth"
           validators={{ onSubmit: patientFormSchema.shape.dateOfBirth }}
@@ -124,7 +131,7 @@ function EditPatientFormContent({
               <Input
                 id={`edit-${field.name}`}
                 type="date"
-                max={new Date().toISOString().split('T')[0]}
+                max={new Date().toISOString().split("T")[0]}
                 autoComplete="bday"
                 value={field.state.value}
                 onBlur={field.handleBlur}
@@ -132,15 +139,18 @@ function EditPatientFormContent({
                 aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               />
               {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+                <p className="text-sm text-destructive">
+                  {field.state.meta.errors
+                    .map((e: unknown): string =>
+                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                    )
+                    .join(", ")}
+                </p>
               )}
             </div>
           )}
         </form.Field>
-        <form.Field
-          name="gender"
-          validators={{ onSubmit: patientFormSchema.shape.gender }}
-        >
+        <form.Field name="gender" validators={{ onSubmit: patientFormSchema.shape.gender }}>
           {(field) => (
             <div className="flex flex-col gap-2">
               <Label>Gender</Label>
@@ -155,40 +165,42 @@ function EditPatientFormContent({
                 </SelectContent>
               </Select>
               {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">{field.state.meta.errors.join(', ')}</p>
+                <p className="text-sm text-destructive">
+                  {field.state.meta.errors
+                    .map((e: unknown): string =>
+                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                    )
+                    .join(", ")}
+                </p>
               )}
             </div>
           )}
         </form.Field>
       </div>
     </>
-  )
+  );
 
   if (isDesktop) {
     return (
       <form
         onSubmit={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          form.handleSubmit()
+          e.preventDefault();
+          e.stopPropagation();
+          void form.handleSubmit();
         }}
-        className="space-y-4"
+        className="space-y-5"
       >
         {fields}
-        <DialogFooter className="pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
+        <DialogFooter className="pt-3">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button type="submit" disabled={updatePatient.isPending}>
-            {updatePatient.isPending ? 'Saving...' : 'Save Changes'}
+            {updatePatient.isPending ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>
       </form>
-    )
+    );
   }
 
   return (
@@ -196,36 +208,28 @@ function EditPatientFormContent({
       <form
         id="edit-patient-form"
         onSubmit={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          form.handleSubmit()
+          e.preventDefault();
+          e.stopPropagation();
+          void form.handleSubmit();
         }}
-        className="space-y-4 px-4"
+        className="space-y-5 px-4"
       >
         {fields}
       </form>
       <DrawerFooter className="pt-4">
-        <Button
-          type="submit"
-          form="edit-patient-form"
-          disabled={updatePatient.isPending}
-        >
-          {updatePatient.isPending ? 'Saving...' : 'Save Changes'}
+        <Button type="submit" form="edit-patient-form" disabled={updatePatient.isPending}>
+          {updatePatient.isPending ? "Saving..." : "Save Changes"}
         </Button>
         <DrawerClose asChild>
           <Button variant="outline">Cancel</Button>
         </DrawerClose>
       </DrawerFooter>
     </>
-  )
+  );
 }
 
-export function EditPatientDialog({
-  open,
-  onOpenChange,
-  patient,
-}: EditPatientDialogProps) {
-  const isDesktop = useMediaQuery('(min-width: 768px)')
+export function EditPatientDialog({ open, onOpenChange, patient }: EditPatientDialogProps) {
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   if (isDesktop) {
     return (
@@ -233,9 +237,7 @@ export function EditPatientDialog({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Patient</DialogTitle>
-            <DialogDescription>
-              Update the patient's demographic information.
-            </DialogDescription>
+            <DialogDescription>Update the patient's demographic information.</DialogDescription>
           </DialogHeader>
           {patient && (
             <EditPatientFormContent
@@ -247,7 +249,7 @@ export function EditPatientDialog({
           )}
         </DialogContent>
       </Dialog>
-    )
+    );
   }
 
   return (
@@ -255,9 +257,7 @@ export function EditPatientDialog({
       <DrawerContent>
         <DrawerHeader className="text-left">
           <DrawerTitle>Edit Patient</DrawerTitle>
-          <DrawerDescription>
-            Update the patient's demographic information.
-          </DrawerDescription>
+          <DrawerDescription>Update the patient's demographic information.</DrawerDescription>
         </DrawerHeader>
         {patient && (
           <EditPatientFormContent
@@ -269,5 +269,5 @@ export function EditPatientDialog({
         )}
       </DrawerContent>
     </Drawer>
-  )
+  );
 }

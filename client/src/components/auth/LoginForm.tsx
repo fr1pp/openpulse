@@ -1,36 +1,37 @@
-import { useId } from 'react'
-import { useForm } from '@tanstack/react-form'
-import { z } from 'zod'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Spinner } from '@/components/ui/spinner'
+import { useForm } from "@tanstack/react-form";
+import { useId } from "react";
+import { z } from "zod";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 
 interface LoginFormProps {
-  onSubmit: (email: string, password: string) => void
-  isPending: boolean
-  error: string | null
+  onSubmit: (email: string, password: string) => void;
+  isPending: boolean;
+  error: string | null;
 }
 
 export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
-  const errorId = useId()
+  const errorId = useId();
 
   const form = useForm({
     defaultValues: {
-      email: '',
-      password: '',
+      email: "",
+      password: "",
     },
     onSubmit: async ({ value }) => {
-      onSubmit(value.email, value.password)
+      onSubmit(value.email, value.password);
     },
-  })
+  });
 
   return (
     <form
       onSubmit={(e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        form.handleSubmit()
+        e.preventDefault();
+        e.stopPropagation();
+        void form.handleSubmit();
       }}
       className="flex flex-col gap-5"
       aria-describedby={error ? errorId : undefined}
@@ -50,7 +51,7 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
       <form.Field
         name="email"
         validators={{
-          onBlur: z.email({ message: 'Enter a valid email address' }).min(1, 'Email is required'),
+          onBlur: z.email({ message: "Enter a valid email address" }).min(1, "Email is required"),
         }}
       >
         {(field) => (
@@ -67,18 +68,18 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
               onChange={(e) => field.handleChange(e.target.value)}
               disabled={isPending}
               aria-required="true"
-              aria-invalid={
-                field.state.meta.isTouched &&
-                field.state.meta.errors.length > 0
-              }
+              aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               className="h-9"
             />
-            {field.state.meta.isTouched &&
-              field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive" role="alert">
-                  {field.state.meta.errors.join(', ')}
-                </p>
-              )}
+            {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+              <p className="text-sm text-destructive" role="alert">
+                {field.state.meta.errors
+                  .map((e: unknown): string =>
+                    typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                  )
+                  .join(", ")}
+              </p>
+            )}
           </div>
         )}
       </form.Field>
@@ -86,7 +87,7 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
       <form.Field
         name="password"
         validators={{
-          onBlur: z.string().min(1, 'Password is required'),
+          onBlur: z.string().min(1, "Password is required"),
         }}
       >
         {(field) => (
@@ -103,31 +104,26 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
               onChange={(e) => field.handleChange(e.target.value)}
               disabled={isPending}
               aria-required="true"
-              aria-invalid={
-                field.state.meta.isTouched &&
-                field.state.meta.errors.length > 0
-              }
+              aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
               className="h-9"
             />
-            {field.state.meta.isTouched &&
-              field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive" role="alert">
-                  {field.state.meta.errors.join(', ')}
-                </p>
-              )}
+            {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
+              <p className="text-sm text-destructive" role="alert">
+                {field.state.meta.errors
+                  .map((e: unknown): string =>
+                    typeof e === "string" ? e : e instanceof Error ? e.message : ""
+                  )
+                  .join(", ")}
+              </p>
+            )}
           </div>
         )}
       </form.Field>
 
-      <Button
-        type="submit"
-        disabled={isPending}
-        size="lg"
-        className="mt-1 w-full gap-2"
-      >
+      <Button type="submit" disabled={isPending} size="lg" className="mt-2 w-full gap-2">
         {isPending && <Spinner className="size-4" aria-hidden="true" />}
-        {isPending ? 'Signing in…' : 'Sign in'}
+        {isPending ? "Signing in…" : "Sign in"}
       </Button>
     </form>
-  )
+  );
 }

@@ -1,10 +1,11 @@
-import { QRCodeSVG } from 'qrcode.react'
-import { Button } from '@/components/ui/button'
+import { QRCodeSVG } from "qrcode.react";
+
+import { Button } from "@/components/ui/button";
 
 interface AccessCardProps {
-  patientName: string
-  accessCode: string
-  qrUrl: string
+  patientName: string;
+  accessCode: string;
+  qrUrl: string;
 }
 
 export function AccessCard({ patientName, accessCode, qrUrl }: AccessCardProps) {
@@ -13,7 +14,7 @@ export function AccessCard({ patientName, accessCode, qrUrl }: AccessCardProps) 
       {/* Wordmark */}
       <div className="flex items-center font-display text-lg font-semibold tracking-tight print:text-black">
         <span className="text-foreground print:text-black">open</span>
-        <span className="text-destructive print:text-black">pulse</span>
+        <span className="text-brand print:text-black">pulse</span>
       </div>
 
       {/* Divider */}
@@ -21,14 +22,14 @@ export function AccessCard({ patientName, accessCode, qrUrl }: AccessCardProps) 
 
       {/* Patient name */}
       <div className="flex flex-col items-center gap-1">
-        <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground print:text-gray-500">
+        <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase print:text-gray-500">
           Patient
         </span>
         <h2 className="text-xl font-semibold text-foreground print:text-black">{patientName}</h2>
       </div>
 
       {/* QR code */}
-      <div className="rounded-xl border border-border bg-background p-3 print:bg-white print:border-gray-200">
+      <div className="rounded-xl border border-border bg-background p-3 print:border-gray-200 print:bg-white">
         <QRCodeSVG
           value={qrUrl}
           size={140}
@@ -39,7 +40,7 @@ export function AccessCard({ patientName, accessCode, qrUrl }: AccessCardProps) 
 
       {/* Access code */}
       <div className="flex flex-col items-center gap-2">
-        <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground print:text-gray-500">
+        <span className="text-xs font-medium tracking-widest text-muted-foreground uppercase print:text-gray-500">
           Access Code
         </span>
         <span className="rounded-lg border border-border bg-muted/40 px-4 py-2 font-mono text-4xl font-bold tracking-widest text-foreground print:border-black/20 print:bg-gray-50 print:text-black">
@@ -52,35 +53,23 @@ export function AccessCard({ patientName, accessCode, qrUrl }: AccessCardProps) 
         Scan the QR code or enter the access code at the patient login screen
       </p>
     </div>
-  )
+  );
 }
 
-export function PrintAccessCardButton({
-  patientName,
-  accessCode,
-  qrUrl,
-}: AccessCardProps) {
+export function PrintAccessCardButton({ patientName, accessCode, qrUrl }: AccessCardProps) {
   const handlePrint = () => {
-    window.print()
-  }
+    window.print();
+  };
 
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={handlePrint}
-        className="min-h-[44px]"
-      >
+      <Button variant="outline" onClick={handlePrint} className="min-h-[44px]">
         Print Access Card
       </Button>
 
       <div className="hidden print:block">
-        <AccessCard
-          patientName={patientName}
-          accessCode={accessCode}
-          qrUrl={qrUrl}
-        />
+        <AccessCard patientName={patientName} accessCode={accessCode} qrUrl={qrUrl} />
       </div>
     </>
-  )
+  );
 }

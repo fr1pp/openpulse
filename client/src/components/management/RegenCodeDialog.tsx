@@ -1,7 +1,6 @@
-import { RefreshCw } from 'lucide-react'
-import { useRegenAccessCode } from '@/api/mutations/patients'
-import { useMediaQuery } from '@/hooks/use-media-query'
-import { Button } from '@/components/ui/button'
+import { RefreshCw } from "lucide-react";
+
+import { useRegenAccessCode } from "@/api/mutations/patients";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +10,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerClose,
@@ -20,14 +20,15 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
-} from '@/components/ui/drawer'
+} from "@/components/ui/drawer";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 interface RegenCodeDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  patientId: number
-  patientName: string
-  onRegenerated: (data: { accessCode: string; qrCodeData: string }) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  patientId: number;
+  patientName: string;
+  onRegenerated: (data: { accessCode: string; qrCodeData: string }) => void;
 }
 
 export function RegenCodeDialog({
@@ -37,33 +38,33 @@ export function RegenCodeDialog({
   patientName,
   onRegenerated,
 }: RegenCodeDialogProps) {
-  const regenAccessCode = useRegenAccessCode(patientId)
-  const isDesktop = useMediaQuery('(min-width: 768px)')
+  const regenAccessCode = useRegenAccessCode(patientId);
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const handleRegen = async () => {
-    const result = await regenAccessCode.mutateAsync()
-    onOpenChange(false)
+    const result = await regenAccessCode.mutateAsync();
+    onOpenChange(false);
     onRegenerated({
       accessCode: result.accessCode,
       qrCodeData: result.qrCodeData,
-    })
-  }
+    });
+  };
 
   const description = (
     <>
-      This will generate a new access code for{' '}
-      <span className="font-semibold text-foreground">{patientName}</span>.
-      The current code will stop working immediately. Any printed cards will need to be reprinted.
+      This will generate a new access code for{" "}
+      <span className="font-semibold text-foreground">{patientName}</span>. The current code will
+      stop working immediately. Any printed cards will need to be reprinted.
     </>
-  )
+  );
 
   if (isDesktop) {
     return (
       <AlertDialog open={open} onOpenChange={onOpenChange}>
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
-            <div className="flex items-center gap-3 mb-1">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-500/10 shrink-0">
+            <div className="mb-1 flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10">
                 <RefreshCw className="size-5 text-amber-600 dark:text-amber-400" />
               </div>
               <AlertDialogTitle>Regenerate Access Code</AlertDialogTitle>
@@ -74,16 +75,13 @@ export function RegenCodeDialog({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleRegen}
-              disabled={regenAccessCode.isPending}
-            >
-              {regenAccessCode.isPending ? 'Regenerating...' : 'Regenerate Code'}
+            <AlertDialogAction onClick={handleRegen} disabled={regenAccessCode.isPending}>
+              {regenAccessCode.isPending ? "Regenerating..." : "Regenerate Code"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    )
+    );
   }
 
   return (
@@ -91,13 +89,11 @@ export function RegenCodeDialog({
       <DrawerContent>
         <DrawerHeader className="text-left">
           <DrawerTitle>Regenerate Access Code</DrawerTitle>
-          <DrawerDescription className="text-sm leading-relaxed">
-            {description}
-          </DrawerDescription>
+          <DrawerDescription className="text-sm leading-relaxed">{description}</DrawerDescription>
         </DrawerHeader>
         <DrawerFooter className="pt-4">
           <Button onClick={handleRegen} disabled={regenAccessCode.isPending}>
-            {regenAccessCode.isPending ? 'Regenerating...' : 'Regenerate Code'}
+            {regenAccessCode.isPending ? "Regenerating..." : "Regenerate Code"}
           </Button>
           <DrawerClose asChild>
             <Button variant="outline">Cancel</Button>
@@ -105,5 +101,5 @@ export function RegenCodeDialog({
         </DrawerFooter>
       </DrawerContent>
     </Drawer>
-  )
+  );
 }

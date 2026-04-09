@@ -1,5 +1,5 @@
-import { io, type Socket } from 'socket.io-client'
-import type { ServerToClientEvents, ClientToServerEvents } from '@openpulse/shared'
+import type { ServerToClientEvents, ClientToServerEvents } from "@openpulse/shared";
+import { io, type Socket } from "socket.io-client";
 
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
   // No explicit URL -- Vite proxy handles /socket.io (already configured)
@@ -10,4 +10,4 @@ export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
   reconnectionDelay: 1000,
   reconnectionDelayMax: 30000,
   randomizationFactor: 0.5,
-})
+});
