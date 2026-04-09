@@ -11,11 +11,11 @@ const router: RouterType = Router()
  * GET /api/patients
  *
  * Returns all active patients with demographics.
- * Used by the healthcare pro dashboard card grid.
+ * Used by the clinician dashboard card grid.
  *
- * Role enforcement: healthcare_pro only.
+ * Role enforcement: clinician only.
  */
-router.get('/', requireAuth, requireRole('healthcare_pro'), (_req, res) => {
+router.get('/', requireAuth, requireRole('clinician'), (_req, res) => {
   const db = getDb()
   const result = db
     .select({
@@ -37,9 +37,9 @@ router.get('/', requireAuth, requireRole('healthcare_pro'), (_req, res) => {
  * GET /api/patients/:id
  *
  * Returns full patient data including accessCode and qrCodeData.
- * Role enforcement: any healthcare_pro.
+ * Role enforcement: any clinician.
  */
-router.get('/:id', requireAuth, requireRole('healthcare_pro'), (req, res) => {
+router.get('/:id', requireAuth, requireRole('clinician'), (req, res) => {
   const db = getDb()
   const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
 
@@ -63,7 +63,7 @@ router.get('/:id', requireAuth, requireRole('healthcare_pro'), (req, res) => {
  * Creates a new patient with auto-generated 4-char access code.
  * Role enforcement: admin only.
  */
-router.post('/', requireAuth, requireRole('healthcare_pro'), requireAdminRole, (req, res) => {
+router.post('/', requireAuth, requireRole('clinician'), requireAdminRole, (req, res) => {
   const { firstName, lastName, dateOfBirth, gender } = req.body
 
   if (!firstName || !lastName || !dateOfBirth || !gender) {
@@ -88,9 +88,9 @@ router.post('/', requireAuth, requireRole('healthcare_pro'), requireAdminRole, (
  * PATCH /api/patients/:id
  *
  * Updates patient demographics (firstName, lastName, dateOfBirth, gender).
- * Role enforcement: any healthcare_pro.
+ * Role enforcement: any clinician.
  */
-router.patch('/:id', requireAuth, requireRole('healthcare_pro'), (req, res) => {
+router.patch('/:id', requireAuth, requireRole('clinician'), (req, res) => {
   const db = getDb()
   const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
 
@@ -130,7 +130,7 @@ router.patch('/:id', requireAuth, requireRole('healthcare_pro'), (req, res) => {
  * Soft-deletes a patient by setting isActive=false.
  * Role enforcement: admin only.
  */
-router.delete('/:id', requireAuth, requireRole('healthcare_pro'), requireAdminRole, (req, res) => {
+router.delete('/:id', requireAuth, requireRole('clinician'), requireAdminRole, (req, res) => {
   const db = getDb()
   const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
 
@@ -155,7 +155,7 @@ router.delete('/:id', requireAuth, requireRole('healthcare_pro'), requireAdminRo
  * Regenerates a unique access code for the patient.
  * Role enforcement: admin only.
  */
-router.patch('/:id/access-code', requireAuth, requireRole('healthcare_pro'), requireAdminRole, (req, res) => {
+router.patch('/:id/access-code', requireAuth, requireRole('clinician'), requireAdminRole, (req, res) => {
   const db = getDb()
   const id = Number(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id)
 

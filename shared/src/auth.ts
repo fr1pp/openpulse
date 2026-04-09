@@ -1,1 +1,1 @@
-export type UserRole = 'healthcare_pro' | 'patient'
+export type UserRole = 'clinician' | 'patient'

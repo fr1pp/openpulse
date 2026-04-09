@@ -1,7 +1,7 @@
 import { sql, eq } from 'drizzle-orm'
 import { initDb, getDb } from './connection.js'
-import { patients, healthcarePros } from './schema.js'
-import type { InsertPatient, InsertHealthcarePro } from './schema.js'
+import { patients, clinicians } from './schema.js'
+import type { InsertPatient, InsertClinician } from './schema.js'
 import { config } from '../lib/config.js'
 
 // 9 patients spanning a universal demographic range
@@ -98,8 +98,8 @@ const SEED_PATIENTS: InsertPatient[] = [
   },
 ]
 
-// Two healthcare professionals: one admin, one regular pro
-const SEED_HEALTHCARE_PROS: InsertHealthcarePro[] = [
+// Two clinicians: one admin, one regular
+const SEED_CLINICIANS: InsertClinician[] = [
   {
     email: 'admin@openpulse.dev',
     // bcrypt hash of 'password123' with cost factor 12
@@ -114,7 +114,7 @@ const SEED_HEALTHCARE_PROS: InsertHealthcarePro[] = [
     passwordHash: '$2b$12$SPzxgOy7SKBajzkpqAODc.G6gQAaawNg3b1os4a4YIRQhreyoqAgm',
     firstName: 'David',
     lastName: 'Park',
-    role: 'pro',
+    role: 'member',
   },
 ]
 
@@ -123,16 +123,16 @@ export async function seed() {
 
   // Migrate any existing rows with legacy 'nurse' role to 'admin'
   // This ensures existing DBs work without deletion
-  db.update(healthcarePros).set({ role: 'admin' }).where(eq(healthcarePros.role, 'nurse')).run()
+  db.update(clinicians).set({ role: 'admin' }).where(eq(clinicians.role, 'nurse')).run()
 
-  // Check if healthcare pros table already has data (idempotent)
-  const existingPros = db.select({ count: sql<number>`COUNT(*)` }).from(healthcarePros).get()
+  // Check if clinicians table already has data (idempotent)
+  const existingPros = db.select({ count: sql<number>`COUNT(*)` }).from(clinicians).get()
   if (existingPros && existingPros.count > 0) {
-    console.log(`Seed skipped: ${existingPros.count} healthcare pros already exist. If you need to re-seed, delete the DB file and restart.`)
+    console.log(`Seed skipped: ${existingPros.count} clinicians already exist. If you need to re-seed, delete the DB file and restart.`)
   } else {
-    // Insert both healthcare pros
-    db.insert(healthcarePros).values(SEED_HEALTHCARE_PROS).run()
-    console.log(`Seeded ${SEED_HEALTHCARE_PROS.length} healthcare professionals`)
+    // Insert both clinicians
+    db.insert(clinicians).values(SEED_CLINICIANS).run()
+    console.log(`Seeded ${SEED_CLINICIANS.length} clinicians`)
   }
 
   // Check if patients table already has data (idempotent)

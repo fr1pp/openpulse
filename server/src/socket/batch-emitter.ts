@@ -13,7 +13,7 @@ type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>
  * on a configurable interval (default 1 second).
  *
  * Each reading is emitted to the patient-specific room `patient:{id}`,
- * so healthcare pros (who join all patient rooms) receive all updates,
+ * so clinicians (who join all patient rooms) receive all updates,
  * and patients only receive their own.
  *
  * Latest-per-patient semantics: if multiple readings arrive for the

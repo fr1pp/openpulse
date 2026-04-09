@@ -2,12 +2,12 @@ import { queryOptions } from '@tanstack/react-query'
 
 export interface AuthUser {
   id: number
-  role: 'healthcare_pro' | 'patient'
+  role: 'clinician' | 'patient'
   firstName: string
   lastName: string
   email?: string
   accessCode?: string
-  adminRole?: 'admin' | 'pro'
+  adminRole?: 'admin' | 'member'
 }
 
 export const authKeys = {

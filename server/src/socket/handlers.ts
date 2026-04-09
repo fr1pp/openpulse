@@ -13,14 +13,14 @@ type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>
  * Handle a new socket connection.
  *
  * Room strategy (avoids duplicate-delivery pitfall):
- * - Healthcare pros join every individual patient room (`patient:{id}`)
+ * - Clinicians join every individual patient room (`patient:{id}`)
  *   so they receive all updates without a separate "all-patients" room.
  * - Patients join only their own room (`patient:{sub}`).
  */
 export function handleConnection(io: TypedServer, socket: TypedSocket): void {
   const user = socket.data.user as AuthPayload
 
-  if (user.role === 'healthcare_pro') {
+  if (user.role === 'clinician') {
     // Join all active patient rooms (uses cached list to avoid DB query per connection)
     const activePatientIds = getCachedPatientIds()
 
@@ -29,7 +29,7 @@ export function handleConnection(io: TypedServer, socket: TypedSocket): void {
     }
 
     console.log(
-      `[Socket] Healthcare pro ${user.sub} connected, joined ${activePatientIds.length} patient rooms`,
+      `[Socket] Clinician ${user.sub} connected, joined ${activePatientIds.length} patient rooms`,
     )
   } else if (user.role === 'patient') {
     // Patient joins only their own room
@@ -37,16 +37,16 @@ export function handleConnection(io: TypedServer, socket: TypedSocket): void {
     console.log(`[Socket] Patient ${user.sub} connected, joined own room`)
   }
 
-  // Allow healthcare pros to subscribe/unsubscribe from specific patient rooms
+  // Allow clinicians to subscribe/unsubscribe from specific patient rooms
   socket.on('vitals:subscribe', ({ patientId }) => {
-    if (user.role === 'healthcare_pro') {
+    if (user.role === 'clinician') {
       socket.join(`patient:${patientId}`)
     }
     // Patients MUST NOT subscribe to other patient rooms (hard security requirement)
   })
 
   socket.on('vitals:unsubscribe', ({ patientId }) => {
-    if (user.role === 'healthcare_pro') {
+    if (user.role === 'clinician') {
       socket.leave(`patient:${patientId}`)
     }
   })

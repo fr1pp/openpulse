@@ -4,7 +4,7 @@ import { PageBreadcrumb } from '@/components/layout/PageBreadcrumb'
 
 export const Route = createFileRoute('/_auth')({
   beforeLoad: ({ context, location }) => {
-    if (!context.auth.isAuthenticated || context.auth.user?.role !== 'healthcare_pro') {
+    if (!context.auth.isAuthenticated || context.auth.user?.role !== 'clinician') {
       throw redirect({
         to: '/login',
         search: { redirect: location.href },

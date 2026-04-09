@@ -11,7 +11,7 @@ const loginSearchSchema = z.object({
 export const Route = createFileRoute('/login')({
   validateSearch: loginSearchSchema,
   beforeLoad: ({ context, search }) => {
-    if (context.auth.isAuthenticated && context.auth.user?.role === 'healthcare_pro') {
+    if (context.auth.isAuthenticated && context.auth.user?.role === 'clinician') {
       throw redirect({ to: search.redirect || '/dashboard' })
     }
   },
@@ -44,16 +44,18 @@ function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
+        <Link
+          to="/"
+          className="mb-8 flex items-center justify-center text-2xl font-semibold tracking-tight"
+        >
+          <span className="text-foreground">open</span>
+          <span className="text-red-500">pulse</span>
+        </Link>
         <Card className="shadow-md">
           <CardHeader className="pb-4 pt-8 text-center">
-            {/* Wordmark */}
-            <div className="mb-6 flex items-center justify-center text-2xl font-semibold tracking-tight">
-              <span className="text-foreground">open</span>
-              <span className="text-red-500">pulse</span>
-            </div>
             <h1 className="text-xl font-semibold text-foreground">Sign in</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Healthcare professional access
+              Clinician access
             </p>
           </CardHeader>
           <CardContent className="pb-8">

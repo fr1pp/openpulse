@@ -4,12 +4,12 @@ import jwt from 'jsonwebtoken'
 import { eq } from 'drizzle-orm'
 import { config } from '../lib/config.js'
 import { getDb } from '../db/connection.js'
-import { healthcarePros, patients } from '../db/schema.js'
+import { clinicians, patients } from '../db/schema.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router: RouterType = Router()
 
-// Healthcare pro login
+// Clinician login
 router.post('/login', async (req, res) => {
   const { email, password } = req.body
   if (!email || !password) {
@@ -18,8 +18,8 @@ router.post('/login', async (req, res) => {
   }
 
   const db = getDb()
-  const user = db.select().from(healthcarePros)
-    .where(eq(healthcarePros.email, email))
+  const user = db.select().from(clinicians)
+    .where(eq(clinicians.email, email))
     .get()
 
   if (!user || !user.isActive) {
@@ -34,7 +34,7 @@ router.post('/login', async (req, res) => {
   }
 
   const token = jwt.sign(
-    { sub: user.id, role: 'healthcare_pro', email: user.email, adminRole: user.role },
+    { sub: user.id, role: 'clinician', email: user.email, adminRole: user.role },
     config.jwtSecret,
     { expiresIn: '24h' }
   )
@@ -42,7 +42,7 @@ router.post('/login', async (req, res) => {
   res.cookie('token', token, config.cookieOptions)
   res.json({
     id: user.id,
-    role: 'healthcare_pro' as const,
+    role: 'clinician' as const,
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
@@ -88,9 +88,9 @@ router.post('/patient-login', async (req, res) => {
 router.get('/me', requireAuth, (req, res) => {
   const db = getDb()
 
-  if (req.user!.role === 'healthcare_pro') {
-    const user = db.select().from(healthcarePros)
-      .where(eq(healthcarePros.id, req.user!.sub))
+  if (req.user!.role === 'clinician') {
+    const user = db.select().from(clinicians)
+      .where(eq(clinicians.id, req.user!.sub))
       .get()
 
     if (!user) {
@@ -100,7 +100,7 @@ router.get('/me', requireAuth, (req, res) => {
 
     res.json({
       id: user.id,
-      role: 'healthcare_pro' as const,
+      role: 'clinician' as const,
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,

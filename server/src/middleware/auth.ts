@@ -4,10 +4,10 @@ import { config } from '../lib/config.js'
 
 export interface AuthPayload {
   sub: number
-  role: 'healthcare_pro' | 'patient'
+  role: 'clinician' | 'patient'
   email?: string
   accessCode?: string
-  adminRole?: 'admin' | 'pro'
+  adminRole?: 'admin' | 'member'
 }
 
 declare global {
@@ -35,7 +35,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-export function requireRole(role: 'healthcare_pro' | 'patient') {
+export function requireRole(role: 'clinician' | 'patient') {
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== role) {
       res.status(403).json({ error: 'Forbidden' })

@@ -79,10 +79,10 @@ function PatientLoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8">
       {/* Wordmark */}
-      <div className="mb-8 flex items-center text-2xl font-semibold tracking-tight">
+      <Link to="/" className="mb-8 flex items-center text-2xl font-semibold tracking-tight">
         <span className="text-foreground">open</span>
         <span className="text-red-500">pulse</span>
-      </div>
+      </Link>
 
       <div className="w-full max-w-2xl">
         <div className="mb-6 text-center">
@@ -234,7 +234,7 @@ function PatientLoginPage() {
         </div>
 
         <div className="mt-6 text-center text-sm text-muted-foreground">
-          Are you a healthcare professional?{' '}
+          Are you a clinician?{' '}
           <Link
             to="/login"
             className="font-medium text-primary underline-offset-4 hover:underline"

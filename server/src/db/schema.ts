@@ -22,15 +22,15 @@ export const patients = sqliteTable('patients', {
 ])
 
 // ============================================================
-// Healthcare Professionals
+// Clinicians
 // ============================================================
-export const healthcarePros = sqliteTable('healthcare_pros', {
+export const clinicians = sqliteTable('clinicians', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   firstName: text('first_name').notNull(),
   lastName: text('last_name').notNull(),
-  role: text('role').notNull().default('pro'),
+  role: text('role').notNull().default('member'),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   createdAt: text('created_at').notNull().default(sql`(CURRENT_TIMESTAMP)`),
   updatedAt: text('updated_at').notNull().default(sql`(CURRENT_TIMESTAMP)`),
@@ -62,7 +62,7 @@ export const vitalReadings = sqliteTable('vital_readings', {
 // ============================================================
 export type Patient = typeof patients.$inferSelect
 export type InsertPatient = typeof patients.$inferInsert
-export type HealthcarePro = typeof healthcarePros.$inferSelect
-export type InsertHealthcarePro = typeof healthcarePros.$inferInsert
+export type Clinician = typeof clinicians.$inferSelect
+export type InsertClinician = typeof clinicians.$inferInsert
 export type VitalReading = typeof vitalReadings.$inferSelect
 export type InsertVitalReading = typeof vitalReadings.$inferInsert
