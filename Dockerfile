@@ -25,6 +25,7 @@ EXPOSE 80
 
 # ── Server runtime ──────────────────────────────────────────────
 FROM base AS server
+WORKDIR /app/server
 ENV NODE_ENV=production
 EXPOSE 3001
-CMD ["pnpm", "exec", "tsx", "--conditions=@openpulse/source", "server/src/index.ts"]
+CMD ["npx", "tsx", "--conditions=@openpulse/source", "src/index.ts"]
