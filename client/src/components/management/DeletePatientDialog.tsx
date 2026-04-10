@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { joinFormErrors } from "@/lib/form-errors";
 
 interface DeletePatientDialogProps {
   open: boolean;
@@ -78,27 +79,34 @@ export function DeletePatientDialog({ open, onOpenChange, patient }: DeletePatie
     >
       {(field) => (
         <div className="space-y-2">
-          <Label htmlFor={field.name} className="text-sm font-normal text-muted-foreground">
-            Type <span className="font-mono font-semibold text-foreground">{fullName}</span> to
-            confirm:
-          </Label>
-          <Input
-            id={field.name}
-            value={field.state.value}
-            onBlur={field.handleBlur}
-            onChange={(e) => field.handleChange(e.target.value)}
-            placeholder={fullName}
-            aria-label="Confirm patient name"
-          />
-          {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-            <p className="text-sm text-destructive">
-              {field.state.meta.errors
-                .map((e: unknown): string =>
-                  typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                )
-                .join(", ")}
-            </p>
-          )}
+          {(() => {
+            const showError =
+              field.state.meta.errors.length > 0 &&
+              (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+            return (
+              <>
+                <Label htmlFor={field.name} className="text-sm font-normal text-muted-foreground">
+                  Type <span className="font-mono font-semibold text-foreground">{fullName}</span>{" "}
+                  to confirm:
+                </Label>
+                <Input
+                  id={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder={fullName}
+                  aria-label="Confirm patient name"
+                  aria-invalid={showError}
+                />
+                {showError && (
+                  <p className="text-sm text-destructive">
+                    {joinFormErrors(field.state.meta.errors)}
+                  </p>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
     </form.Field>

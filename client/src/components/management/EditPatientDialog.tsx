@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { joinFormErrors } from "@/lib/form-errors";
 import { patientFormSchema } from "@/lib/patient-schema";
 
 interface EditPatientDialogProps {
@@ -73,48 +74,60 @@ function EditPatientFormContent({
         <form.Field name="firstName" validators={{ onSubmit: patientFormSchema.shape.firstName }}>
           {(field) => (
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`edit-${field.name}`}>First Name</Label>
-              <Input
-                id={`edit-${field.name}`}
-                autoComplete="given-name"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
-              />
-              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">
-                  {field.state.meta.errors
-                    .map((e: unknown): string =>
-                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                    )
-                    .join(", ")}
-                </p>
-              )}
+              {(() => {
+                const showError =
+                  field.state.meta.errors.length > 0 &&
+                  (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+                return (
+                  <>
+                    <Label htmlFor={`edit-${field.name}`}>First Name</Label>
+                    <Input
+                      id={`edit-${field.name}`}
+                      autoComplete="given-name"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={showError}
+                    />
+                    {showError && (
+                      <p className="text-sm text-destructive">
+                        {joinFormErrors(field.state.meta.errors)}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
         </form.Field>
         <form.Field name="lastName" validators={{ onSubmit: patientFormSchema.shape.lastName }}>
           {(field) => (
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`edit-${field.name}`}>Last Name</Label>
-              <Input
-                id={`edit-${field.name}`}
-                autoComplete="family-name"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
-              />
-              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">
-                  {field.state.meta.errors
-                    .map((e: unknown): string =>
-                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                    )
-                    .join(", ")}
-                </p>
-              )}
+              {(() => {
+                const showError =
+                  field.state.meta.errors.length > 0 &&
+                  (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+                return (
+                  <>
+                    <Label htmlFor={`edit-${field.name}`}>Last Name</Label>
+                    <Input
+                      id={`edit-${field.name}`}
+                      autoComplete="family-name"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={showError}
+                    />
+                    {showError && (
+                      <p className="text-sm text-destructive">
+                        {joinFormErrors(field.state.meta.errors)}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
         </form.Field>
@@ -127,52 +140,67 @@ function EditPatientFormContent({
         >
           {(field) => (
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`edit-${field.name}`}>Date of Birth</Label>
-              <Input
-                id={`edit-${field.name}`}
-                type="date"
-                max={new Date().toISOString().split("T")[0]}
-                autoComplete="bday"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
-              />
-              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">
-                  {field.state.meta.errors
-                    .map((e: unknown): string =>
-                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                    )
-                    .join(", ")}
-                </p>
-              )}
+              {(() => {
+                const showError =
+                  field.state.meta.errors.length > 0 &&
+                  (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+                return (
+                  <>
+                    <Label htmlFor={`edit-${field.name}`}>Date of Birth</Label>
+                    <Input
+                      id={`edit-${field.name}`}
+                      type="date"
+                      max={new Date().toISOString().split("T")[0]}
+                      autoComplete="bday"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={showError}
+                    />
+                    {showError && (
+                      <p className="text-sm text-destructive">
+                        {joinFormErrors(field.state.meta.errors)}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
         </form.Field>
         <form.Field name="gender" validators={{ onSubmit: patientFormSchema.shape.gender }}>
           {(field) => (
             <div className="flex flex-col gap-2">
-              <Label>Gender</Label>
-              <Select value={field.state.value} onValueChange={(val) => field.handleChange(val)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                <p className="text-sm text-destructive">
-                  {field.state.meta.errors
-                    .map((e: unknown): string =>
-                      typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                    )
-                    .join(", ")}
-                </p>
-              )}
+              {(() => {
+                const showError =
+                  field.state.meta.errors.length > 0 &&
+                  (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+                return (
+                  <>
+                    <Label>Gender</Label>
+                    <Select
+                      value={field.state.value}
+                      onValueChange={(val) => field.handleChange(val)}
+                    >
+                      <SelectTrigger className="w-full" aria-invalid={showError}>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {showError && (
+                      <p className="text-sm text-destructive">
+                        {joinFormErrors(field.state.meta.errors)}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
         </form.Field>

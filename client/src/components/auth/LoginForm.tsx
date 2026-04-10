@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { joinFormErrors } from "@/lib/form-errors";
 
 interface LoginFormProps {
   onSubmit: (email: string, password: string) => void;
@@ -56,30 +57,36 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
       >
         {(field) => (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={field.name}>Email address</Label>
-            <Input
-              id={field.name}
-              name={field.name}
-              type="email"
-              autoComplete="email"
-              placeholder="name@example.com"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-              disabled={isPending}
-              aria-required="true"
-              aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
-              className="h-9"
-            />
-            {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-              <p className="text-sm text-destructive" role="alert">
-                {field.state.meta.errors
-                  .map((e: unknown): string =>
-                    typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                  )
-                  .join(", ")}
-              </p>
-            )}
+            {(() => {
+              const showError =
+                field.state.meta.errors.length > 0 &&
+                (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+              return (
+                <>
+                  <Label htmlFor={field.name}>Email address</Label>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="email"
+                    autoComplete="email"
+                    placeholder="name@example.com"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    disabled={isPending}
+                    aria-required="true"
+                    aria-invalid={showError}
+                    className="h-9"
+                  />
+                  {showError && (
+                    <p className="text-sm text-destructive" role="alert">
+                      {joinFormErrors(field.state.meta.errors)}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
       </form.Field>
@@ -92,30 +99,36 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
       >
         {(field) => (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={field.name}>Password</Label>
-            <Input
-              id={field.name}
-              name={field.name}
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(e) => field.handleChange(e.target.value)}
-              disabled={isPending}
-              aria-required="true"
-              aria-invalid={field.state.meta.isTouched && field.state.meta.errors.length > 0}
-              className="h-9"
-            />
-            {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-              <p className="text-sm text-destructive" role="alert">
-                {field.state.meta.errors
-                  .map((e: unknown): string =>
-                    typeof e === "string" ? e : e instanceof Error ? e.message : ""
-                  )
-                  .join(", ")}
-              </p>
-            )}
+            {(() => {
+              const showError =
+                field.state.meta.errors.length > 0 &&
+                (field.state.meta.isTouched || form.state.submissionAttempts > 0);
+
+              return (
+                <>
+                  <Label htmlFor={field.name}>Password</Label>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    disabled={isPending}
+                    aria-required="true"
+                    aria-invalid={showError}
+                    className="h-9"
+                  />
+                  {showError && (
+                    <p className="text-sm text-destructive" role="alert">
+                      {joinFormErrors(field.state.meta.errors)}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
       </form.Field>

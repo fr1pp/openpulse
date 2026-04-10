@@ -51,6 +51,16 @@ describe("LoginForm", () => {
     expect(handleSubmit).toHaveBeenCalledWith("test@example.com", "secret123");
   });
 
+  it("shows submit-time validation errors for untouched fields", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm onSubmit={vi.fn()} isPending={false} error={null} />);
+
+    await user.type(screen.getByLabelText(/email address/i), "test@example.com");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(screen.getByText("Password is required")).toBeInTheDocument();
+  });
+
   it("email and password fields are keyboard reachable via Tab", async () => {
     const user = userEvent.setup();
     render(<LoginForm onSubmit={vi.fn()} isPending={false} error={null} />);
