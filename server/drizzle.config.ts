@@ -5,6 +5,6 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "sqlite",
   dbCredentials: {
-    url: "./openpulse.db",
+    url: process.env.DB_PATH || "./openpulse.db",
   },
 });
