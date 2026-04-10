@@ -2,6 +2,8 @@
 
 Remote patient health monitoring platform with real-time vital sign streaming and historical analytics.
 
+![OpenPulse landing page](assets/screenshots/landing-desktop-light.png)
+
 ## Project Context
 
 OpenPulse is the artefact for the BSc (Hons) Computing honours project **"Development and Evaluation of an Open-Source Web-Based Remote Patient Monitoring Platform with Clinically Coherent Interface Design"** at Glasgow Caledonian University, 2025-26.
