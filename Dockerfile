@@ -28,4 +28,4 @@ FROM base AS server
 WORKDIR /app/server
 ENV NODE_ENV=production
 EXPOSE 3001
-CMD ["npx", "tsx", "--conditions=@openpulse/source", "src/index.ts"]
+CMD ["sh", "-c", "npx drizzle-kit push && npx tsx --conditions=@openpulse/source src/index.ts"]
