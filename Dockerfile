@@ -15,7 +15,7 @@ COPY server/ server/
 
 # ── Client build ─────────────────────────────────────────────────
 FROM base AS client-build
-RUN pnpm --filter @openpulse/client build
+RUN cd client && npx vite build
 
 # ── Client runtime (nginx) ──────────────────────────────────────
 FROM nginx:alpine AS client
