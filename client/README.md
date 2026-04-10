@@ -1,3 +1,5 @@
+[Wireframe Wall](../assets/wireframes/attempt-04/wireframe-wall.excalidraw)
+
 # @openpulse/client
 
 React single-page application providing role-differentiated vital sign monitoring interfaces. Clinicians see a multi-patient live dashboard with drill-down into individual patient histories, patient management, and clinical threshold indicators. Patients see a simplified portal displaying only their own current and historical vitals, accessed via a 4-character code or QR scan.
