@@ -79,6 +79,7 @@ export function PatientNavBar({ currentId }: PatientNavBarProps) {
     : searchParam
       ? `${position} of ${total} results`
       : `Patient ${position} of ${total}`;
+  const mobilePositionLabel = `${position} of ${total}`;
 
   const goTo = (id: number) =>
     navigate({
@@ -88,7 +89,7 @@ export function PatientNavBar({ currentId }: PatientNavBarProps) {
     });
 
   return (
-    <div className="-mt-2 mb-1 flex items-center justify-between gap-2 px-1">
+    <div className="absolute -mt-11 mb-1 flex items-center justify-between gap-3 self-end px-1 sm:gap-10">
       <button
         type="button"
         disabled={!prevPatient}
@@ -108,13 +109,16 @@ export function PatientNavBar({ currentId }: PatientNavBarProps) {
       >
         <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
         {prevPatient && (
-          <span className="max-w-[150px] truncate font-mono text-xs tabular-nums">
+          <span className="hidden max-w-[150px] truncate font-mono text-xs tabular-nums sm:inline">
             {prevPatient.lastName}, {prevPatient.firstName}
           </span>
         )}
       </button>
 
-      <span className="shrink-0 font-mono text-xs text-muted-foreground/75 tabular-nums">
+      <span className="shrink-0 font-mono text-xs text-muted-foreground/75 tabular-nums sm:hidden">
+        {mobilePositionLabel}
+      </span>
+      <span className="hidden shrink-0 font-mono text-xs text-muted-foreground/75 tabular-nums sm:inline">
         {positionLabel}
       </span>
 
@@ -134,7 +138,7 @@ export function PatientNavBar({ currentId }: PatientNavBarProps) {
         }
       >
         {nextPatient && (
-          <span className="max-w-[150px] truncate font-mono text-xs tabular-nums">
+          <span className="hidden max-w-[150px] truncate font-mono text-xs tabular-nums sm:inline">
             {nextPatient.lastName}, {nextPatient.firstName}
           </span>
         )}

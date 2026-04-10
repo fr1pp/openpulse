@@ -99,7 +99,7 @@ function PatientDetailPage() {
         bands={hrBands}
         yDomain={vitalYDomains.heartRate}
         evaluator={evaluateHeartRate}
-        className="h-[240px] sm:h-[280px]"
+        className="h-[220px] sm:h-[260px]"
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
     ),
@@ -120,7 +120,7 @@ function PatientDetailPage() {
         bands={bpBands}
         yDomain={vitalYDomains.bpSystolic}
         evaluator={evaluateBPSystolic}
-        className="h-[240px] sm:h-[280px]"
+        className="h-[220px] sm:h-[260px]"
         tooltipKeys={[{ key: "bpDiastolic", label: "Diastolic", unit: "mmHg" }]}
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
@@ -142,7 +142,7 @@ function PatientDetailPage() {
         bands={spo2Bands}
         yDomain={vitalYDomains.spo2}
         evaluator={evaluateSpO2}
-        className="h-[240px] sm:h-[280px]"
+        className="h-[220px] sm:h-[260px]"
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
     ),
@@ -163,7 +163,7 @@ function PatientDetailPage() {
         bands={tempBands}
         yDomain={vitalYDomains.temperature}
         evaluator={evaluateTemperature}
-        className="h-[240px] sm:h-[280px]"
+        className="h-[220px] sm:h-[260px]"
         {...(isHistory ? { tickFormatter: compactRelativeTime } : {})}
       />
     ),
@@ -171,7 +171,7 @@ function PatientDetailPage() {
   );
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-7">
       {/* Patient context: nav + unified identity section */}
       <div className="flex flex-col gap-4">
         <PatientNavBar currentId={id} />
@@ -188,7 +188,7 @@ function PatientDetailPage() {
             aria-busy="true"
           >
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-[300px] rounded-2xl sm:h-[380px]" />
+              <Skeleton key={i} className="h-[280px] rounded-2xl sm:h-[360px]" />
             ))}
           </div>
         ) : (

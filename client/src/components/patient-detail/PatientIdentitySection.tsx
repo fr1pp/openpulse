@@ -70,13 +70,13 @@ export function PatientIdentitySection({
   return (
     <>
       <div
-        className="overflow-hidden rounded-2xl bg-card ring-1 ring-border/50"
+        className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border/50"
         role="region"
         aria-label="Patient identity and access"
       >
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto]">
           {/* ── Demographics ─────────────────────────────────────────── */}
-          <div className="flex flex-col gap-4 px-6 pt-6 pb-5">
+          <div className="flex flex-col gap-3 px-6 pt-5 pb-4">
             <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase select-none">
               Patient Record
             </span>
@@ -137,7 +137,7 @@ export function PatientIdentitySection({
               aria-hidden="true"
             />
 
-            <div className="relative flex flex-col gap-4 px-6 pt-6 pb-5">
+            <div className="relative flex flex-col gap-3 px-6 pt-5 pb-4">
               <span className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase select-none">
                 Portal Access
               </span>

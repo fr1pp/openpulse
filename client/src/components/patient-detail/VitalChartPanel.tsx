@@ -100,7 +100,7 @@ export const VitalChartPanel = memo(function VitalChartPanel({
       {/* Chart — flush with card edges */}
       {historyLoading ? (
         <div className="px-5 pb-5">
-          <Skeleton className="h-[240px] w-full rounded-xl sm:h-[280px]" />
+          <Skeleton className="h-[220px] w-full rounded-xl sm:h-[260px]" />
         </div>
       ) : (
         renderChart(activeData, range, isHistory)
