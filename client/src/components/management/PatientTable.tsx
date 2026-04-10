@@ -200,11 +200,7 @@ export function PatientTable({
 
   if (patients.length === 0) {
     return (
-      <div
-        className="flex flex-col items-center justify-center gap-3 py-24"
-        role="status"
-        aria-label="No patients"
-      >
+      <div className="flex flex-col items-center justify-center gap-3 py-24" aria-live="polite">
         <Users className="size-8 text-muted-foreground/45" />
         <div className="space-y-1 text-center">
           <p className="text-sm font-medium text-foreground/90">No patients yet</p>
@@ -215,44 +211,126 @@ export function PatientTable({
   }
 
   return (
-    <Table aria-label="Patient records">
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id} className="border-b border-border/60 hover:bg-transparent">
-            {headerGroup.headers.map((header) => (
-              <TableHead
-                key={header.id}
-                className={cn(
-                  "h-11 text-xs font-medium tracking-wide text-muted-foreground uppercase",
-                  header.column.columnDef.meta?.headerClassName
-                )}
+    <>
+      <div className="sm:hidden">
+        <div className="divide-y divide-border/60">
+          {table.getRowModel().rows.map((row) => {
+            const patient = row.original;
+
+            return (
+              <div key={row.id} className="space-y-3 px-4 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="truncate text-sm font-medium text-foreground">
+                      {renderName
+                        ? renderName(patient)
+                        : `${patient.firstName} ${patient.lastName}`}
+                    </div>
+                    <div className="space-y-1 text-xs text-muted-foreground">
+                      <p>
+                        <span className="font-medium text-foreground/80">DOB:</span>{" "}
+                        <span className="tabular-nums">{formatDOB(patient.dateOfBirth)}</span>
+                      </p>
+                      <p>
+                        <span className="font-medium text-foreground/80">Gender:</span>{" "}
+                        <span className="capitalize">{patient.gender}</span>
+                      </p>
+                      <p>
+                        <span className="font-medium text-foreground/80">Condition:</span>{" "}
+                        {patient.primaryCondition ?? (
+                          <span className="text-muted-foreground/40">—</span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-muted-foreground/80 hover:bg-accent hover:text-foreground"
+                          onClick={() => onEdit(patient)}
+                        >
+                          <Pencil className="size-3.5" />
+                          <span className="sr-only">
+                            Edit {patient.firstName} {patient.lastName}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Edit patient</TooltipContent>
+                    </Tooltip>
+                    {isAdmin && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-muted-foreground/80 hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => onDelete(patient)}
+                          >
+                            <Trash2 className="size-3.5" />
+                            <span className="sr-only">
+                              Delete {patient.firstName} {patient.lastName}
+                            </span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete patient</TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="hidden sm:block">
+        <Table aria-label="Patient records">
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="border-b border-border/60 hover:bg-transparent"
               >
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(header.column.columnDef.header, header.getContext())}
-              </TableHead>
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className={cn(
+                      "h-11 text-xs font-medium tracking-wide text-muted-foreground uppercase",
+                      header.column.columnDef.meta?.headerClassName
+                    )}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
             ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {table.getRowModel().rows.map((row) => (
-          <TableRow key={row.id} className="group h-12">
-            {row.getVisibleCells().map((cell) => (
-              <TableCell
-                key={cell.id}
-                className={cn(
-                  "py-3",
-                  cell.column.id === "name" && "pl-4",
-                  cell.column.columnDef.meta?.className
-                )}
-              >
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </TableCell>
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((row) => (
+              <TableRow key={row.id} className="group h-12">
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    key={cell.id}
+                    className={cn(
+                      "py-3",
+                      cell.column.id === "name" && "pl-4",
+                      cell.column.columnDef.meta?.className
+                    )}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
             ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }
