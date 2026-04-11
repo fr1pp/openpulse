@@ -1,12 +1,12 @@
-# OpenPulse
+# openpulse
 
 Remote patient health monitoring platform with real-time vital sign streaming and historical analytics.
 
-![OpenPulse landing page](assets/screenshots/landing-desktop-light.png)
+![openpulse landing page](assets/screenshots/landing-desktop-light.png)
 
 ## Project Context
 
-OpenPulse is the artefact for the BSc (Hons) Computing honours project **"Development and Evaluation of an Open-Source Web-Based Remote Patient Monitoring Platform with Clinically Coherent Interface Design"** at Glasgow Caledonian University, 2025-26.
+openpulse is the artefact for the BSc (Hons) Computing honours project **"Development and Evaluation of an Open-Source Web-Based Remote Patient Monitoring Platform with Clinically Coherent Interface Design"** at Glasgow Caledonian University, 2025-26.
 
 - **Student:** Matthew Fripp
 - **Supervisor:** Muhammad Ayub Ansari
@@ -16,7 +16,7 @@ This codebase accompanies the final honours project report submitted for BSc Com
 
 ## Architecture Overview
 
-OpenPulse is a TypeScript monorepo with three packages:
+openpulse is a TypeScript monorepo with three packages:
 
 - **`client`** - React SPA providing role-differentiated dashboards for clinicians and patients
 - **`server`** - Express REST API with Socket.io real-time broadcasting and Ornstein-Uhlenbeck vital sign simulation

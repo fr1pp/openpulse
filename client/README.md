@@ -1,4 +1,4 @@
-[Wireframe Wall](../assets/wireframes/attempt-04/wireframe-wall.excalidraw)
+[Wireframe Wall](../assets/screenshots/wireframe-wall.png)
 
 # @openpulse/client
 
