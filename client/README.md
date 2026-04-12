@@ -1,4 +1,4 @@
-[Wireframe Wall](../assets/screenshots/wireframe-wall.png)
+![Wireframe Wall](../assets/screenshots/wireframe-wall.png)
 
 # @openpulse/client
 
