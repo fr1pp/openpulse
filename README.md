@@ -24,6 +24,16 @@ openpulse is a TypeScript monorepo with three packages:
 
 Clinicians authenticate with email/password to access a live multi-patient dashboard, patient histories with temporal aggregation, and patient management. Patients authenticate via 4-character access code or QR scan to view their own vitals.
 
+## Live Demo
+
+The application is running at **https://openpulse.fripp.xyz**
+
+| Role | Credentials |
+|---|---|
+| Admin | `admin@openpulse.dev` / `password123` |
+| Clinician | `nurse@openpulse.dev` / `password123` |
+| Patient | Access codes: `PS32`, `MW38`, `JO78` |
+
 ## Tech Stack
 
 | Layer | Technologies |
