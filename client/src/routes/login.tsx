@@ -2,6 +2,7 @@ import { createFileRoute, redirect, Link, useNavigate } from "@tanstack/react-ro
 import { z } from "zod/v4";
 
 import { useLogin } from "@/api/mutations/auth";
+import { DemoAccountButton, DemoAccountsPanel } from "@/components/auth/DemoAccountsPanel";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { Logo } from "@/components/layout/Logo";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -80,6 +81,23 @@ function LoginPage() {
             </div>
           </CardContent>
         </Card>
+
+        <DemoAccountsPanel>
+          <div className="flex flex-col gap-1">
+            <DemoAccountButton
+              label="Admin"
+              detail="admin@openpulse.dev"
+              onClick={() => handleSubmit("admin@openpulse.dev", "password123")}
+              disabled={login.isPending}
+            />
+            <DemoAccountButton
+              label="Clinician"
+              detail="nurse@openpulse.dev"
+              onClick={() => handleSubmit("nurse@openpulse.dev", "password123")}
+              disabled={login.isPending}
+            />
+          </div>
+        </DemoAccountsPanel>
       </div>
     </main>
   );

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { z } from "zod/v4";
 
 import { usePatientLogin } from "@/api/mutations/auth";
+import { DemoAccountButton, DemoAccountsPanel } from "@/components/auth/DemoAccountsPanel";
 import { PatientCodeInput } from "@/components/auth/PatientCodeInput";
 import { QrScanner } from "@/components/auth/QrScanner";
 import { Logo } from "@/components/layout/Logo";
@@ -279,6 +280,20 @@ function PatientLoginPage() {
             Log in here
           </Link>
         </div>
+
+        <DemoAccountsPanel>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {(["PS32", "MW38", "JO78"] as const).map((demoCode) => (
+              <DemoAccountButton
+                key={demoCode}
+                label={demoCode}
+                onClick={() => handleLogin(demoCode)}
+                disabled={patientLogin.isPending}
+                compact
+              />
+            ))}
+          </div>
+        </DemoAccountsPanel>
       </div>
     </div>
   );
