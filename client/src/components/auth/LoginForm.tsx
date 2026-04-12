@@ -133,7 +133,7 @@ export function LoginForm({ onSubmit, isPending, error }: LoginFormProps) {
         )}
       </form.Field>
 
-      <Button type="submit" disabled={isPending} size="lg" className="mt-2 w-full gap-2">
+      <Button type="submit" disabled={isPending} size="lg" className="mt-2 w-full gap-2 !transition-none">
         {isPending && <Spinner className="size-4" aria-hidden="true" />}
         {isPending ? "Signing in…" : "Sign in"}
       </Button>
