@@ -127,13 +127,13 @@ function PatientLoginPage() {
                 <PatientCodeInput
                   value={code}
                   onChange={setCode}
-                  disabled={patientLogin.isPending || activeMethod !== "code"}
+                  disabled={patientLogin.isPending || patientLogin.isSuccess || activeMethod !== "code"}
                   autoFocus={!initialCode && activeMethod === "code"}
                 />
 
                 <Button
                   type="submit"
-                  disabled={code.length !== 4 || patientLogin.isPending || activeMethod !== "code"}
+                  disabled={code.length !== 4 || patientLogin.isPending || patientLogin.isSuccess || activeMethod !== "code"}
                   className="min-h-[48px] w-full text-base font-semibold"
                   onClick={(e) => {
                     if (activeMethod !== "code") {
@@ -142,7 +142,7 @@ function PatientLoginPage() {
                     }
                   }}
                 >
-                  {patientLogin.isPending ? (
+                  {patientLogin.isPending || patientLogin.isSuccess ? (
                     <span className="flex items-center gap-2">
                       <svg
                         className="h-4 w-4 animate-spin"
@@ -288,7 +288,7 @@ function PatientLoginPage() {
                 key={demoCode}
                 label={demoCode}
                 onClick={() => handleLogin(demoCode)}
-                disabled={patientLogin.isPending}
+                disabled={patientLogin.isPending || patientLogin.isSuccess}
                 compact
               />
             ))}

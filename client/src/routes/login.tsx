@@ -68,7 +68,7 @@ function LoginPage() {
             <p className="mt-2 text-sm text-muted-foreground">Clinician access</p>
           </CardHeader>
           <CardContent className="px-7 pb-7">
-            <LoginForm onSubmit={handleSubmit} isPending={login.isPending} error={errorMessage} />
+            <LoginForm onSubmit={handleSubmit} isPending={login.isPending || login.isSuccess} error={errorMessage} />
 
             <div className="mt-8 text-center text-sm text-muted-foreground">
               Are you a patient?{" "}
@@ -88,13 +88,13 @@ function LoginPage() {
               label="Admin"
               detail="admin@openpulse.dev"
               onClick={() => handleSubmit("admin@openpulse.dev", "password123")}
-              disabled={login.isPending}
+              disabled={login.isPending || login.isSuccess}
             />
             <DemoAccountButton
               label="Clinician"
               detail="nurse@openpulse.dev"
               onClick={() => handleSubmit("nurse@openpulse.dev", "password123")}
-              disabled={login.isPending}
+              disabled={login.isPending || login.isSuccess}
             />
           </div>
         </DemoAccountsPanel>
