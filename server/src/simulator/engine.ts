@@ -1,0 +1,344 @@
+import {
+  classifyMeasure,
+  classifyReading,
+  formatMeasureWithUnit,
+  MEASURE_INFO,
+  MEASURES,
+  SAMPLE_MINUTES,
+  severity,
+  SPEED_MAX,
+  SPEED_MIN,
+} from "@openpulse/shared";
+import type {
+  ClinicalEvent,
+  ClinicalEventType,
+  Level,
+  Measure,
+  ScenarioId,
+  SimulatedPatient,
+  SimulatorStatus,
+  VitalReading,
+} from "@openpulse/shared";
+
+import { baselineFor, initialLatent, isAnomalous, meansOf, observe, stepLatent } from "./model.ts";
+import type { Baseline, Random, Vitals } from "./model.ts";
+import { SCENARIOS } from "./scenarios.ts";
+import type { ScenarioDefinition } from "./scenarios.ts";
+
+/** A measure has to read normal this many times in a row before it is reported as recovered. */
+export const RECOVERY_READINGS = 3;
+
+export interface EngineOptions {
+  onReadings: (readings: VitalReading[]) => void;
+  onEvent: (event: ClinicalEvent) => void;
+  onStatus: (status: SimulatorStatus) => void;
+  random?: Random;
+  now?: () => number;
+  setTimer?: (callback: () => void, delayMs: number) => unknown;
+  clearTimer?: (handle: unknown) => void;
+}
+
+export interface SimulatedPatientInput {
+  id: number;
+  name: string;
+  baseline?: Baseline;
+  latent?: Vitals;
+}
+
+interface MeasureWatch {
+  reported: Level;
+  normalStreak: number;
+  calmerStreak: number;
+}
+
+interface PatientState {
+  id: number;
+  name: string;
+  baseline: Baseline;
+  latent: Vitals;
+  values: Vitals;
+  isAnomaly: boolean;
+  scenario: { definition: ScenarioDefinition; endsAtMinute: number } | null;
+  watch: Record<Measure, MeasureWatch>;
+}
+
+function levelOf(values: Vitals): Level {
+  return classifyReading(values) as Level;
+}
+
+export class SimulatorEngine {
+  private readonly patients = new Map<number, PatientState>();
+  private readonly options: EngineOptions;
+  private readonly random: Random;
+  private readonly now: () => number;
+  private readonly setTimer: (callback: () => void, delayMs: number) => unknown;
+  private readonly clearTimer: (handle: unknown) => void;
+  private readonly startedAt: number;
+  private simulatedMinutes = 0;
+  private speed = SPEED_MIN;
+  private running = false;
+  private timer: unknown = null;
+  private eventCount = 0;
+
+  constructor(options: EngineOptions) {
+    this.options = options;
+    this.random = options.random ?? Math.random;
+    this.now = options.now ?? Date.now;
+    this.setTimer = options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs));
+    this.clearTimer =
+      options.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    this.startedAt = this.now();
+  }
+
+  /** Makes the simulated patients match `list`: adds the new, drops the missing, renames the rest. */
+  syncPatients(list: readonly SimulatedPatientInput[]): void {
+    const ids = new Set(list.map((patient) => patient.id));
+    for (const id of this.patients.keys()) {
+      if (!ids.has(id)) this.patients.delete(id);
+    }
+    for (const input of list) {
+      const existing = this.patients.get(input.id);
+      if (existing) {
+        existing.name = input.name;
+        continue;
+      }
+      const baseline = input.baseline ?? baselineFor(input.id);
+      const latent = input.latent ?? initialLatent(baseline, this.random);
+      const values = observe(latent, baseline);
+      const watch = {} as Record<Measure, MeasureWatch>;
+      for (const measure of MEASURES) {
+        // Starting from the current status keeps a chronically abnormal patient
+        // from raising a fresh event every time the server boots.
+        watch[measure] = {
+          reported: classifyMeasure(measure, values) as Level,
+          normalStreak: 0,
+          calmerStreak: 0,
+        };
+      }
+      this.patients.set(input.id, {
+        id: input.id,
+        name: input.name,
+        baseline,
+        latent,
+        values,
+        isAnomaly: isAnomalous(values, baseline),
+        scenario: null,
+        watch,
+      });
+    }
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.schedule();
+  }
+
+  stop(): void {
+    this.running = false;
+    this.cancel();
+  }
+
+  pause(): void {
+    if (!this.running) return;
+    this.stop();
+    this.publishStatus();
+  }
+
+  resume(): void {
+    if (this.running) return;
+    this.start();
+    this.publishStatus();
+  }
+
+  setSpeed(speed: number): void {
+    this.speed = Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(speed)));
+    if (this.running) this.schedule();
+    this.publishStatus();
+  }
+
+  applyScenario(patientId: number, scenarioId: ScenarioId): boolean {
+    const patient = this.patients.get(patientId);
+    if (!patient) return false;
+    const definition = SCENARIOS[scenarioId];
+    patient.scenario = {
+      definition,
+      endsAtMinute: this.simulatedMinutes + definition.durationMinutes,
+    };
+    this.emit(patient, "scenario_started", `${definition.name} scenario started`);
+    this.publishStatus();
+    return true;
+  }
+
+  /** Returns false when `patientId` is given and isn't simulated. */
+  reset(patientId?: number): boolean {
+    const targets =
+      patientId === undefined ? [...this.patients.values()] : [this.patients.get(patientId)];
+    if (targets.some((patient) => patient === undefined)) return false;
+    for (const patient of targets as PatientState[]) {
+      if (patient.scenario) {
+        const { name } = patient.scenario.definition;
+        patient.scenario = null;
+        this.emit(patient, "scenario_ended", `${name} scenario ended`);
+      }
+      patient.latent = meansOf(patient.baseline);
+      patient.values = observe(patient.latent, patient.baseline);
+      this.updateAnomaly(patient);
+    }
+    this.publishStatus();
+    return true;
+  }
+
+  /** Advances every patient by one sample and reports the readings. */
+  tick(): void {
+    this.simulatedMinutes += SAMPLE_MINUTES;
+    const recordedAt = new Date(this.now()).toISOString();
+    const readings: VitalReading[] = [];
+
+    for (const patient of this.patients.values()) {
+      if (patient.scenario && this.simulatedMinutes > patient.scenario.endsAtMinute) {
+        const { name } = patient.scenario.definition;
+        patient.scenario = null;
+        this.emit(patient, "scenario_ended", `${name} scenario ended`);
+      }
+
+      patient.latent = stepLatent(
+        patient.latent,
+        patient.baseline,
+        SAMPLE_MINUTES,
+        this.random,
+        patient.scenario?.definition.effect,
+      );
+      patient.values = observe(patient.latent, patient.baseline);
+      this.updateAnomaly(patient);
+      this.updateThresholds(patient);
+
+      readings.push({
+        patientId: patient.id,
+        ...patient.values,
+        isAnomaly: patient.isAnomaly,
+        recordedAt,
+      });
+    }
+
+    this.options.onReadings(readings);
+    this.publishStatus();
+  }
+
+  status(): SimulatorStatus {
+    return {
+      running: this.running,
+      speed: this.speed,
+      tickSeconds: this.tickDelayMs() / 1000,
+      simulatedTime: new Date(this.startedAt + this.simulatedMinutes * 60_000).toISOString(),
+      patients: [...this.patients.values()].map((patient) => this.describe(patient)),
+    };
+  }
+
+  has(patientId: number): boolean {
+    return this.patients.has(patientId);
+  }
+
+  private describe(patient: PatientState): SimulatedPatient {
+    return {
+      patientId: patient.id,
+      name: patient.name,
+      values: { ...patient.values },
+      level: levelOf(patient.values),
+      isAnomaly: patient.isAnomaly,
+      scenario: patient.scenario
+        ? {
+            id: patient.scenario.definition.id,
+            name: patient.scenario.definition.name,
+            remainingMinutes: Math.max(0, patient.scenario.endsAtMinute - this.simulatedMinutes),
+          }
+        : null,
+    };
+  }
+
+  private updateAnomaly(patient: PatientState): void {
+    const anomalous = isAnomalous(patient.values, patient.baseline);
+    if (anomalous === patient.isAnomaly) return;
+    patient.isAnomaly = anomalous;
+    if (anomalous) {
+      this.emit(patient, "anomaly_started", "Readings are outside this patient's usual range");
+    } else {
+      this.emit(patient, "anomaly_resolved", "Readings are back within this patient's usual range");
+    }
+  }
+
+  private updateThresholds(patient: PatientState): void {
+    for (const measure of MEASURES) {
+      const watch = patient.watch[measure];
+      const status = classifyMeasure(measure, patient.values) as Level;
+      const reading = `${MEASURE_INFO[measure].shortLabel} ${formatMeasureWithUnit(measure, patient.values)}`;
+
+      if (severity(status) > severity(watch.reported)) {
+        watch.reported = status;
+        watch.normalStreak = 0;
+        watch.calmerStreak = 0;
+        this.emit(patient, "threshold_worsened", `${reading} is ${status}`, measure);
+        continue;
+      }
+
+      watch.normalStreak = status === "normal" ? watch.normalStreak + 1 : 0;
+      watch.calmerStreak = severity(status) < severity(watch.reported) ? watch.calmerStreak + 1 : 0;
+
+      if (watch.reported !== "normal" && watch.normalStreak >= RECOVERY_READINGS) {
+        watch.reported = "normal";
+        watch.normalStreak = 0;
+        watch.calmerStreak = 0;
+        this.emit(patient, "threshold_improved", `${reading} is back in the normal range`, measure);
+      } else if (status !== "normal" && watch.calmerStreak >= RECOVERY_READINGS) {
+        // Settling from critical to concerning raises no event, but a later
+        // return to critical has to: lower what counts as already reported.
+        watch.reported = status;
+        watch.calmerStreak = 0;
+      }
+    }
+  }
+
+  private emit(
+    patient: PatientState,
+    type: ClinicalEventType,
+    message: string,
+    measure?: Measure,
+  ): void {
+    const at = this.now();
+    this.eventCount += 1;
+    this.options.onEvent({
+      id: `${at.toString(36)}-${this.eventCount.toString(36)}`,
+      type,
+      patientId: patient.id,
+      patientName: patient.name,
+      level: levelOf(patient.values),
+      ...(measure ? { measure } : {}),
+      message,
+      at: new Date(at).toISOString(),
+    });
+  }
+
+  private tickDelayMs(): number {
+    return (SAMPLE_MINUTES * 60_000) / this.speed;
+  }
+
+  private schedule(): void {
+    this.cancel();
+    this.timer = this.setTimer(() => {
+      this.timer = null;
+      this.tick();
+      if (this.running) this.schedule();
+    }, this.tickDelayMs());
+  }
+
+  private cancel(): void {
+    if (this.timer !== null) {
+      this.clearTimer(this.timer);
+      this.timer = null;
+    }
+  }
+
+  private publishStatus(): void {
+    this.options.onStatus(this.status());
+  }
+}

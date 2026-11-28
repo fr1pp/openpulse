@@ -1,0 +1,17 @@
+{
+  "name": "@openpulse/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@openpulse/shared": "workspace:*",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  }
+}
