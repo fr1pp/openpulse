@@ -127,7 +127,11 @@ function SimulatorPage() {
           </Slider>
           <FieldDescription>
             {simulator
-              ? `A new reading every ${formatSeconds(simulator.tickSeconds)}. Scenarios unfold ${speed}× faster than real time.`
+              ? `A new reading every ${formatSeconds(simulator.tickSeconds)}. ${
+                  speed === 1
+                    ? "Time passes at its real pace."
+                    : `An hour of readings takes ${formatSeconds(3600 / speed)}.`
+                }`
               : "Loading…"}
           </FieldDescription>
         </Field>

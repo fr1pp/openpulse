@@ -25,7 +25,7 @@ const dayAndClock = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
   minute: "2-digit",
 });
-const dayOnly = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric" });
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const birthDate = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   month: "short",
@@ -36,7 +36,10 @@ const birthDate = new Intl.DateTimeFormat(undefined, {
 export const clockTime = (time: string | number) => clock.format(new Date(time));
 export const preciseTime = (time: string | number) => clockWithSeconds.format(new Date(time));
 export const dateAndTime = (time: string | number) => dayAndClock.format(new Date(time));
-export const dayLabel = (time: string | number) => dayOnly.format(new Date(time));
+export function dayLabel(time: string | number): string {
+  const date = new Date(time);
+  return `${weekday.format(date)} ${date.getDate()}`;
+}
 export const dateOfBirthLabel = (dateOfBirth: string) =>
   birthDate.format(new Date(`${dateOfBirth}T00:00:00Z`));
 

@@ -5,7 +5,9 @@ import { Button } from "@ui-sdk/react/button";
 
 import { PublicHeader } from "@/components/app-shell.tsx";
 import { ThemeMenu } from "@/components/menus.tsx";
-import { StatusChip } from "@/components/status.tsx";
+import { Sparkline } from "@/components/sparkline.tsx";
+import { StatusChip, StatusIcon } from "@/components/status.tsx";
+import { cx } from "@/lib/format.ts";
 import { HOME } from "@/lib/guards.ts";
 import { meQuery } from "@/lib/queries.ts";
 
@@ -14,12 +16,52 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const SAMPLE: ReadonlyArray<{ label: string; value: string; unit: string; status: Status }> = [
-  { label: "Heart rate", value: "72", unit: "bpm", status: "normal" },
-  { label: "Blood pressure", value: "148/92", unit: "mmHg", status: "concerning" },
-  { label: "Oxygen saturation", value: "88", unit: "%", status: "critical" },
-  { label: "Temperature", value: "36.7", unit: "°C", status: "normal" },
+interface Example {
+  name: string;
+  about: string;
+  status: Status;
+  measure: string;
+  value: string;
+  unit: string;
+  trend: readonly number[];
+}
+
+const EXAMPLE_WARD: readonly Example[] = [
+  {
+    name: "Robert Chen",
+    about: "71y · After heart surgery",
+    status: "critical",
+    measure: "SpO₂",
+    value: "88",
+    unit: "%",
+    trend: [96, 96, 95, 96, 95, 94, 94, 93, 92, 91, 90, 89, 88],
+  },
+  {
+    name: "Priya Sharma",
+    about: "32y · Hypertension",
+    status: "concerning",
+    measure: "BP",
+    value: "148/92",
+    unit: "mmHg",
+    trend: [131, 133, 132, 135, 137, 136, 139, 141, 143, 142, 145, 147, 148],
+  },
+  {
+    name: "Liam Torres",
+    about: "18y · Type 1 diabetes",
+    status: "normal",
+    measure: "HR",
+    value: "72",
+    unit: "bpm",
+    trend: [70, 73, 71, 74, 72, 69, 71, 73, 70, 72, 74, 71, 72],
+  },
 ];
+
+const EXAMPLE_WASH: Record<Status, string> = {
+  critical: "wash-critical",
+  concerning: "wash-concerning",
+  normal: "",
+  unknown: "",
+};
 
 const FEATURES = [
   {
@@ -60,7 +102,7 @@ function LandingPage() {
       </PublicHeader>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_1fr]">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1fr_1.1fr]">
           <div>
             <p className="eyebrow">Remote patient monitoring</p>
             <h1 className="mt-4 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
@@ -103,23 +145,41 @@ function LandingPage() {
             </div>
           </div>
 
-          <figure className="card p-5">
-            <figcaption className="mb-4 eyebrow">Example patient</figcaption>
-            <dl className="grid grid-cols-2 gap-3">
-              {SAMPLE.map((sample) => (
-                <div
-                  key={sample.label}
-                  className="rounded-(--radius-control) border border-line p-4"
+          <figure className="overflow-hidden card shadow-[0_24px_48px_-28px_color-mix(in_oklab,var(--ink)_35%,transparent)]">
+            <figcaption className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+              <span className="eyebrow">Example ward</span>
+              <span className="text-xs text-ink-2">Most urgent first</span>
+            </figcaption>
+            <ol>
+              {EXAMPLE_WARD.map((patient) => (
+                <li
+                  key={patient.name}
+                  className="flex items-center gap-3 border-b border-line px-5 py-3.5 last:border-0"
                 >
-                  <dt className="text-sm text-ink-2">{sample.label}</dt>
-                  <dd className="mt-1">
-                    <span className="text-2xl font-semibold">{sample.value}</span>{" "}
-                    <span className="text-sm text-ink-2">{sample.unit}</span>
-                    <StatusChip status={sample.status} className="mt-2 flex w-fit" />
-                  </dd>
-                </div>
+                  <StatusIcon status={patient.status} className="size-5" />
+                  <p className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{patient.name}</span>
+                    <span className="block truncate text-xs text-ink-2">{patient.about}</span>
+                  </p>
+                  <p
+                    className={cx(
+                      "flex w-32 shrink-0 items-center justify-between gap-3 rounded-md px-2.5 py-1.5 sm:w-48",
+                      EXAMPLE_WASH[patient.status],
+                    )}
+                  >
+                    <span>
+                      <span className="block text-[0.6875rem] text-ink-2">{patient.measure}</span>
+                      <span className="font-semibold tabular-nums">{patient.value}</span>{" "}
+                      <span className="text-xs text-ink-2">{patient.unit}</span>
+                    </span>
+                    <Sparkline values={patient.trend} className="hidden w-16 sm:block" />
+                  </p>
+                  <span className="hidden w-26 md:block lg:hidden xl:block">
+                    <StatusChip status={patient.status} />
+                  </span>
+                </li>
               ))}
-            </dl>
+            </ol>
           </figure>
         </section>
 

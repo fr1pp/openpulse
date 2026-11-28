@@ -53,7 +53,7 @@ One server process serves the API, the WebSocket and the built client, so produc
 
 **Simulator.** Each vital is an Ornstein–Uhlenbeck process around the patient's own baseline, with coupling between vitals (a fall in SpO₂ raises heart rate, for example). One reading covers two simulated minutes. Speed shortens the real time between readings, and scenarios last a fixed number of simulated minutes, so a scenario plays out the same way at any speed, only faster. On startup the server fills the gap since the last stored reading, up to 7 days.
 
-**Access.** Sessions are a signed, HTTP-only cookie. Clinician routes, admin-only routes and each patient's own data are enforced on the server. Failed sign-ins are rate limited per address.
+**Access.** Sessions are a signed, HTTP-only cookie. Clinician routes, admin-only routes and each patient's own data are enforced on the server. Requests that change anything, and the WebSocket handshake, are accepted only from the app's own origin. Failed sign-ins are rate limited per address.
 
 ## Stack
 
@@ -68,7 +68,7 @@ One server process serves the API, the WebSocket and the built client, so produc
 
 ## Getting started
 
-You need [Bun](https://bun.sh) 1.4 or newer and [just](https://just.systems). Node.js 22 or newer is also needed for the client's dev server, tests and browser tests.
+You need [Bun](https://bun.sh) 1.4.5 or newer and [just](https://just.systems). Node.js 22 or newer is also needed for the client's dev server, tests and browser tests.
 
 ```bash
 just install   # install dependencies
@@ -91,6 +91,7 @@ The QR scanner needs a secure context: it works on `localhost`, and on HTTPS any
 | `just typecheck`    | Type-check every package                                     |
 | `just lint`         | Lint with oxlint                                             |
 | `just fmt`          | Format with oxfmt                                            |
+| `just fmt-check`    | Fail if anything isn't formatted                             |
 | `just check`        | Format check, lint, type-check and tests                     |
 | `just screenshots`  | Retake the screenshots in `assets/screenshots`               |
 | `just docker-build` | Build the production image                                   |

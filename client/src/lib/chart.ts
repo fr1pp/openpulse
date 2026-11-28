@@ -5,14 +5,15 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// The y-range each vital is drawn on. It grows when readings fall outside it.
-const BASE_DOMAIN: Record<VitalKey, [number, number]> = {
-  heartRate: [40, 140],
-  bpSystolic: [70, 190],
-  bpDiastolic: [40, 120],
-  spo2: [84, 100],
-  temperature: [34.5, 39.5],
+const Y_STEP: Record<VitalKey, number> = {
+  heartRate: 5,
+  bpSystolic: 5,
+  bpDiastolic: 5,
+  spo2: 1,
+  temperature: 0.1,
 };
+// Saturation can't read above 100, so its axis doesn't either.
+const Y_CEILING: Partial<Record<VitalKey, number>> = { spo2: 100 };
 
 export interface PlotPoint {
   time: number;
@@ -30,22 +31,33 @@ export function plotPoints(history: readonly HistoryPoint[], key: VitalKey): Plo
   return points;
 }
 
+// The normal band is always in view, so a line reads against it at a glance. The range grows
+// to hold the readings, with a margin that lets the next band show as context.
 export function yDomain(key: VitalKey, points: readonly PlotPoint[]): [number, number] {
-  let [low, high] = BASE_DOMAIN[key];
-  const step = key === "temperature" ? 0.5 : 5;
+  const limits = LIMITS[key];
+  const step = Y_STEP[key];
+  const ceiling = Y_CEILING[key] ?? Number.POSITIVE_INFINITY;
+  let low = limits.concerningBelow ?? Number.POSITIVE_INFINITY;
+  let high = limits.concerningAbove ?? ceiling;
   for (const point of points) {
-    if (point.min < low) low = Math.floor(point.min / step) * step;
-    if (point.max > high) high = Math.ceil(point.max / step) * step;
+    low = Math.min(low, point.min);
+    high = Math.max(high, point.max);
   }
-  return [low, high];
+  const margin = Math.max(step, (high - low) * 0.12);
+  const snap = (value: number) => Number((Math.round(value / step) * step).toFixed(1));
+  return [
+    snap(Math.floor((low - margin) / step) * step),
+    Math.min(ceiling, snap(Math.ceil((high + margin) / step) * step)),
+  ];
 }
 
-// Thresholds are the y values worth a gridline: they are what a reading is judged against.
+// Gridlines sit on the thresholds a reading is judged against, then on the ends of the axis.
+// Thresholds come first, so they keep their labels when the two would overlap.
 export function yTicks(key: VitalKey, [low, high]: [number, number]): number[] {
-  const ticks = Object.values(LIMITS[key]).filter(
+  const thresholds = Object.values(LIMITS[key]).filter(
     (value): value is number => value !== null && value > low && value < high,
   );
-  return ticks.length >= 3 ? ticks : [...new Set([low, ...ticks, high])].toSorted((a, b) => a - b);
+  return [...thresholds, low, high];
 }
 
 // Drops labels that would print over a neighbour. The gridlines themselves all stay.

@@ -98,12 +98,12 @@ function PortalLoginPage() {
               onValueChange={(value) => setCode(value.toUpperCase())}
               onValueCommit={(value) => submit(value.toUpperCase())}
             >
-              <OTPInputGroup className="gap-3">
+              <OTPInputGroup className="grid w-full grid-cols-4 gap-3">
                 {SLOTS.map((index) => (
                   <OTPInputSlot
                     key={index}
                     index={index}
-                    className="size-14 rounded-(--radius-control) border font-mono text-2xl font-bold uppercase sm:size-16"
+                    className="h-16 w-full rounded-(--radius-control) border font-mono text-3xl font-bold uppercase"
                   />
                 ))}
               </OTPInputGroup>
@@ -160,7 +160,7 @@ function PortalLoginPage() {
           <h2 id="demo-heading" className="eyebrow">
             Demo patients
           </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {DEMO_CODES.map((demo) => (
               <Button
                 key={demo}
@@ -169,9 +169,10 @@ function PortalLoginPage() {
                   setCode(demo);
                   submit(demo);
                 }}
-                className="font-mono"
+                className="h-auto flex-col gap-0 py-2"
               >
-                Use code {demo}
+                <span className="text-xs font-normal text-ink-2">Use code</span>
+                <span className="font-mono text-base font-bold tracking-widest">{demo}</span>
               </Button>
             ))}
           </div>

@@ -7,7 +7,7 @@ import {
   MEASURE_INFO,
   MEASURES,
 } from "@openpulse/shared";
-import type { Measure, VitalKey } from "@openpulse/shared";
+import type { Measure, VitalKey, VitalReading } from "@openpulse/shared";
 import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
@@ -254,6 +254,10 @@ function WardPage() {
   );
 }
 
+function trendValues(trend: readonly VitalReading[] | undefined, key: VitalKey): number[] {
+  return (trend ?? []).map((reading) => reading[key]).filter((value) => value !== null);
+}
+
 function WardRowItem({ row, now }: { row: WardRow; now: number }) {
   const { patient, entry, status } = row;
   const latest = entry?.latest;
@@ -314,8 +318,7 @@ function WardRowItem({ row, now }: { row: WardRow; now: number }) {
               </span>
             </span>
             <Sparkline
-              trend={entry?.trend ?? []}
-              vital={SPARK_KEY[measure]}
+              values={trendValues(entry?.trend, SPARK_KEY[measure])}
               className="mb-0.5 w-11 sm:w-16 lg:mb-0 lg:hidden xl:block"
             />
           </p>

@@ -1,6 +1,6 @@
 import type { Status } from "@openpulse/shared";
 import { CircleCheck, CircleDashed, OctagonAlert, TriangleAlert } from "lucide-react";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { cx } from "@/lib/format.ts";
 
@@ -59,5 +59,30 @@ export function StatusChip({
       <StatusIcon status={status} className="size-3.5" />
       {label}
     </span>
+  );
+}
+
+// A sentence about a status, for when the label alone wouldn't say enough.
+export function StatusNote({
+  status,
+  className,
+  children,
+}: {
+  status: Status;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <output
+      data-status={status}
+      className={cx(
+        "flex items-start gap-3 rounded-(--radius-card) px-4 py-3 font-medium",
+        WASH[status],
+        className,
+      )}
+    >
+      <StatusIcon status={status} className="mt-0.5 size-5" />
+      <span>{children}</span>
+    </output>
   );
 }

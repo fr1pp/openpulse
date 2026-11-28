@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { errorMessage } from "@/lib/api.ts";
+import { cx } from "@/lib/format.ts";
 import { patientQuery, useRegenerateAccessCode } from "@/lib/queries.ts";
 
 import { PulseMark } from "./brand.tsx";
@@ -126,7 +127,7 @@ function AccessCardBody({
   return (
     <>
       <AccessCard patient={patient} />
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className={cx("grid gap-2", canRegenerate ? "grid-cols-3" : "grid-cols-2")}>
         <Button onClick={copy}>
           <Copy />
           Copy code

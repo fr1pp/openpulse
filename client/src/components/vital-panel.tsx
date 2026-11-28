@@ -78,17 +78,22 @@ export function VitalPanel({
         <VitalTable measure={measure} history={history} height={PLOT_HEIGHT} />
       ) : (
         <div className={cx("transition-opacity", stale && "opacity-50")}>
-          {info.keys.map((key) => (
-            <VitalChart
-              key={key}
-              vital={key}
-              title={split ? VITAL_LABEL[key] : undefined}
-              history={history}
-              range={range}
-              now={now}
-              height={split ? (PLOT_HEIGHT - 44) / 2 : PLOT_HEIGHT}
-            />
-          ))}
+          {info.keys.map((key, index) => {
+            // Stacked plots share the time axis under the last one.
+            const last = index === info.keys.length - 1;
+            return (
+              <VitalChart
+                key={key}
+                vital={key}
+                title={split ? VITAL_LABEL[key] : undefined}
+                history={history}
+                range={range}
+                now={now}
+                timeAxis={last}
+                height={split ? (PLOT_HEIGHT - 44) / 2 + (last ? 8 : -8) : PLOT_HEIGHT}
+              />
+            );
+          })}
         </div>
       )}
     </section>

@@ -43,15 +43,25 @@ describe("chart maths", () => {
     ]);
   });
 
-  test("the y domain grows to fit readings outside the usual range", () => {
-    expect(yDomain("heartRate", [point(0, 80)])).toEqual([40, 140]);
-    expect(yDomain("heartRate", [point(0, 163), point(1, 31)])).toEqual([30, 165]);
-    expect(yDomain("temperature", [point(0, 40.2)])).toEqual([34.5, 40.5]);
+  test("the y domain holds the normal band and a margin around it", () => {
+    expect(yDomain("heartRate", [point(0, 80)])).toEqual([55, 105]);
+    expect(yDomain("heartRate", [])).toEqual([55, 105]);
+    expect(yDomain("temperature", [point(0, 36.6)])).toEqual([35.9, 37.4]);
   });
 
-  test("gridlines sit on the clinical thresholds", () => {
-    expect(yTicks("heartRate", [40, 140])).toEqual([50, 60, 100, 120]);
-    expect(yTicks("spo2", [84, 100])).toEqual([84, 90, 95, 100]);
+  test("the y domain grows to fit readings outside the normal band", () => {
+    expect(yDomain("heartRate", [point(0, 163), point(1, 31)])).toEqual([15, 180]);
+    expect(yDomain("temperature", [point(0, 40.2)])).toEqual([35.6, 40.7]);
+  });
+
+  test("oxygen saturation is never drawn above 100", () => {
+    expect(yDomain("spo2", [point(0, 99)])).toEqual([94, 100]);
+    expect(yDomain("spo2", [point(0, 86, 1)])).toEqual([83, 100]);
+  });
+
+  test("gridlines sit on the clinical thresholds first, then the ends of the axis", () => {
+    expect(yTicks("heartRate", [55, 105])).toEqual([60, 100, 55, 105]);
+    expect(yTicks("spo2", [83, 100])).toEqual([90, 95, 83, 100]);
   });
 
   test("labels that would overlap are dropped, first one wins", () => {

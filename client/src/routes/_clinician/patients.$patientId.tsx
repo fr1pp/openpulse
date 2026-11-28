@@ -109,7 +109,10 @@ function PatientPage() {
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4 card p-5">
         {person ? (
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight">{fullName(person)}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-2xl font-bold tracking-tight">{fullName(person)}</h1>
+              <StatusChip status={classifyReading(latest.data)} />
+            </div>
             <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
               <div className="flex gap-1.5">
                 <dt className="text-ink-2">Born</dt>
@@ -129,7 +132,6 @@ function PatientPage() {
               )}
             </dl>
             {person.notes && <p className="mt-2 max-w-prose text-sm text-ink-2">{person.notes}</p>}
-            <StatusChip status={classifyReading(latest.data)} className="mt-3" />
           </div>
         ) : (
           <div className="flex-1">

@@ -1,5 +1,3 @@
-import type { VitalKey, VitalReading } from "@openpulse/shared";
-
 import { linePath, scale } from "@/lib/chart.ts";
 import { cx } from "@/lib/format.ts";
 
@@ -9,15 +7,12 @@ const PAD = 3;
 
 // Decorative: the value it summarises is always printed beside it.
 export function Sparkline({
-  trend,
-  vital,
+  values,
   className,
 }: {
-  trend: readonly VitalReading[];
-  vital: VitalKey;
+  values: readonly number[];
   className?: string;
 }) {
-  const values = trend.map((reading) => reading[vital]).filter((value) => value !== null);
   const box = cx("block aspect-16/5 shrink-0", className ?? "w-16");
   if (values.length < 2) return <span aria-hidden="true" className={box} />;
 

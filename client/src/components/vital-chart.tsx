@@ -26,9 +26,11 @@ import {
 import type { PlotPoint } from "@/lib/chart.ts";
 import { clockTime, dateAndTime, dayLabel } from "@/lib/format.ts";
 
-import { StatusChip } from "./status.tsx";
+import { StatusChip, StatusIcon } from "./status.tsx";
 
-const MARGIN = { top: 8, right: 14, bottom: 22, left: 36 };
+const MARGIN = { top: 8, right: 14, bottom: 22, left: 38 };
+// Below a plot that leaves the time axis to the one under it.
+const BARE_BOTTOM = 6;
 
 const UNIT: Record<VitalKey, string> = {
   heartRate: MEASURE_INFO.heartRate.unit,
@@ -63,9 +65,18 @@ interface VitalChartProps {
   now: number;
   height?: number;
   title?: string;
+  timeAxis?: boolean;
 }
 
-export function VitalChart({ vital, history, range, now, height = 200, title }: VitalChartProps) {
+export function VitalChart({
+  vital,
+  history,
+  range,
+  now,
+  height = 200,
+  title,
+  timeAxis = true,
+}: VitalChartProps) {
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number | null>(null);
   const clipId = useId();
@@ -78,12 +89,12 @@ export function VitalChart({ vital, history, range, now, height = 200, title }: 
 
   const start = now - info.seconds * 1000;
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
-  const plotHeight = height - MARGIN.top - MARGIN.bottom;
+  const plotHeight = height - MARGIN.top - (timeAxis ? MARGIN.bottom : BARE_BOTTOM);
   const x = scale([start, now], [MARGIN.left, MARGIN.left + plotWidth]);
   const y = scale(domain, [MARGIN.top + plotHeight, MARGIN.top]);
 
   const ticks = yTicks(vital, domain);
-  const labelled = spacedLabels(ticks, y, 13);
+  const labelled = spacedLabels(ticks, y, 14);
   const runs = segments(points, info.bucketSeconds * 1000 * 3.5);
   const hasEnvelope = points.some((point) => point.max !== point.min);
   const last = points.at(-1);
@@ -159,17 +170,19 @@ export function VitalChart({ vital, history, range, now, height = 200, title }: 
               </g>
             ))}
 
-            {timeTicks(start, now, Math.max(2, Math.floor(plotWidth / 76))).map((tick) => (
-              <text
-                key={tick}
-                x={x(tick)}
-                y={height - 6}
-                textAnchor="middle"
-                className="fill-ink-2 text-[11px] tabular-nums"
-              >
-                {range === "7d" ? dayLabel(tick) : clockTime(tick)}
-              </text>
-            ))}
+            {(timeAxis ? timeTicks(start, now, Math.max(2, Math.floor(plotWidth / 76))) : []).map(
+              (tick) => (
+                <text
+                  key={tick}
+                  x={x(tick)}
+                  y={height - 6}
+                  textAnchor="middle"
+                  className="fill-ink-2 text-[11px] tabular-nums"
+                >
+                  {range === "7d" ? dayLabel(tick) : clockTime(tick)}
+                </text>
+              ),
+            )}
 
             <g clipPath={`url(#${clipId})`}>
               {hasEnvelope &&
@@ -302,7 +315,7 @@ export function VitalTable({
   const rows = history.filter((point) => vitals.some((key) => point[key])).toReversed();
 
   return (
-    <ScrollArea className="border-t border-line" style={{ height }}>
+    <ScrollArea className="rounded-none border-0 border-t border-line" style={{ height }}>
       <ScrollAreaViewport
         render={<section aria-label={`${info.label} readings table`} />}
         className="size-full"
@@ -332,11 +345,24 @@ export function VitalTable({
                   <th scope="row" className="px-5 py-1.5 text-left font-normal whitespace-nowrap">
                     {dateAndTime(point.at)}
                   </th>
-                  {vitals.map((key) => (
-                    <td key={key} className="px-3 py-1.5 text-right">
-                      {formatVital(key, point[key]?.avg)}
-                    </td>
-                  ))}
+                  {vitals.map((key) => {
+                    const level = classify(key, point[key]?.avg);
+                    const flagged = level === "concerning" || level === "critical";
+                    return (
+                      <td key={key} className="px-3 py-1.5 text-right">
+                        {flagged && (
+                          <>
+                            <StatusIcon
+                              status={level}
+                              className="me-1.5 inline size-3.5 align-[-2px]"
+                            />
+                            <span className="sr-only">{level}: </span>
+                          </>
+                        )}
+                        {formatVital(key, point[key]?.avg)}
+                      </td>
+                    );
+                  })}
                   {vitals.length === 1 && (
                     <td className="px-5 py-1.5 text-right text-ink-2">
                       {formatVital(vitals[0]!, point[vitals[0]!]?.min)}–

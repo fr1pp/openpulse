@@ -536,6 +536,9 @@ describe("patient portal", () => {
     expect(await screen.findByRole("heading", { level: 3, name: "Heartbeat" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "Oxygen" })).toBeTruthy();
     expect(await screen.findByText("Outside the safe range. Tell your care team")).toBeTruthy();
+    expect(
+      screen.getByText(/ (is|are) outside the safe range\. Tell your care team now\.$/),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole("radio", { name: "Last 24 hours" }));
     await waitFor(() =>
