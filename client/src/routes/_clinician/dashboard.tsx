@@ -178,11 +178,11 @@ function WardPage() {
 
       {failure && <ErrorNote>{errorMessage(failure)}</ErrorNote>}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[1fr_20rem]">
+      <div className="grid items-start gap-4 2xl:grid-cols-[1fr_20rem]">
         <section aria-label="Patients" className="overflow-hidden card">
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[minmax(11rem,1.4fr)_repeat(4,minmax(7.5rem,1fr))_1.5rem] gap-3 border-b border-line px-4 py-2.5 eyebrow lg:grid"
+            className="hidden grid-cols-[minmax(11rem,1.4fr)_repeat(4,minmax(7rem,1fr))_1.5rem] gap-3 border-b border-line px-4 py-2.5 eyebrow lg:grid"
           >
             <span>Patient</span>
             {MEASURES.map((measure) => (
@@ -252,7 +252,7 @@ function WardRowItem({ row, now }: { row: WardRow; now: number }) {
   return (
     <li
       data-status={status}
-      className="relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-0 hover:bg-sunken/60 lg:grid-cols-[minmax(11rem,1.4fr)_repeat(4,minmax(7.5rem,1fr))_1.5rem] lg:items-center"
+      className="relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-0 hover:bg-sunken/60 lg:grid-cols-[minmax(11rem,1.4fr)_repeat(4,minmax(7rem,1fr))_1.5rem] lg:items-center"
     >
       <div className="col-span-2 flex min-w-0 items-start gap-2.5 lg:col-span-1">
         <StatusIcon status={status} className="mt-1" />

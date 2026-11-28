@@ -34,6 +34,13 @@
         "unicorn/consistent-function-scoping": "off",
         "no-underscore-dangle": "off"
       }
+    },
+    {
+      "files": ["client/e2e/**"],
+      "rules": {
+        "react/rules-of-hooks": "off",
+        "import/no-named-as-default": "off"
+      }
     }
   ],
   "ignorePatterns": ["dist", "coverage", "*.gen.ts", "playwright-report", "test-results"]

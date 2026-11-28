@@ -24,6 +24,26 @@ test("on a phone the tab bar moves between pages and nothing scrolls sideways", 
   }
 });
 
+test("every vital on the ward is inside its card, at phone and laptop widths", async ({
+  page,
+  signIn,
+}) => {
+  await signIn("admin");
+  for (const width of [390, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/dashboard");
+    const card = page.getByRole("region", { name: "Patients" });
+    await expect(card.getByRole("listitem")).toHaveCount(9);
+    const clipped = await card.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return [...element.querySelectorAll("li p")].filter(
+        (cell) => cell.getBoundingClientRect().right > bounds.right + 0.5,
+      ).length;
+    });
+    expect(clipped, `vitals cut off at ${width}px`).toBe(0);
+  }
+});
+
 test("on a phone a dialog opens as a sheet and still submits", async ({ page, signIn }) => {
   await signIn("admin");
   await page.goto("/patients/1");

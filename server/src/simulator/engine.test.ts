@@ -256,6 +256,9 @@ describe("threshold events", () => {
     expect(worsened[0]?.[1]).toMatch(/^SpO₂ \d+% is concerning$/);
     expect(worsened[1]?.[1]).toMatch(/^SpO₂ \d+% is critical$/);
     expect(h.events.find((event) => event.message.endsWith("is critical"))?.level).toBe("critical");
+    expect(
+      h.events.filter((event) => event.measure === "spo2").map((event) => event.measureLevel),
+    ).toEqual(["concerning", "critical"]);
 
     statuses.length = 0;
     const improvedAt: number[] = [];

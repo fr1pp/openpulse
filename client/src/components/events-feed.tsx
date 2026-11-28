@@ -19,7 +19,7 @@ import { StatusIcon } from "./status.tsx";
 function tone(event: ClinicalEvent): Status | "simulator" {
   switch (event.type) {
     case "threshold_worsened":
-      return event.level;
+      return event.measureLevel ?? event.level;
     case "anomaly_started":
       return "concerning";
     case "threshold_improved":

@@ -277,7 +277,7 @@ export class SimulatorEngine {
         watch.reported = status;
         watch.normalStreak = 0;
         watch.calmerStreak = 0;
-        this.emit(patient, "threshold_worsened", `${reading} is ${status}`, measure);
+        this.emit(patient, "threshold_worsened", `${reading} is ${status}`, measure, status);
         continue;
       }
 
@@ -288,7 +288,13 @@ export class SimulatorEngine {
         watch.reported = "normal";
         watch.normalStreak = 0;
         watch.calmerStreak = 0;
-        this.emit(patient, "threshold_improved", `${reading} is back in the normal range`, measure);
+        this.emit(
+          patient,
+          "threshold_improved",
+          `${reading} is back in the normal range`,
+          measure,
+          "normal",
+        );
       } else if (status !== "normal" && watch.calmerStreak >= RECOVERY_READINGS) {
         // Settling from critical to concerning raises no event, but a later
         // return to critical has to: lower what counts as already reported.
@@ -303,6 +309,7 @@ export class SimulatorEngine {
     type: ClinicalEventType,
     message: string,
     measure?: Measure,
+    measureLevel?: Level,
   ): void {
     const at = this.now();
     this.eventCount += 1;
@@ -313,6 +320,7 @@ export class SimulatorEngine {
       patientName: patient.name,
       level: levelOf(patient.values),
       ...(measure ? { measure } : {}),
+      ...(measureLevel ? { measureLevel } : {}),
       message,
       at: new Date(at).toISOString(),
     });
