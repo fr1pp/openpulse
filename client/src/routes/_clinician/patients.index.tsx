@@ -12,6 +12,7 @@ import { AccessCardDialog } from "@/components/access-card.tsx";
 import { ConfirmAction } from "@/components/confirm-action.tsx";
 import { EmptyState, ErrorNote, PageHeader, Skeleton } from "@/components/page.tsx";
 import { PatientFormDialog } from "@/components/patient-form-dialog.tsx";
+import { Tip } from "@/components/tip.tsx";
 import { errorMessage } from "@/lib/api.ts";
 import { capitalize, dateOfBirthLabel } from "@/lib/format.ts";
 import { patientsQuery, useDeletePatient } from "@/lib/queries.ts";
@@ -157,20 +158,24 @@ function PatientRow({ patient, isAdmin }: { patient: Patient; isAdmin: boolean }
             canRegenerate={isAdmin}
             triggerLabel={`Access card for ${name}`}
             triggerVariant="ghost"
+            tip="Access card"
             trigger={<IdCard aria-hidden="true" />}
           />
           <PatientFormDialog
             patient={patient}
             triggerVariant="ghost"
             triggerLabel={`Edit ${name}`}
+            tip="Edit details"
             trigger={<Pencil aria-hidden="true" />}
           />
           {isAdmin && (
             <ConfirmAction
               trigger={
-                <AlertDialogTrigger aria-label={`Remove ${name}`} data-variant="ghost">
-                  <Trash2 aria-hidden="true" />
-                </AlertDialogTrigger>
+                <Tip label="Remove">
+                  <AlertDialogTrigger aria-label={`Remove ${name}`} data-variant="ghost">
+                    <Trash2 aria-hidden="true" />
+                  </AlertDialogTrigger>
+                </Tip>
               }
               title={`Remove ${name}?`}
               description="They leave the ward and every list, and their access code stops working. This can't be undone here."

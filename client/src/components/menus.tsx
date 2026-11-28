@@ -21,6 +21,8 @@ import { initials } from "@/lib/format.ts";
 import { useSignOut } from "@/lib/queries.ts";
 import { colorScheme } from "@/lib/theme.ts";
 
+import { Tip } from "./tip.tsx";
+
 const SCHEMES = [
   { value: "system", label: "Match device", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
@@ -33,9 +35,11 @@ export function ThemeMenu() {
 
   return (
     <Menu>
-      <MenuTrigger aria-label="Colour theme" data-variant="ghost">
-        <Icon aria-hidden="true" />
-      </MenuTrigger>
+      <Tip label="Colour theme">
+        <MenuTrigger aria-label="Colour theme" data-variant="ghost">
+          <Icon aria-hidden="true" />
+        </MenuTrigger>
+      </Tip>
       <MenuContent align="end" sideOffset={6}>
         <MenuRadioGroup
           value={value}

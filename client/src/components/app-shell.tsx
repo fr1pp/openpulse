@@ -30,26 +30,28 @@ export function AppShell({ user, children }: { user: ClinicianUser; children: Re
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
       <SkipLink />
 
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface px-3 py-4 lg:flex">
-        <Logo className="px-2" />
-        <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
-          {NAV.map((item) => (
-            <Button
-              key={item.to}
-              data-variant="ghost"
-              render={<Link to={item.to} />}
-              className="h-10! justify-start! gap-3! no-underline aria-[current=page]:bg-sunken aria-[current=page]:font-bold"
-            >
-              <item.icon aria-hidden="true" />
-              {item.label}
-            </Button>
-          ))}
-        </nav>
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line px-2 pt-3">
-          <ConnectionBadge />
-          <div className="flex items-center gap-1">
-            <ThemeMenu />
-            <UserMenu user={user} />
+      <aside className="hidden border-r border-line bg-surface lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col px-3 py-4">
+          <Logo className="px-2" />
+          <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
+            {NAV.map((item) => (
+              <Button
+                key={item.to}
+                data-variant="ghost"
+                render={<Link to={item.to} />}
+                className="h-10! justify-start! gap-3! no-underline aria-[current=page]:bg-sunken aria-[current=page]:font-bold"
+              >
+                <item.icon aria-hidden="true" />
+                {item.label}
+              </Button>
+            ))}
+          </nav>
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-line px-2 pt-3">
+            <ConnectionBadge />
+            <div className="flex items-center gap-1">
+              <ThemeMenu />
+              <UserMenu user={user} />
+            </div>
           </div>
         </div>
       </aside>
@@ -63,7 +65,7 @@ export function AppShell({ user, children }: { user: ClinicianUser; children: Re
         </div>
       </header>
 
-      <main id="main" className="min-w-0 px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pt-8 lg:pb-12">
+      <main id="main" className="min-w-0 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12 xl:px-10">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
 

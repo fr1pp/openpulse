@@ -12,9 +12,9 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return `${Math.floor(elapsed / DAY)}d ago`;
 }
 
-const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const clockWithSeconds = new Intl.DateTimeFormat(undefined, {
-  hour: "2-digit",
+  hour: "numeric",
   minute: "2-digit",
   second: "2-digit",
 });
@@ -22,7 +22,7 @@ const dayAndClock = new Intl.DateTimeFormat(undefined, {
   weekday: "short",
   day: "numeric",
   month: "short",
-  hour: "2-digit",
+  hour: "numeric",
   minute: "2-digit",
 });
 const dayOnly = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric" });

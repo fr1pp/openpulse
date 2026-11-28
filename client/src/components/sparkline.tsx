@@ -1,15 +1,25 @@
 import type { VitalKey, VitalReading } from "@openpulse/shared";
 
 import { linePath, scale } from "@/lib/chart.ts";
+import { cx } from "@/lib/format.ts";
 
 const WIDTH = 64;
 const HEIGHT = 20;
 const PAD = 3;
 
 // Decorative: the value it summarises is always printed beside it.
-export function Sparkline({ trend, vital }: { trend: readonly VitalReading[]; vital: VitalKey }) {
+export function Sparkline({
+  trend,
+  vital,
+  className,
+}: {
+  trend: readonly VitalReading[];
+  vital: VitalKey;
+  className?: string;
+}) {
   const values = trend.map((reading) => reading[vital]).filter((value) => value !== null);
-  if (values.length < 2) return <span aria-hidden="true" className="block h-5 w-16" />;
+  const box = cx("block aspect-16/5 shrink-0", className ?? "w-16");
+  if (values.length < 2) return <span aria-hidden="true" className={box} />;
 
   const low = Math.min(...values);
   const high = Math.max(...values);
@@ -19,7 +29,7 @@ export function Sparkline({ trend, vital }: { trend: readonly VitalReading[]; vi
   const [endX, endY] = points.at(-1)!;
 
   return (
-    <svg width={WIDTH} height={HEIGHT} aria-hidden="true" className="block shrink-0">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" className={box}>
       <path
         d={linePath(points)}
         fill="none"

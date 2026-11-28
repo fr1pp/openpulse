@@ -33,7 +33,7 @@ function tone(event: ClinicalEvent): Status | "simulator" {
 export function EventsFeed({ events, label }: { events: readonly ClinicalEvent[]; label: string }) {
   if (events.length === 0) {
     return (
-      <EmptyState icon={BellOff} title="Nothing to report">
+      <EmptyState icon={BellOff} title="Nothing to report" compact>
         Threshold crossings and unusual readings show here as they happen.
       </EmptyState>
     );

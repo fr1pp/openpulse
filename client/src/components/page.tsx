@@ -25,16 +25,23 @@ export function PageHeader({
 export function EmptyState({
   icon: Icon,
   title,
+  compact = false,
   children,
 }: {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   title: string;
+  compact?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-      <Icon aria-hidden="true" className="size-7 text-ink-2" />
-      <p className="font-semibold">{title}</p>
+    <div
+      className={cx(
+        "flex flex-col items-center px-6 text-center",
+        compact ? "gap-1 py-7" : "gap-2 py-14",
+      )}
+    >
+      <Icon aria-hidden="true" className={cx("text-ink-2", compact ? "size-5" : "size-7")} />
+      <p className={cx("font-semibold", compact && "text-sm")}>{title}</p>
       {children && <div className="max-w-xs text-sm text-ink-2">{children}</div>}
     </div>
   );

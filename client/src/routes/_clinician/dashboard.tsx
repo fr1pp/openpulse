@@ -50,6 +50,10 @@ const SORTS: Array<{ value: WardSort; label: string }> = [
   { value: "severity", label: "Most urgent first" },
   { value: "name", label: "Name" },
 ];
+// Shared by the header and every row, so the columns line up. Trends need the width of xl.
+const COLUMNS =
+  "lg:grid-cols-[minmax(11rem,1fr)_repeat(4,5.75rem)_1.5rem] xl:grid-cols-[minmax(11rem,1fr)_repeat(4,10.25rem)_1.5rem]";
+
 const SPARK_KEY: Record<Measure, VitalKey> = {
   heartRate: "heartRate",
   bloodPressure: "bpSystolic",
@@ -131,9 +135,10 @@ function WardPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 lg:grid lg:grid-cols-[auto_minmax(8rem,1fr)_auto]">
         <SegmentedControl
           aria-label="Filter by status"
+          className="max-sm:w-full max-sm:*:data-[slot=segmented-control-item]:flex-1"
           value={filter}
           onValueChange={(value) => update({ filter: value ?? "all" })}
         >
@@ -146,7 +151,7 @@ function WardPage() {
           <SegmentedControlItem value="normal">Normal {counts.normal}</SegmentedControlItem>
         </SegmentedControl>
 
-        <InputGroup className="ms-auto w-full sm:w-64">
+        <InputGroup className="w-full sm:ms-auto sm:w-64 lg:w-full lg:max-w-64 lg:justify-self-end">
           <Search aria-hidden="true" className="size-4 text-ink-2" />
           <Input
             type="search"
@@ -165,7 +170,7 @@ function WardPage() {
           value={sort}
           onValueChange={(value) => update({ sort: value === "name" ? "name" : "severity" })}
         >
-          <SelectTrigger aria-label="Sort patients" className="w-full sm:w-48">
+          <SelectTrigger aria-label="Sort patients" className="w-full sm:w-44 lg:w-40 xl:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -185,11 +190,11 @@ function WardPage() {
         <section aria-label="Patients" className="overflow-hidden card">
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[minmax(11rem,1.4fr)_repeat(4,minmax(7rem,1fr))_1.5rem] gap-3 border-b border-line px-4 py-2.5 eyebrow lg:grid"
+            className={cx("hidden gap-3 border-b border-line px-4 py-2.5 eyebrow lg:grid", COLUMNS)}
           >
             <span>Patient</span>
             {MEASURES.map((measure) => (
-              <span key={measure}>
+              <span key={measure} className="px-2">
                 {MEASURE_INFO[measure].shortLabel}{" "}
                 <span className="font-normal tracking-normal normal-case">
                   {MEASURE_INFO[measure].unit}
@@ -255,7 +260,10 @@ function WardRowItem({ row, now }: { row: WardRow; now: number }) {
   return (
     <li
       data-status={status}
-      className="relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-0 hover:bg-sunken/60 lg:grid-cols-[minmax(11rem,1.4fr)_repeat(4,minmax(7rem,1fr))_1.5rem] lg:items-center"
+      className={cx(
+        "relative grid grid-cols-2 gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-0 hover:bg-sunken/60 lg:items-center",
+        COLUMNS,
+      )}
     >
       <div className="col-span-2 flex min-w-0 items-start gap-2.5 lg:col-span-1">
         <StatusIcon status={status} className="mt-1" />
@@ -285,24 +293,30 @@ function WardRowItem({ row, now }: { row: WardRow; now: number }) {
           <p
             key={measure}
             className={cx(
-              "flex items-center justify-between gap-2 rounded-md px-2 py-1 lg:-mx-2",
+              "flex items-end justify-between gap-2 rounded-md px-2 py-1 lg:items-center lg:justify-start",
               measureStatus === "critical" && "wash-critical",
               measureStatus === "concerning" && "wash-concerning",
             )}
           >
-            <span className="flex min-w-0 items-baseline gap-1.5">
-              <span className="text-xs text-ink-2 lg:sr-only">
+            <span className="flex flex-col lg:w-19 lg:shrink-0">
+              <span className="text-[0.6875rem] text-ink-2 lg:sr-only">
                 {MEASURE_INFO[measure].shortLabel}
               </span>
-              <span className="font-semibold tabular-nums">{formatMeasure(measure, latest)}</span>
-              {flagged && (
-                <>
-                  <StatusIcon status={measureStatus} className="size-3.5 self-center" />
-                  <span className="sr-only">{measureStatus}</span>
-                </>
-              )}
+              <span className="flex items-center gap-1.5">
+                <span className="font-semibold tabular-nums">{formatMeasure(measure, latest)}</span>
+                {flagged && (
+                  <>
+                    <StatusIcon status={measureStatus} className="size-3.5" />
+                    <span className="sr-only">{measureStatus}</span>
+                  </>
+                )}
+              </span>
             </span>
-            <Sparkline trend={entry?.trend ?? []} vital={SPARK_KEY[measure]} />
+            <Sparkline
+              trend={entry?.trend ?? []}
+              vital={SPARK_KEY[measure]}
+              className="mb-0.5 w-11 sm:w-16 lg:mb-0 lg:hidden xl:block"
+            />
           </p>
         );
       })}

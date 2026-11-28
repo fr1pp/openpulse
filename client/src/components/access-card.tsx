@@ -23,6 +23,7 @@ import { patientQuery, useRegenerateAccessCode } from "@/lib/queries.ts";
 import { PulseMark } from "./brand.tsx";
 import { ConfirmAction } from "./confirm-action.tsx";
 import { Skeleton } from "./page.tsx";
+import { Tip } from "./tip.tsx";
 
 const signInUrl = (accessCode: string) => `${location.origin}${portalSignInPath(accessCode)}`;
 
@@ -62,6 +63,7 @@ interface AccessCardDialogProps {
   trigger?: ReactNode;
   triggerLabel?: string;
   triggerVariant?: "ghost";
+  tip?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -73,16 +75,19 @@ export function AccessCardDialog({
   trigger,
   triggerLabel,
   triggerVariant,
+  tip,
   open,
   onOpenChange,
 }: AccessCardDialogProps) {
+  const opener = trigger && (
+    <DialogTrigger aria-label={triggerLabel} data-variant={triggerVariant}>
+      {trigger}
+    </DialogTrigger>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange} presentation="auto">
-      {trigger && (
-        <DialogTrigger aria-label={triggerLabel} data-variant={triggerVariant}>
-          {trigger}
-        </DialogTrigger>
-      )}
+      {opener && tip ? <Tip label={tip}>{opener}</Tip> : opener}
       <DialogContent className="w-[min(24rem,calc(100vw-2rem))]">
         <DialogTitle>Access card for {patientName}</DialogTitle>
         <DialogDescription>

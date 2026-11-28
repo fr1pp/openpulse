@@ -30,6 +30,7 @@ import { capitalize } from "@/lib/format.ts";
 import { useCreatePatient, useUpdatePatient } from "@/lib/queries.ts";
 
 import { ErrorNote } from "./page.tsx";
+import { Tip } from "./tip.tsx";
 
 const GENDER_ITEMS = GENDERS.map((value) => ({ value, label: capitalize(value) }));
 
@@ -38,6 +39,7 @@ interface PatientFormDialogProps {
   trigger: ReactNode;
   triggerLabel?: string;
   triggerVariant?: "solid" | "ghost";
+  tip?: string;
   onSaved?: (patient: PatientDetail) => void;
 }
 
@@ -46,15 +48,19 @@ export function PatientFormDialog({
   trigger,
   triggerLabel,
   triggerVariant,
+  tip,
   onSaved,
 }: PatientFormDialogProps) {
   const [open, setOpen] = useState(false);
+  const opener = (
+    <DialogTrigger aria-label={triggerLabel} data-variant={triggerVariant}>
+      {trigger}
+    </DialogTrigger>
+  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen} presentation="auto">
-      <DialogTrigger aria-label={triggerLabel} data-variant={triggerVariant}>
-        {trigger}
-      </DialogTrigger>
+      {tip ? <Tip label={tip}>{opener}</Tip> : opener}
       <DialogContent className="w-[min(30rem,calc(100vw-2rem))]">
         <DialogTitle>{patient ? `Edit ${fullName(patient)}` : "Add a patient"}</DialogTitle>
         <DialogDescription>
