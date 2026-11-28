@@ -10,6 +10,7 @@ import { HOME } from "@/lib/guards.ts";
 import { meQuery } from "@/lib/queries.ts";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [{ title: "openpulse · Remote patient monitoring" }] }),
   component: LandingPage,
 });
 

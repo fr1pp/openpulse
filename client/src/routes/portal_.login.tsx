@@ -38,6 +38,7 @@ export const Route = createFileRoute("/portal_/login")({
       throw redirect({ href: safeRedirect(search.redirect, HOME.patient) });
     }
   },
+  head: () => ({ meta: [{ title: "Patient sign-in · openpulse" }] }),
   component: PortalLoginPage,
 });
 
@@ -102,7 +103,7 @@ function PortalLoginPage() {
                   <OTPInputSlot
                     key={index}
                     index={index}
-                    className="size-14! rounded-(--radius-control)! border! font-mono text-2xl! font-bold uppercase sm:size-16!"
+                    className="size-14 rounded-(--radius-control) border font-mono text-2xl font-bold uppercase sm:size-16"
                   />
                 ))}
               </OTPInputGroup>
@@ -117,13 +118,13 @@ function PortalLoginPage() {
             disabled={signIn.isPending}
             focusableWhenDisabled
           >
-            {signIn.isPending && <LoaderCircle aria-hidden="true" className="spin" />}
+            {signIn.isPending && <LoaderCircle className="animate-spin" />}
             View my readings
           </Button>
 
           <Dialog open={scanning} onOpenChange={setScanning} presentation="auto">
             <DialogTrigger data-size="lg">
-              <ScanLine aria-hidden="true" />
+              <ScanLine />
               Scan the QR code instead
             </DialogTrigger>
             <DialogContent className="w-[min(26rem,calc(100vw-2rem))]">

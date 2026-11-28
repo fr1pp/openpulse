@@ -31,6 +31,7 @@ export const Route = createFileRoute("/_clinician/simulator")({
     void context.queryClient.query(simulatorQuery).catch(noop);
     void context.queryClient.query(scenariosQuery).catch(noop);
   },
+  head: () => ({ meta: [{ title: "Simulator · openpulse" }] }),
   component: SimulatorPage,
 });
 
@@ -67,7 +68,7 @@ function SimulatorPage() {
           <ConfirmAction
             trigger={
               <AlertDialogTrigger>
-                <RotateCcw aria-hidden="true" />
+                <RotateCcw />
                 Reset all patients
               </AlertDialogTrigger>
             }
@@ -86,7 +87,7 @@ function SimulatorPage() {
         aria-label="Simulator controls"
         className="mb-6 grid gap-6 card p-5 md:grid-cols-[auto_1fr_auto] md:items-center"
       >
-        <Field className="flex-row! items-center gap-3!">
+        <Field className="flex-row items-center gap-3">
           <Switch
             checked={simulator?.running ?? false}
             disabled={!simulator}
@@ -229,7 +230,7 @@ function SimulatedPatientRow({
             <span>
               Scenario <span className="sr-only">for {patient.name}</span>
             </span>
-            <ChevronDown aria-hidden="true" />
+            <ChevronDown />
           </MenuTrigger>
           <MenuContent align="end" className="max-w-72">
             {scenarios.map((scenario) => (

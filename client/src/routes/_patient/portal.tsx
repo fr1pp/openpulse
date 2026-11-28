@@ -1,10 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { validateBoardSearch, VitalsBoard } from "@/components/vitals-board.tsx";
+import { VitalsBoard } from "@/components/vitals-board.tsx";
+import { validateBoardSearch } from "@/lib/board-search.ts";
 
 export const Route = createFileRoute("/_patient/portal")({
   validateSearch: validateBoardSearch,
+  head: () => ({ meta: [{ title: "Your readings · openpulse" }] }),
   component: PortalPage,
 });
 

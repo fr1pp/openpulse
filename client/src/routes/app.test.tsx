@@ -188,6 +188,36 @@ describe("access rules", () => {
     renderApp("/nowhere");
     expect(await screen.findByRole("heading", { name: "No signal on this page" })).toBeTruthy();
   });
+
+  test("a failed session check shows a page with a way to retry", async () => {
+    let attempts = 0;
+    mockApi({
+      "GET /auth/me": () => {
+        attempts += 1;
+        return attempts === 1 ? fail(500, "The server is restarting") : fail(401, "Signed out");
+      },
+    });
+    renderApp("/login");
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "This page didn't load" })).toBeTruthy();
+    expect(screen.getByText("The server is restarting")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+  });
+
+  test("each page names itself in the document title", async () => {
+    mockApi({
+      "GET /auth/me": () => admin,
+      "GET /patients": () => [],
+      "GET /vitals/ward": () => [],
+    });
+    renderApp("/patients");
+
+    await screen.findByRole("heading", { level: 1, name: "Patients" });
+    await waitFor(() => expect(document.title).toBe("Patients · openpulse"));
+  });
 });
 
 describe("ward", () => {
@@ -478,6 +508,19 @@ describe("patient portal", () => {
     expect(await screen.findByText("That code wasn't recognised")).toBeTruthy();
     expect(calls.filter((call) => call.key === "POST /auth/patient-login")).toEqual([
       { key: "POST /auth/patient-login", body: { code: "MW38" } },
+    ]);
+  });
+
+  test.each(["2345", "23E4"])("a code of digits (%s) in the link is still a code", async (code) => {
+    const calls = mockApi({
+      ...signedOut,
+      "POST /auth/patient-login": () => fail(401, "That code wasn't recognised"),
+    });
+    renderApp(`/portal/login?code=${code}`);
+
+    expect(await screen.findByText("That code wasn't recognised")).toBeTruthy();
+    expect(calls.filter((call) => call.key === "POST /auth/patient-login")).toEqual([
+      { key: "POST /auth/patient-login", body: { code } },
     ]);
   });
 

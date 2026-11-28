@@ -31,6 +31,7 @@ export const Route = createFileRoute("/login")({
       throw redirect({ href: safeRedirect(search.redirect, HOME.clinician) });
     }
   },
+  head: () => ({ meta: [{ title: "Clinician sign-in · openpulse" }] }),
   component: LoginPage,
 });
 
@@ -87,7 +88,7 @@ function LoginPage() {
             disabled={signIn.isPending}
             focusableWhenDisabled
           >
-            {signIn.isPending && <LoaderCircle aria-hidden="true" className="spin" />}
+            {signIn.isPending && <LoaderCircle className="animate-spin" />}
             Sign in
           </Button>
         </form>
@@ -105,7 +106,7 @@ function LoginPage() {
                 key={account.email}
                 disabled={signIn.isPending}
                 onClick={() => submit(account.email, DEMO_PASSWORD)}
-                className="justify-between!"
+                className="justify-between"
               >
                 Use {account.label.toLowerCase()}
                 <span className="font-mono text-xs font-normal text-ink-2">{account.email}</span>

@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
-import { createRootRouteWithContext, Outlet, useRouter } from "@tanstack/react-router";
+import { createRootRouteWithContext, HeadContent, Outlet, useRouter } from "@tanstack/react-router";
 import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Preferences } from "@ui-sdk/react/preferences";
 import { useEffect, useRef } from "react";
@@ -11,6 +11,7 @@ import { meQuery } from "@/lib/queries.ts";
 import { colorScheme } from "@/lib/theme.ts";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  head: () => ({ meta: [{ title: "openpulse" }] }),
   component: Root,
   notFoundComponent: NotFound,
 });
@@ -32,6 +33,7 @@ function Root() {
 
   return (
     <Preferences preferences={[colorScheme]}>
+      <HeadContent />
       <Outlet />
       <OverlayHost />
     </Preferences>

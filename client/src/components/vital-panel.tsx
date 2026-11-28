@@ -2,6 +2,7 @@ import { classifyMeasure, formatMeasure, MEASURE_INFO, VITAL_LABEL } from "@open
 import type { HistoryPoint, Measure, Status, TimeRange, VitalReading } from "@openpulse/shared";
 import { useId } from "react";
 
+import type { PanelView } from "@/lib/board-search.ts";
 import { cx, relativeTime } from "@/lib/format.ts";
 
 import { Skeleton } from "./page.tsx";
@@ -16,8 +17,6 @@ const PLAIN_STATUS: Record<Status, string> = {
   critical: "Outside the safe range. Tell your care team",
   unknown: "Waiting for a reading",
 };
-
-export type PanelView = "chart" | "table";
 
 interface VitalPanelProps {
   measure: Measure;

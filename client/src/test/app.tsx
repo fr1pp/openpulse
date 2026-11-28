@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
 
-import { routeTree } from "@/routeTree.gen.ts";
+import { createAppRouter } from "@/router.tsx";
 
 type Handler = (body: unknown) => unknown;
 
@@ -51,11 +51,7 @@ export function renderWithQuery(ui: ReactElement) {
 
 export function renderApp(path: string) {
   const queryClient = testQueryClient();
-  const router = createRouter({
-    routeTree,
-    context: { queryClient },
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
+  const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
   return {
     router,
     queryClient,

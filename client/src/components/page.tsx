@@ -40,7 +40,7 @@ export function EmptyState({
         compact ? "gap-1 py-7" : "gap-2 py-14",
       )}
     >
-      <Icon aria-hidden="true" className={cx("text-ink-2", compact ? "size-5" : "size-7")} />
+      <Icon className={cx("text-ink-2", compact ? "size-5" : "size-7")} />
       <p className={cx("font-semibold", compact && "text-sm")}>{title}</p>
       {children && <div className="max-w-xs text-sm text-ink-2">{children}</div>}
     </div>

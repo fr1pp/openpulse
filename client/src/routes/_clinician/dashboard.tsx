@@ -74,6 +74,7 @@ export const Route = createFileRoute("/_clinician/dashboard")({
     void context.queryClient.query(patientsQuery).catch(noop);
     void context.queryClient.query(wardQuery).catch(noop);
   },
+  head: () => ({ meta: [{ title: "Ward · openpulse" }] }),
   component: WardPage,
 });
 
@@ -152,7 +153,7 @@ function WardPage() {
         </SegmentedControl>
 
         <InputGroup className="w-full sm:ms-auto sm:w-64 lg:w-full lg:max-w-64 lg:justify-self-end">
-          <Search aria-hidden="true" className="size-4 text-ink-2" />
+          <Search className="size-4 text-ink-2" />
           <Input
             type="search"
             aria-label="Search patients"
@@ -161,7 +162,7 @@ function WardPage() {
             onValueChange={(value) => update({ query: value })}
           />
           <InputClear aria-label="Clear search">
-            <X aria-hidden="true" />
+            <X />
           </InputClear>
         </InputGroup>
 
@@ -321,7 +322,7 @@ function WardRowItem({ row, now }: { row: WardRow; now: number }) {
         );
       })}
 
-      <ChevronRight aria-hidden="true" className="hidden size-4 text-ink-2 lg:block" />
+      <ChevronRight className="hidden size-4 text-ink-2 lg:block" />
     </li>
   );
 }

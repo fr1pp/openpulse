@@ -207,7 +207,7 @@ function PatientForm({
       <div className="mt-2 flex flex-wrap justify-end gap-2">
         <DialogClose>Cancel</DialogClose>
         <Button type="submit" data-variant="solid" disabled={pending} focusableWhenDisabled>
-          {pending && <LoaderCircle aria-hidden="true" className="spin" />}
+          {pending && <LoaderCircle className="animate-spin" />}
           {patient ? "Save changes" : "Add patient"}
         </Button>
       </div>

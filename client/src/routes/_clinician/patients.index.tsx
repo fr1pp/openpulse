@@ -21,6 +21,7 @@ export const Route = createFileRoute("/_clinician/patients/")({
   loader: ({ context }) => {
     void context.queryClient.query(patientsQuery).catch(noop);
   },
+  head: () => ({ meta: [{ title: "Patients · openpulse" }] }),
   component: PatientsPage,
 });
 
@@ -45,7 +46,7 @@ function PatientsPage() {
               triggerVariant="solid"
               trigger={
                 <>
-                  <UserPlus aria-hidden="true" />
+                  <UserPlus />
                   Add patient
                 </>
               }
@@ -86,7 +87,7 @@ function PatientsPage() {
                     className="-ml-3 eyebrow"
                   >
                     Name
-                    {descending ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+                    {descending ? <ArrowDown /> : <ArrowUp />}
                   </Button>
                 </th>
                 <th scope="col" className="hidden px-4 py-2 sm:table-cell">
@@ -159,21 +160,21 @@ function PatientRow({ patient, isAdmin }: { patient: Patient; isAdmin: boolean }
             triggerLabel={`Access card for ${name}`}
             triggerVariant="ghost"
             tip="Access card"
-            trigger={<IdCard aria-hidden="true" />}
+            trigger={<IdCard />}
           />
           <PatientFormDialog
             patient={patient}
             triggerVariant="ghost"
             triggerLabel={`Edit ${name}`}
             tip="Edit details"
-            trigger={<Pencil aria-hidden="true" />}
+            trigger={<Pencil />}
           />
           {isAdmin && (
             <ConfirmAction
               trigger={
                 <Tip label="Remove">
                   <AlertDialogTrigger aria-label={`Remove ${name}`} data-variant="ghost">
-                    <Trash2 aria-hidden="true" />
+                    <Trash2 />
                   </AlertDialogTrigger>
                 </Tip>
               }

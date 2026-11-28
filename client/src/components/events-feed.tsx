@@ -51,7 +51,7 @@ export function EventsFeed({ events, label }: { events: readonly ClinicalEvent[]
           >
             <TimelineMarker className="mt-0.5">
               {eventTone === "simulator" ? (
-                <Activity aria-hidden="true" className="size-4 text-ink-2" />
+                <Activity className="size-4 text-ink-2" />
               ) : (
                 <StatusIcon status={eventTone} />
               )}

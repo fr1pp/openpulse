@@ -1,26 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { connectAgent } from "./lib/agent.ts";
 import { queryClient } from "./lib/query-client.ts";
-import { routeTree } from "./routeTree.gen.ts";
+import { createAppRouter } from "./router.tsx";
 
 import "./styles/app.css";
 
-const router = createRouter({
-  routeTree,
-  context: { queryClient },
-  defaultPreload: "intent",
-  scrollRestoration: true,
-});
-
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router;
-  }
-}
+const router = createAppRouter(queryClient);
 
 connectAgent();
 

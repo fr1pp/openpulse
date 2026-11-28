@@ -39,9 +39,9 @@ export function AppShell({ user, children }: { user: ClinicianUser; children: Re
                 key={item.to}
                 data-variant="ghost"
                 render={<Link to={item.to} />}
-                className="h-10! justify-start! gap-3! no-underline aria-[current=page]:bg-sunken aria-[current=page]:font-bold"
+                className="h-10 justify-start gap-3 no-underline aria-[current=page]:bg-sunken aria-[current=page]:font-bold"
               >
-                <item.icon aria-hidden="true" />
+                <item.icon />
                 {item.label}
               </Button>
             ))}
@@ -78,9 +78,9 @@ export function AppShell({ user, children }: { user: ClinicianUser; children: Re
             key={item.to}
             data-variant="ghost"
             render={<Link to={item.to} />}
-            className="h-14! flex-col! gap-0.5! rounded-none! text-xs! no-underline aria-[current=page]:font-bold aria-[current=page]:text-accent"
+            className="h-14 flex-col gap-0.5 rounded-none text-xs no-underline aria-[current=page]:font-bold aria-[current=page]:text-accent"
           >
-            <item.icon aria-hidden="true" />
+            <item.icon />
             {item.label}
           </Button>
         ))}

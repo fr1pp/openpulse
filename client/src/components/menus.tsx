@@ -37,7 +37,7 @@ export function ThemeMenu() {
     <Menu>
       <Tip label="Colour theme">
         <MenuTrigger aria-label="Colour theme" data-variant="ghost">
-          <Icon aria-hidden="true" />
+          <Icon />
         </MenuTrigger>
       </Tip>
       <MenuContent align="end" sideOffset={6}>
@@ -50,7 +50,7 @@ export function ThemeMenu() {
           <MenuGroupLabel>Colour theme</MenuGroupLabel>
           {SCHEMES.map((scheme) => (
             <MenuRadioItem key={scheme.value} value={scheme.value}>
-              <scheme.icon aria-hidden="true" className="size-4" />
+              <scheme.icon className="size-4" />
               {scheme.label}
               <MenuItemIndicator className="ms-auto" />
             </MenuRadioItem>
@@ -77,7 +77,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
         }
       }}
     >
-      <MenuTrigger aria-label="Account" data-variant="ghost" className="rounded-full! px-0!">
+      <MenuTrigger aria-label="Account" data-variant="ghost" className="rounded-full px-0">
         {/* Drawn by CSS: text inside the button would have to be part of its name (WCAG 2.5.3). */}
         <span
           data-initials={initials(user)}
@@ -93,7 +93,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
         </div>
         <MenuSeparator />
         <MenuItem value="sign-out">
-          <LogOut aria-hidden="true" className="size-4" />
+          <LogOut className="size-4" />
           Sign out
         </MenuItem>
       </MenuContent>

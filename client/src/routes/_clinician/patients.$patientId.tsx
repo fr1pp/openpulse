@@ -8,8 +8,9 @@ import { AccessCardDialog } from "@/components/access-card.tsx";
 import { EmptyState, Skeleton } from "@/components/page.tsx";
 import { PatientFormDialog } from "@/components/patient-form-dialog.tsx";
 import { StatusChip } from "@/components/status.tsx";
-import { validateBoardSearch, VitalsBoard } from "@/components/vitals-board.tsx";
+import { VitalsBoard } from "@/components/vitals-board.tsx";
 import { ApiFailure, errorMessage } from "@/lib/api.ts";
+import { validateBoardSearch } from "@/lib/board-search.ts";
 import { capitalize, dateOfBirthLabel } from "@/lib/format.ts";
 import { latestQuery, patientQuery, patientsQuery } from "@/lib/queries.ts";
 
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_clinician/patients/$patientId")({
     void context.queryClient.query(patientQuery(params.patientId)).catch(noop);
     void context.queryClient.query(latestQuery(params.patientId)).catch(noop);
   },
+  head: () => ({ meta: [{ title: "Patient · openpulse" }] }),
   component: PatientPage,
 });
 
@@ -37,7 +39,7 @@ function PatientPage() {
 
   const backLink = (
     <Button data-variant="ghost" render={<Link to="/dashboard" />} className="-ml-3 no-underline">
-      <ArrowLeft aria-hidden="true" />
+      <ArrowLeft />
       Ward
     </Button>
   );
@@ -81,7 +83,7 @@ function PatientPage() {
                 />
               }
             >
-              <ChevronLeft aria-hidden="true" />
+              <ChevronLeft />
             </Button>
             <span className="text-xs text-ink-2 tabular-nums">
               {position + 1} of {list.length}
@@ -98,7 +100,7 @@ function PatientPage() {
                 />
               }
             >
-              <ChevronRight aria-hidden="true" />
+              <ChevronRight />
             </Button>
           </nav>
         )}
@@ -143,7 +145,7 @@ function PatientPage() {
               canRegenerate={user.isAdmin}
               trigger={
                 <>
-                  <IdCard aria-hidden="true" />
+                  <IdCard />
                   Access card
                 </>
               }
@@ -152,7 +154,7 @@ function PatientPage() {
               patient={person}
               trigger={
                 <>
-                  <Pencil aria-hidden="true" />
+                  <Pencil />
                   Edit details
                 </>
               }

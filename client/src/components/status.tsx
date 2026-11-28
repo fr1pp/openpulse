@@ -35,7 +35,7 @@ const WASH: Record<Status, string> = {
 // Each status has its own shape, so it never depends on colour alone.
 export function StatusIcon({ status, className }: { status: Status; className?: string }) {
   const Icon = ICON[status];
-  return <Icon aria-hidden="true" className={cx("size-4 shrink-0", INK[status], className)} />;
+  return <Icon className={cx("size-4 shrink-0", INK[status], className)} />;
 }
 
 export function StatusChip({

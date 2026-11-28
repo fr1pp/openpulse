@@ -9,24 +9,12 @@ import {
 import { useState } from "react";
 
 import { errorMessage } from "@/lib/api.ts";
+import type { BoardSearch, PanelView } from "@/lib/board-search.ts";
 import { historyQuery, latestQuery } from "@/lib/queries.ts";
 import { useNow } from "@/lib/use-now.ts";
 
 import { ErrorNote } from "./page.tsx";
 import { VitalPanel } from "./vital-panel.tsx";
-import type { PanelView } from "./vital-panel.tsx";
-
-export interface BoardSearch {
-  range?: TimeRange;
-  view?: PanelView;
-}
-
-export function validateBoardSearch(search: Record<string, unknown>): BoardSearch {
-  return {
-    ...(isTimeRange(search.range) && { range: search.range }),
-    ...(search.view === "table" && { view: "table" as const }),
-  };
-}
 
 export const DEFAULT_RANGE: TimeRange = "6h";
 

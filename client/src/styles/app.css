@@ -5,17 +5,6 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 
-@custom-variant dark {
-  &:where([data-color-scheme="dark"], [data-color-scheme="dark"] *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where([data-color-scheme="system"], [data-color-scheme="system"] *) {
-      @slot;
-    }
-  }
-}
-
 @theme inline {
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
@@ -86,10 +75,8 @@
 
 @layer base {
   html {
-    font-family: var(--font-sans);
     background: var(--paper);
     color: var(--ink);
-    -webkit-text-size-adjust: 100%;
   }
   body {
     min-height: 100dvh;
@@ -120,16 +107,6 @@
     }
   }
 
-  [data-slot="button"][data-variant="accent"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-ink);
-
-    &:hover:not([data-disabled]) {
-      background: color-mix(in oklab, var(--accent) 88%, var(--ink));
-    }
-  }
-
   :is(
     [data-slot="button"],
     [data-slot="dialog-close"],
@@ -138,11 +115,6 @@
     height: 2.75rem;
     padding-inline: 1.125rem;
     font-size: 0.9375rem;
-  }
-
-  [data-slot="button"]:not([data-pending]) [data-show="pending"],
-  [data-slot="button"][data-pending] [data-show="idle"] {
-    display: none;
   }
 
   [data-slot="field"] {
@@ -157,6 +129,32 @@
 
   :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
     border-radius: var(--radius-card);
+
+    &::backdrop {
+      background: color-mix(in oklab, var(--ink) 40%, transparent);
+    }
+  }
+  :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  [data-slot="button"][data-variant="link"] {
+    display: inline;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    font-size: inherit;
+    font-weight: inherit;
+    white-space: normal;
+    text-decoration: none;
+
+    &:hover:not([data-disabled]) {
+      background: transparent;
+      text-decoration: underline;
+    }
   }
 }
 
@@ -184,15 +182,6 @@
   background: color-mix(in oklab, var(--critical) 12%, var(--surface));
 }
 
-@keyframes spin {
-  to {
-    rotate: 360deg;
-  }
-}
-.spin {
-  animation: spin 0.9s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -214,26 +203,6 @@
   }
   .print-card {
     display: block;
-  }
-}
-
-@layer components {
-  [data-slot="button"][data-variant="link"] {
-    display: inline;
-    height: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0.25rem;
-    background: transparent;
-    font-size: inherit;
-    font-weight: inherit;
-    white-space: normal;
-    text-decoration: none;
-
-    &:hover:not([data-disabled]) {
-      background: transparent;
-      text-decoration: underline;
-    }
   }
 }
 
@@ -264,15 +233,5 @@
       outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
-  }
-}
-
-@layer components {
-  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])::backdrop {
-    background: color-mix(in oklab, var(--ink) 40%, transparent);
-  }
-  :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
-    font-size: 1.125rem;
-    font-weight: 700;
   }
 }

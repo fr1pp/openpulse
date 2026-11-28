@@ -128,18 +128,18 @@ function AccessCardBody({
       <AccessCard patient={patient} />
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={copy}>
-          <Copy aria-hidden="true" />
+          <Copy />
           Copy code
         </Button>
         <Button onClick={() => window.print()}>
-          <Printer aria-hidden="true" />
+          <Printer />
           Print card
         </Button>
         {canRegenerate && (
           <ConfirmAction
             trigger={
               <AlertDialogTrigger>
-                <RefreshCw aria-hidden="true" />
+                <RefreshCw />
                 New code
               </AlertDialogTrigger>
             }
