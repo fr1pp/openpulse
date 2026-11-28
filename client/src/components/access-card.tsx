@@ -59,7 +59,6 @@ interface AccessCardDialogProps {
   patientId: number;
   patientName: string;
   canRegenerate: boolean;
-  /** A `DialogTrigger`'s content. Left out when the dialog is opened by `open`. */
   trigger?: ReactNode;
   triggerLabel?: string;
   triggerVariant?: "ghost";

@@ -40,7 +40,6 @@ export interface Stat {
 export type HistoryPoint = Record<VitalKey, Stat | null> & {
   /** Start of the bucket. ISO 8601, UTC. */
   at: string;
-  /** Readings averaged into this bucket. */
   count: number;
 };
 
@@ -95,7 +94,6 @@ function fold(point: HistoryPoint | null, reading: VitalReading, start = 0): His
 export interface WardEntry {
   patientId: number;
   latest: VitalReading | null;
-  /** Recent readings, oldest first, for a sparkline. */
   trend: VitalReading[];
 }
 

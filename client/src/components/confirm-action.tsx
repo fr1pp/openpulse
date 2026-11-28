@@ -8,18 +8,16 @@ import {
 import type { ReactNode } from "react";
 
 interface ConfirmActionProps {
-  /** An `AlertDialogTrigger`. */
   trigger: ReactNode;
   title: string;
   description: ReactNode;
   confirmLabel: string;
-  /** What an assistant has to ask the person before it may confirm, in their words. */
+  // What an assistant has to ask the person before it may confirm, in their words.
   agentConfirm: string;
   destructive?: boolean;
   onConfirm: () => Promise<unknown>;
 }
 
-/** A question in front of an action that is hard to undo. */
 export function ConfirmAction({
   trigger,
   title,

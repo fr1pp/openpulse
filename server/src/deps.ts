@@ -21,7 +21,6 @@ export interface AppDeps {
   limiter?: FailureLimiter;
 }
 
-/** Brings the simulator in line with the stored patients. */
 export function syncSimulator(
   deps: Pick<AppDeps, "patients" | "engine">,
   latent?: ReadonlyMap<number, Vitals>,

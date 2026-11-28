@@ -13,10 +13,9 @@ export interface Call {
   body: unknown;
 }
 
-/**
- * Stands in for the API. Keys look like "GET /patients"; a handler returns the JSON body,
- * or a `Response` for anything other than a 200.
- */
+// Stands in for the API. Keys look like "GET /patients"; a handler returns the JSON body,
+
+// or a `Response` for anything other than a 200.
 export function mockApi(handlers: Record<string, Handler>): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -42,7 +41,6 @@ function testQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-/** Renders one component with the providers its hooks need. */
 export function renderWithQuery(ui: ReactElement) {
   const queryClient = testQueryClient();
   return {
@@ -51,7 +49,6 @@ export function renderWithQuery(ui: ReactElement) {
   };
 }
 
-/** Renders the whole app at a path, routes and guards included. */
 export function renderApp(path: string) {
   const queryClient = testQueryClient();
   const router = createRouter({

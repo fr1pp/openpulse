@@ -6,7 +6,7 @@ import { meQuery } from "./queries.ts";
 
 export const HOME = { clinician: "/dashboard", patient: "/portal" } as const;
 
-/** Only same-origin paths are followed, so a crafted link can't send someone off-site. */
+// Only same-origin paths are followed, so a crafted link can't send someone off-site.
 export function safeRedirect(target: string | undefined, fallback: string): string {
   return target && target.startsWith("/") && !target.startsWith("//") ? target : fallback;
 }

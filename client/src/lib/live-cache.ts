@@ -13,7 +13,6 @@ import { keys } from "./queries.ts";
 
 const MAX_EVENTS = 50;
 
-/** Writes a live message into the query cache, so screens update without refetching. */
 export function applyLiveMessage(queryClient: QueryClient, message: LiveMessage): void {
   switch (message.type) {
     case "vitals":
@@ -62,7 +61,6 @@ function applyReadings(queryClient: QueryClient, readings: VitalReading[]): void
   }
 }
 
-/** After a gap in the connection, anything the socket would have kept fresh is refetched. */
 export function refreshAfterReconnect(queryClient: QueryClient): void {
   for (const queryKey of [keys.ward, ["vitals"], keys.events, keys.simulator]) {
     void queryClient.invalidateQueries({ queryKey });

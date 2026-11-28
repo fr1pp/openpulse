@@ -16,7 +16,6 @@ export interface VitalReading extends VitalValues {
   recordedAt: string;
 }
 
-/** Decimal places each vital is recorded and displayed with. */
 export const VITAL_DIGITS: Record<VitalKey, number> = {
   heartRate: 0,
   bpSystolic: 0,
@@ -37,7 +36,6 @@ export type Measure = (typeof MEASURES)[number];
 export interface MeasureInfo {
   label: string;
   shortLabel: string;
-  /** The label a patient sees in the portal. */
   plainLabel: string;
   unit: string;
   keys: readonly VitalKey[];

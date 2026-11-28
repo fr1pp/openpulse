@@ -13,7 +13,7 @@ prepareZXingModule({
 const SCAN_INTERVAL_MS = 200;
 
 interface QrScannerProps {
-  /** Return true to stop scanning once the text is one you can use. */
+  // Return true to stop scanning once the text is one you can use.
   onScan: (text: string) => boolean;
 }
 

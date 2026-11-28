@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-/** The current time, refreshed on an interval, for labels like "2m ago". */
 export function useNow(intervalMs = 15_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

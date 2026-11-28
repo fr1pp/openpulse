@@ -5,14 +5,14 @@ export type LiveStatus = "idle" | "connecting" | "live" | "reconnecting";
 export interface LiveSnapshot {
   status: LiveStatus;
   attempt: number;
-  /** When the last message arrived, as epoch milliseconds. */
+  // When the last message arrived, as epoch milliseconds.
   lastMessageAt: number | null;
 }
 
 interface LiveSocketOptions {
   url: string;
   onMessage: (message: LiveMessage) => void;
-  /** Runs on every successful connection. `reconnected` is false for the first one. */
+  // Runs on every successful connection. `reconnected` is false for the first one.
   onOpen?: (reconnected: boolean) => void;
   createSocket?: (url: string) => WebSocket;
   random?: () => number;
@@ -21,7 +21,6 @@ interface LiveSocketOptions {
 const BASE_DELAY = 1_000;
 const MAX_DELAY = 30_000;
 
-/** A WebSocket that reconnects with jittered backoff and reports its state to React. */
 export class LiveSocket {
   private socket: WebSocket | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -58,7 +57,7 @@ export class LiveSocket {
     this.update({ status: "idle", attempt: 0 });
   }
 
-  /** Skips the backoff wait, for when the tab becomes visible or the network returns. */
+  // Skips the backoff wait, for when the tab becomes visible or the network returns.
   wake(): void {
     if (!this.wanted || this.socket) return;
     this.clearTimer();

@@ -18,7 +18,6 @@ export interface ClinicalEvent {
   patientName: string;
   /** The patient's overall status once this event happened. */
   level: Level;
-  /** The measure that crossed a threshold, for threshold events. */
   measure?: Measure;
   /** That measure's own status after crossing, which can be milder than `level`. */
   measureLevel?: Level;

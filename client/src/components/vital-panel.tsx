@@ -23,12 +23,11 @@ interface VitalPanelProps {
   measure: Measure;
   latest: VitalReading | null | undefined;
   history: readonly HistoryPoint[] | undefined;
-  /** True while a different range is loading and the previous one is still on screen. */
+  // True while a different range is loading and the previous one is still on screen.
   stale: boolean;
   range: TimeRange;
   view: PanelView;
   now: number;
-  /** Patients read plain words; clinicians read clinical terms. */
   audience: "clinician" | "patient";
 }
 

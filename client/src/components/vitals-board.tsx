@@ -33,13 +33,11 @@ export const DEFAULT_RANGE: TimeRange = "6h";
 interface VitalsBoardProps {
   patientId: number;
   audience: "clinician" | "patient";
-  /** The range and view to start on, usually from the URL. */
   initial: BoardSearch;
-  /** Called with the whole selection on every change, for the URL to mirror. */
   onChange: (search: BoardSearch) => void;
 }
 
-/** One time range and one view scope all four panels, so their numbers always agree. */
+// One time range and one view scope all four panels, so their numbers always agree.
 export function VitalsBoard({ patientId, audience, initial, onChange }: VitalsBoardProps) {
   const now = useNow();
   const [range, setRange] = useState<TimeRange>(initial.range ?? DEFAULT_RANGE);

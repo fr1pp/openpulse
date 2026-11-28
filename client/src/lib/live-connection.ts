@@ -21,7 +21,7 @@ function liveSocket(): LiveSocket {
   return socket;
 }
 
-/** Keeps the live socket open while someone is signed in. Call once, near the root. */
+// Keeps the live socket open while someone is signed in. Call once, near the root.
 export function useLiveConnection(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return;

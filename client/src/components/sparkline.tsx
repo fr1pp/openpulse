@@ -6,7 +6,7 @@ const WIDTH = 64;
 const HEIGHT = 20;
 const PAD = 3;
 
-/** Decorative: the value it summarises is always printed beside it. */
+// Decorative: the value it summarises is always printed beside it.
 export function Sparkline({ trend, vital }: { trend: readonly VitalReading[]; vital: VitalKey }) {
   const values = trend.map((reading) => reading[vital]).filter((value) => value !== null);
   if (values.length < 2) return <span aria-hidden="true" className="block h-5 w-16" />;

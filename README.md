@@ -12,7 +12,7 @@ openpulse is the artefact for the BSc (Hons) Computing honours project **"Develo
 - **Supervisor:** Muhammad Ayub Ansari
 - **Second marker:** Zoe Tieges
 
-The honours report describes the version tagged on `main` before the rewrite. This codebase has since been rewritten: the features are the same, but the stack, the simulator's timing model and the visual design are new, so the report's screenshots and dependency list no longer match.
+The honours report describes the version before this rewrite (commit `3a168bd`). This codebase has since been rewritten: the features are the same, but the stack, the simulator's timing model and the visual design are new, so the report's screenshots and dependency list no longer match.
 
 It is not a medical device. Every patient and reading is simulated.
 

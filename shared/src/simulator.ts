@@ -19,7 +19,6 @@ export interface Scenario {
   durationMinutes: number;
 }
 
-/** One reading covers this much simulated time. */
 export const SAMPLE_MINUTES = 2;
 export const SPEED_MIN = 1;
 export const SPEED_MAX = 60;

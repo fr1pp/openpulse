@@ -87,7 +87,6 @@ export function AppShell({ user, children }: { user: ClinicianUser; children: Re
   );
 }
 
-/** The chrome for pages outside the clinician app: landing, sign-in and the patient portal. */
 export function PublicHeader({ children }: { children?: ReactNode }) {
   return (
     <header className="border-b border-line bg-surface">

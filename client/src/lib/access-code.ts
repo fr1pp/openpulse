@@ -1,6 +1,6 @@
 import { accessCodeSchema } from "@openpulse/shared";
 
-/** A scanned card holds the sign-in link; a bare code is accepted too. */
+// A scanned card holds the sign-in link; a bare code is accepted too.
 export function codeFromScan(text: string): string | null {
   let candidate = text;
   try {

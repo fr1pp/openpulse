@@ -7,13 +7,9 @@ export type Level = (typeof LEVELS)[number];
 export type Status = Level | "unknown";
 
 export interface Limits {
-  /** Below this is critical. */
   criticalBelow: number | null;
-  /** Below this is at least concerning. */
   concerningBelow: number | null;
-  /** Above this is at least concerning. */
   concerningAbove: number | null;
-  /** Above this is critical. */
   criticalAbove: number | null;
 }
 

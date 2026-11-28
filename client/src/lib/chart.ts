@@ -5,7 +5,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** The y-range each vital is drawn on. It grows when readings fall outside it. */
+// The y-range each vital is drawn on. It grows when readings fall outside it.
 const BASE_DOMAIN: Record<VitalKey, [number, number]> = {
   heartRate: [40, 140],
   bpSystolic: [70, 190],
@@ -40,7 +40,7 @@ export function yDomain(key: VitalKey, points: readonly PlotPoint[]): [number, n
   return [low, high];
 }
 
-/** Thresholds are the y values worth a gridline: they are what a reading is judged against. */
+// Thresholds are the y values worth a gridline: they are what a reading is judged against.
 export function yTicks(key: VitalKey, [low, high]: [number, number]): number[] {
   const ticks = Object.values(LIMITS[key]).filter(
     (value): value is number => value !== null && value > low && value < high,
@@ -48,7 +48,7 @@ export function yTicks(key: VitalKey, [low, high]: [number, number]): number[] {
   return ticks.length >= 3 ? ticks : [...new Set([low, ...ticks, high])].toSorted((a, b) => a - b);
 }
 
-/** Drops labels that would print over a neighbour. The gridlines themselves all stay. */
+// Drops labels that would print over a neighbour. The gridlines themselves all stay.
 export function spacedLabels(
   ticks: readonly number[],
   position: (tick: number) => number,
@@ -84,7 +84,7 @@ const TICK_STEPS = [
   2 * DAY,
 ];
 
-/** Tick times on round local-clock boundaries, at most `maxCount` of them. */
+// Tick times on round local-clock boundaries, at most `maxCount` of them.
 export function timeTicks(start: number, end: number, maxCount: number): number[] {
   const span = end - start;
   const step = TICK_STEPS.find((candidate) => span / candidate <= maxCount) ?? 2 * DAY;
@@ -95,10 +95,9 @@ export function timeTicks(start: number, end: number, maxCount: number): number[
   return ticks;
 }
 
-/**
- * Runs of points with no gap longer than `maxGap` between neighbours. A line is drawn per run,
- * so time the monitor was offline shows as a break instead of an invented slope.
- */
+// Runs of points with no gap longer than `maxGap` between neighbours. A line is drawn per run,
+
+// so time the monitor was offline shows as a break instead of an invented slope.
 export function segments(points: readonly PlotPoint[], maxGap: number): PlotPoint[][] {
   const runs: PlotPoint[][] = [];
   let current: PlotPoint[] = [];

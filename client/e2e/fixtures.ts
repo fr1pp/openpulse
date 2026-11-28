@@ -7,9 +7,7 @@ export const MEMBER = { email: "nurse@openpulse.dev", password: "password123" };
 export const PATIENT_CODE = "PS32";
 
 interface Fixtures {
-  /** Signs in through the API, so a test starts on the page it is about. */
   signIn: (who: "admin" | "member" | "patient") => Promise<void>;
-  /** Fails the test on any WCAG 2.1 A or AA violation axe can detect on the current page. */
   expectAccessible: () => Promise<void>;
 }
 

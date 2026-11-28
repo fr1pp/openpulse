@@ -90,7 +90,6 @@ export class SimulatorEngine {
     this.startedAt = this.now();
   }
 
-  /** Makes the simulated patients match `list`: adds the new, drops the missing, renames the rest. */
   syncPatients(list: readonly SimulatedPatientInput[]): void {
     const ids = new Set(list.map((patient) => patient.id));
     for (const id of this.patients.keys()) {
@@ -189,7 +188,6 @@ export class SimulatorEngine {
     return true;
   }
 
-  /** Advances every patient by one sample and reports the readings. */
   tick(): void {
     this.simulatedMinutes += SAMPLE_MINUTES;
     const recordedAt = new Date(this.now()).toISOString();

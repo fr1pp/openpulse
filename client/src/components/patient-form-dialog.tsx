@@ -33,7 +33,6 @@ import { ErrorNote } from "./page.tsx";
 const GENDER_ITEMS = GENDERS.map((value) => ({ value, label: capitalize(value) }));
 
 interface PatientFormDialogProps {
-  /** The patient to edit. Left out to add a new one. */
   patient?: Patient;
   trigger: ReactNode;
   triggerLabel?: string;

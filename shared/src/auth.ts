@@ -31,6 +31,5 @@ export type AuthUser = ClinicianUser | PatientUser;
 
 export interface ApiError {
   error: string;
-  /** Messages for individual fields, keyed by field name. */
   fields?: Record<string, string>;
 }

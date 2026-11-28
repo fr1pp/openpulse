@@ -62,7 +62,6 @@ interface VitalChartProps {
   range: TimeRange;
   now: number;
   height?: number;
-  /** Shown above the plot when a card holds more than one, like blood pressure. */
   title?: string;
 }
 
@@ -288,7 +287,7 @@ const TABLE_VITALS: Record<Measure, readonly VitalKey[]> = {
   temperature: ["temperature"],
 };
 
-/** The same readings as the chart, as rows: every value is reachable without hovering. */
+// The same readings as the chart, as rows: every value is reachable without hovering.
 export function VitalTable({
   measure,
   history,
