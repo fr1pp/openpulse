@@ -1,28 +1,18 @@
 node_modules
-REPORT.md
 dist
+coverage
+*.tsbuildinfo
+
 *.db
 *.db-wal
 *.db-shm
 .env
 .env.*
-drizzle/
-*.gen.ts
-*.tsbuildinfo
+
+client/src/routeTree.gen.ts
 .tanstack
 
-# TypeScript build artifacts (client uses Vite, tsc is type-check only)
-client/src/**/*.js
-client/src/**/*.js.map
-client/src/**/*.d.ts
-client/src/**/*.d.ts.map
-!client/src/vite-env.d.ts
-!client/src/test/vitest.d.ts
-client/vite.config.js
-client/vite.config.js.map
-client/vite.config.d.ts
-client/vite.config.d.ts.map
-
-# Playwright
 playwright-report/
 test-results/
+
+REPORT.md

@@ -3,38 +3,18 @@
   "name": "openpulse",
   "private": true,
   "license": "MIT",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
   "type": "module",
-  "scripts": {
-    "dev": "pnpm --parallel -r run dev",
-    "dev:client": "pnpm --filter @openpulse/client dev",
-    "dev:server": "pnpm --filter @openpulse/server dev",
-    "build": "pnpm -r run build",
-    "db:push": "pnpm --filter @openpulse/server db:push",
-    "db:seed": "pnpm --filter @openpulse/server db:seed",
-    "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r --if-present run test",
-    "test:coverage": "pnpm -r --if-present run test:coverage",
-    "test:e2e": "pnpm --filter @openpulse/client test:e2e",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check"
-  },
   "devDependencies": {
-    "@types/node": "^22",
-    "@vitest/coverage-v8": "^4.1.3",
-    "oxfmt": "^0.44.0",
-    "oxlint": "^1.59.0",
-    "oxlint-tsgolint": "^0.20.0",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.3"
+    "@types/bun": "^1.4.5",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.0.2"
   },
-  "packageManager": "pnpm@10.33.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "better-sqlite3",
-      "msw"
-    ]
-  }
+  "packageManager": "bun@1.4.6"
 }
