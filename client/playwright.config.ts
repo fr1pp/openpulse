@@ -24,7 +24,10 @@ export default defineConfig({
   webServer: {
     // The real server on a throwaway database, serving the built client: what production runs.
     command: "bun ../server/src/index.ts",
-    url: `http://localhost:${PORT}/api/health`,
+    // Readiness is read from the server's log, not probed over HTTP. Under WSL2 mirrored
+    // networking a connect to a closed port on 127.0.0.1 hangs for about two minutes
+    // instead of being refused, and Playwright's probe has no timeout of its own.
+    wait: { stdout: /listening on/ },
     env: {
       PORT: String(PORT),
       DB_PATH: ":memory:",
