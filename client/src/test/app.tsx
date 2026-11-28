@@ -21,7 +21,7 @@ export function mockApi(handlers: Record<string, Handler>): Call[] {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input), "http://localhost");
+      const url = new URL(input instanceof Request ? input.url : input, "http://localhost");
       const key = `${init?.method ?? "GET"} ${url.pathname.replace(/^\/api/, "")}`;
       const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
       calls.push({ key, body });

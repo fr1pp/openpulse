@@ -77,9 +77,10 @@ describe("live socket", () => {
     await Bun.sleep(50);
 
     const vitals = clinician.messages.find((message) => message.type === "vitals");
-    expect(vitals?.type === "vitals" && vitals.readings.map((r) => r.patientId).toSorted()).toEqual(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9],
-    );
+    expect(
+      vitals?.type === "vitals" &&
+        vitals.readings.map((r) => r.patientId).toSorted((a, b) => a - b),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const event = clinician.messages.find((message) => message.type === "event");
     expect(event).toMatchObject({
       event: { type: "scenario_started", patientName: "Marcus Williams" },

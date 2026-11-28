@@ -31,11 +31,10 @@ function harness(options: { seed?: number; random?: Random } = {}) {
     setTimer(callback, delayMs) {
       const timer = { callback, delayMs };
       timers.push(timer);
-      return timer;
-    },
-    clearTimer(handle) {
-      const index = timers.indexOf(handle as (typeof timers)[number]);
-      if (index !== -1) timers.splice(index, 1);
+      return () => {
+        const index = timers.indexOf(timer);
+        if (index !== -1) timers.splice(index, 1);
+      };
     },
   });
 

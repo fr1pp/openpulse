@@ -66,8 +66,7 @@ export function createTestServer(
       published.statuses.push(status);
     },
     random: seededRandom(5),
-    setTimer: () => null,
-    clearTimer: () => {},
+    setTimer: () => () => {},
   });
   syncSimulator({ patients, engine });
 

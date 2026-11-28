@@ -1,6 +1,7 @@
 import { fullName, GENDERS, patientInputSchema } from "@openpulse/shared";
 import type { Patient, PatientDetail } from "@openpulse/shared";
 import { Button } from "@ui-sdk/react/button";
+import { DateInput } from "@ui-sdk/react/date-input";
 import {
   Dialog,
   DialogClose,
@@ -22,7 +23,7 @@ import {
 import { toast } from "@ui-sdk/react/toast";
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode, SubmitEventHandler } from "react";
 
 import { ApiFailure, errorMessage } from "@/lib/api.ts";
 import { capitalize } from "@/lib/format.ts";
@@ -94,7 +95,7 @@ function PatientForm({
       return rest;
     });
 
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     const parsed = patientInputSchema.safeParse(
       Object.fromEntries(new FormData(event.currentTarget)),
@@ -154,8 +155,7 @@ function PatientForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field name="dateOfBirth" invalid={invalid("dateOfBirth")}>
           <FieldLabel>Date of birth</FieldLabel>
-          <Input
-            type="date"
+          <DateInput
             defaultValue={patient?.dateOfBirth}
             max={today}
             required

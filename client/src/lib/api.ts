@@ -34,6 +34,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     throw new ApiFailure(0, "Can't reach the server. Check your connection and try again.");
   }
 
+  // The body is trusted to be T: the server builds it from the same shared types.
+  /* oxlint-disable typescript/no-unsafe-type-assertion */
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
@@ -45,6 +47,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     );
   }
   return data as T;
+  /* oxlint-enable typescript/no-unsafe-type-assertion */
 }
 
 export function errorMessage(error: unknown): string {

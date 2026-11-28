@@ -1,6 +1,6 @@
 import { formatMeasureWithUnit, MEASURES, SPEED_MAX, SPEED_MIN } from "@openpulse/shared";
-import type { Scenario, ScenarioId, SimulatedPatient } from "@openpulse/shared";
-import { useQuery } from "@tanstack/react-query";
+import type { Scenario, SimulatedPatient } from "@openpulse/shared";
+import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertDialogTrigger } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
@@ -28,8 +28,8 @@ import { eventsQuery, scenariosQuery, simulatorQuery, useSimulatorCommand } from
 
 export const Route = createFileRoute("/_clinician/simulator")({
   loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(simulatorQuery);
-    void context.queryClient.prefetchQuery(scenariosQuery);
+    void context.queryClient.query(simulatorQuery).catch(noop);
+    void context.queryClient.query(scenariosQuery).catch(noop);
   },
   component: SimulatorPage,
 });
@@ -114,11 +114,7 @@ function SimulatorPage() {
             largeStep={10}
             value={speed}
             disabled={!simulator}
-            onValueChange={(value, details) => {
-              setDragSpeed(value);
-              // An assistant sets the value in one step, with no release to commit it.
-              if (details.source === "agent") commitSpeed(value);
-            }}
+            onValueChange={setDragSpeed}
             onValueCommit={commitSpeed}
           >
             <SliderControl>
@@ -220,16 +216,14 @@ function SimulatedPatientRow({
       </div>
       <div className="flex gap-2">
         <Menu
-          onAction={(scenarioId) =>
+          onAction={(id) => {
+            const scenario = scenarios.find((candidate) => candidate.id === id);
+            if (!scenario) return;
             run(
-              {
-                action: "scenario",
-                patientId: patient.patientId,
-                scenarioId: scenarioId as ScenarioId,
-              },
+              { action: "scenario", patientId: patient.patientId, scenarioId: scenario.id },
               "Couldn't start the scenario",
-            ).catch(() => {})
-          }
+            ).catch(() => {});
+          }}
         >
           <MenuTrigger disabled={scenarios.length === 0}>
             <span>

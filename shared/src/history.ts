@@ -1,4 +1,4 @@
-import { VITAL_KEYS } from "./vitals.ts";
+import { mapVitals } from "./vitals.ts";
 import type { VitalKey, VitalReading } from "./vitals.ts";
 
 export const TIME_RANGES = ["1h", "6h", "1d", "7d"] as const;
@@ -72,23 +72,18 @@ export function mergeReading(
 
 function fold(point: HistoryPoint | null, reading: VitalReading, start = 0): HistoryPoint {
   const count = (point?.count ?? 0) + 1;
-  const next = { at: point?.at ?? new Date(start).toISOString(), count } as HistoryPoint;
-  for (const key of VITAL_KEYS) {
+  const stats = mapVitals((key): Stat | null => {
     const value = reading[key];
     const stat = point?.[key] ?? null;
-    if (value === null) {
-      next[key] = stat;
-    } else if (stat === null) {
-      next[key] = { min: value, avg: value, max: value };
-    } else {
-      next[key] = {
-        min: Math.min(stat.min, value),
-        avg: stat.avg + (value - stat.avg) / count,
-        max: Math.max(stat.max, value),
-      };
-    }
-  }
-  return next;
+    if (value === null) return stat;
+    if (stat === null) return { min: value, avg: value, max: value };
+    return {
+      min: Math.min(stat.min, value),
+      avg: stat.avg + (value - stat.avg) / count,
+      max: Math.max(stat.max, value),
+    };
+  });
+  return { at: point?.at ?? new Date(start).toISOString(), count, ...stats };
 }
 
 export interface WardEntry {

@@ -17,6 +17,7 @@ import type {
   ScenarioId,
   SimulatedPatient,
   SimulatorStatus,
+  Status,
   VitalReading,
 } from "@openpulse/shared";
 
@@ -34,8 +35,8 @@ export interface EngineOptions {
   onStatus: (status: SimulatorStatus) => void;
   random?: Random;
   now?: () => number;
-  setTimer?: (callback: () => void, delayMs: number) => unknown;
-  clearTimer?: (handle: unknown) => void;
+  /** Schedules `callback` and returns a function that cancels it. */
+  setTimer?: (callback: () => void, delayMs: number) => () => void;
 }
 
 export interface SimulatedPatientInput {
@@ -62,8 +63,13 @@ interface PatientState {
   watch: Record<Measure, MeasureWatch>;
 }
 
+// A simulated reading always has every vital, so there is always something to judge.
+function known(status: Status): Level {
+  return status === "unknown" ? "normal" : status;
+}
+
 function levelOf(values: Vitals): Level {
-  return classifyReading(values) as Level;
+  return known(classifyReading(values));
 }
 
 export class SimulatorEngine {
@@ -71,22 +77,24 @@ export class SimulatorEngine {
   private readonly options: EngineOptions;
   private readonly random: Random;
   private readonly now: () => number;
-  private readonly setTimer: (callback: () => void, delayMs: number) => unknown;
-  private readonly clearTimer: (handle: unknown) => void;
+  private readonly setTimer: (callback: () => void, delayMs: number) => () => void;
   private readonly startedAt: number;
   private simulatedMinutes = 0;
   private speed = SPEED_MIN;
   private running = false;
-  private timer: unknown = null;
+  private cancelTimer: (() => void) | null = null;
   private eventCount = 0;
 
   constructor(options: EngineOptions) {
     this.options = options;
     this.random = options.random ?? Math.random;
     this.now = options.now ?? Date.now;
-    this.setTimer = options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs));
-    this.clearTimer =
-      options.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+    this.setTimer =
+      options.setTimer ??
+      ((callback, delayMs) => {
+        const timer = setTimeout(callback, delayMs);
+        return () => clearTimeout(timer);
+      });
     this.startedAt = this.now();
   }
 
@@ -104,16 +112,19 @@ export class SimulatorEngine {
       const baseline = input.baseline ?? baselineFor(input.id);
       const latent = input.latent ?? initialLatent(baseline, this.random);
       const values = observe(latent, baseline);
-      const watch = {} as Record<Measure, MeasureWatch>;
-      for (const measure of MEASURES) {
-        // Starting from the current status keeps a chronically abnormal patient
-        // from raising a fresh event every time the server boots.
-        watch[measure] = {
-          reported: classifyMeasure(measure, values) as Level,
-          normalStreak: 0,
-          calmerStreak: 0,
-        };
-      }
+      // Starting from the current status keeps a chronically abnormal patient
+      // from raising a fresh event every time the server boots.
+      const watchFrom = (measure: Measure): MeasureWatch => ({
+        reported: known(classifyMeasure(measure, values)),
+        normalStreak: 0,
+        calmerStreak: 0,
+      });
+      const watch: Record<Measure, MeasureWatch> = {
+        heartRate: watchFrom("heartRate"),
+        bloodPressure: watchFrom("bloodPressure"),
+        spo2: watchFrom("spo2"),
+        temperature: watchFrom("temperature"),
+      };
       this.patients.set(input.id, {
         id: input.id,
         name: input.name,
@@ -171,10 +182,9 @@ export class SimulatorEngine {
 
   /** Returns false when `patientId` is given and isn't simulated. */
   reset(patientId?: number): boolean {
-    const targets =
-      patientId === undefined ? [...this.patients.values()] : [this.patients.get(patientId)];
-    if (targets.some((patient) => patient === undefined)) return false;
-    for (const patient of targets as PatientState[]) {
+    const one = patientId === undefined ? undefined : this.patients.get(patientId);
+    if (patientId !== undefined && !one) return false;
+    for (const patient of one ? [one] : this.patients.values()) {
       if (patient.scenario) {
         const { name } = patient.scenario.definition;
         patient.scenario = null;
@@ -268,7 +278,7 @@ export class SimulatorEngine {
   private updateThresholds(patient: PatientState): void {
     for (const measure of MEASURES) {
       const watch = patient.watch[measure];
-      const status = classifyMeasure(measure, patient.values) as Level;
+      const status = known(classifyMeasure(measure, patient.values));
       const reading = `${MEASURE_INFO[measure].shortLabel} ${formatMeasureWithUnit(measure, patient.values)}`;
 
       if (severity(status) > severity(watch.reported)) {
@@ -330,18 +340,16 @@ export class SimulatorEngine {
 
   private schedule(): void {
     this.cancel();
-    this.timer = this.setTimer(() => {
-      this.timer = null;
+    this.cancelTimer = this.setTimer(() => {
+      this.cancelTimer = null;
       this.tick();
       if (this.running) this.schedule();
     }, this.tickDelayMs());
   }
 
   private cancel(): void {
-    if (this.timer !== null) {
-      this.clearTimer(this.timer);
-      this.timer = null;
-    }
+    this.cancelTimer?.();
+    this.cancelTimer = null;
   }
 
   private publishStatus(): void {

@@ -1,4 +1,4 @@
-import { roundVital, VITAL_KEYS } from "@openpulse/shared";
+import { mapVitals, roundVital, VITAL_KEYS } from "@openpulse/shared";
 import type { VitalKey, VitalValues } from "@openpulse/shared";
 
 export type Baseline = Record<VitalKey, { mean: number; sd: number }>;
@@ -104,17 +104,11 @@ export function gaussian(random: Random): number {
 }
 
 export function meansOf(base: Baseline): Vitals {
-  const result = {} as Vitals;
-  for (const key of VITAL_KEYS) result[key] = base[key].mean;
-  return result;
+  return mapVitals((key) => base[key].mean);
 }
 
 export function initialLatent(base: Baseline, random: Random): Vitals {
-  const result = {} as Vitals;
-  for (const key of VITAL_KEYS) {
-    result[key] = base[key].mean + gaussian(random) * base[key].sd * VOLATILITY;
-  }
-  return result;
+  return mapVitals((key) => base[key].mean + gaussian(random) * base[key].sd * VOLATILITY);
 }
 
 /** One exact Ornstein–Uhlenbeck step of `minutes` simulated minutes. */
@@ -125,8 +119,7 @@ export function stepLatent(
   random: Random,
   effect?: Effect | null,
 ): Vitals {
-  const next = {} as Vitals;
-  for (const key of VITAL_KEYS) {
+  return mapVitals((key) => {
     const shift = effect?.shift[key];
     const mean = base[key].mean + (shift ?? 0);
     const theta =
@@ -135,9 +128,8 @@ export function stepLatent(
         : REVERSION[key];
     const decay = Math.exp(-theta * minutes);
     const spread = VOLATILITY * base[key].sd * Math.sqrt(1 - decay * decay);
-    next[key] = mean + (latent[key] - mean) * decay + spread * gaussian(random);
-  }
-  return next;
+    return mean + (latent[key] - mean) * decay + spread * gaussian(random);
+  });
 }
 
 function coupling(latent: Vitals, base: Baseline, target: VitalKey): number {
@@ -152,13 +144,11 @@ function coupling(latent: Vitals, base: Baseline, target: VitalKey): number {
 
 /** What a monitor would record: the latent state plus cross-vital coupling, clamped and rounded. */
 export function observe(latent: Vitals, base: Baseline): Vitals {
-  const observed = {} as Vitals;
-  for (const key of VITAL_KEYS) {
+  return mapVitals((key) => {
     const [min, max] = BOUNDS[key];
     const value = latent[key] + coupling(latent, base, key);
-    observed[key] = roundVital(key, Math.min(max, Math.max(min, value)));
-  }
-  return observed;
+    return roundVital(key, Math.min(max, Math.max(min, value)));
+  });
 }
 
 /**
@@ -166,8 +156,7 @@ export function observe(latent: Vitals, base: Baseline): Vitals {
  * Order matters: heart rate is uncoupled first because the pressures are coupled to latent heart rate.
  */
 export function latentFromObserved(values: Partial<VitalValues>, base: Baseline): Vitals {
-  const latent = {} as Vitals;
-  for (const key of VITAL_KEYS) latent[key] = values[key] ?? base[key].mean;
+  const latent = mapVitals((key) => values[key] ?? base[key].mean);
   latent.heartRate -= coupling(latent, base, "heartRate");
   latent.bpSystolic -= coupling(latent, base, "bpSystolic");
   latent.bpDiastolic -= coupling(latent, base, "bpDiastolic");

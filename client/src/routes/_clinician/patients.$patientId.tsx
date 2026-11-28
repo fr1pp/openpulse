@@ -1,5 +1,5 @@
 import { ageInYears, classifyReading, fullName } from "@openpulse/shared";
-import { useQuery } from "@tanstack/react-query";
+import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowLeft, ChevronLeft, ChevronRight, IdCard, Pencil, UserX } from "lucide-react";
@@ -20,8 +20,8 @@ export const Route = createFileRoute("/_clinician/patients/$patientId")({
     stringify: (params) => ({ patientId: String(params.patientId) }),
   },
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(patientQuery(params.patientId));
-    void context.queryClient.prefetchQuery(latestQuery(params.patientId));
+    void context.queryClient.query(patientQuery(params.patientId)).catch(noop);
+    void context.queryClient.query(latestQuery(params.patientId)).catch(noop);
   },
   component: PatientPage,
 });

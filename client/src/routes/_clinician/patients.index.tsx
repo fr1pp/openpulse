@@ -1,6 +1,6 @@
 import { ageInYears, fullName } from "@openpulse/shared";
 import type { Patient, PatientDetail } from "@openpulse/shared";
-import { useQuery } from "@tanstack/react-query";
+import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertDialogTrigger } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
@@ -18,7 +18,7 @@ import { patientsQuery, useDeletePatient } from "@/lib/queries.ts";
 
 export const Route = createFileRoute("/_clinician/patients/")({
   loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(patientsQuery);
+    void context.queryClient.query(patientsQuery).catch(noop);
   },
   component: PatientsPage,
 });

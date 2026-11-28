@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 
-import { RANGES, TREND_LENGTH, VITAL_KEYS } from "@openpulse/shared";
+import { mapVitals, RANGES, TREND_LENGTH, VITAL_KEYS } from "@openpulse/shared";
 import type {
   HistoryPoint,
   Stat,
@@ -57,14 +57,23 @@ function toStat(row: BucketRow, key: VitalKey): Stat | null {
   const min = row[`${column}_min`];
   const avg = row[`${column}_avg`];
   const max = row[`${column}_max`];
-  if (min === null || avg === null || max === null || min === undefined) return null;
-  return { min, avg: avg as number, max: max as number };
+  if (typeof min !== "number" || typeof avg !== "number" || typeof max !== "number") return null;
+  return { min, avg, max };
 }
 
 function toPoint(row: BucketRow): HistoryPoint {
-  const point = { at: new Date(row.bucket).toISOString(), count: row.count } as HistoryPoint;
-  for (const key of VITAL_KEYS) point[key] = toStat(row, key);
-  return point;
+  return {
+    at: new Date(row.bucket).toISOString(),
+    count: row.count,
+    ...mapVitals((key) => toStat(row, key)),
+  };
+}
+
+// The ward query is a LEFT JOIN: a patient with no readings comes back as one row of nulls.
+type WardRow = { ward_patient_id: number } & { [K in keyof ReadingRow]: ReadingRow[K] | null };
+
+function hasReading(row: WardRow): row is WardRow & ReadingRow {
+  return row.patient_id !== null;
 }
 
 export function createVitalStore(db: Database) {
@@ -111,7 +120,7 @@ export function createVitalStore(db: Database) {
 
   // A per-patient LIMIT walks the (patient_id, recorded_at) index from its end.
   // ROW_NUMBER() would rank every stored reading before discarding all but the newest few.
-  const ward = db.query<Partial<ReadingRow> & { ward_patient_id: number }, [number]>(
+  const ward = db.query<WardRow, [number]>(
     `SELECT p.id AS ward_patient_id, ${READING_COLUMNS.split(", ")
       .map((column) => `v.${column}`)
       .join(", ")}
@@ -146,8 +155,8 @@ export function createVitalStore(db: Database) {
           entry = { patientId: row.ward_patient_id, latest: null, trend: [] };
           entries.set(row.ward_patient_id, entry);
         }
-        if (row.patient_id === null || row.patient_id === undefined) continue;
-        const reading = toReading(row as ReadingRow);
+        if (!hasReading(row)) continue;
+        const reading = toReading(row);
         entry.trend.push(reading);
         entry.latest = reading;
       }

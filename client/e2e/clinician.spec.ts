@@ -64,7 +64,11 @@ test.describe("ward and patient pages", () => {
     const form = page.getByRole("dialog", { name: "Add a patient" });
     await form.getByLabel("First name").fill("Ada");
     await form.getByLabel("Last name").fill("Byron");
-    await form.getByLabel("Date of birth").fill("1990-05-04");
+    await form
+      .getByRole("group", { name: "Date of birth" })
+      .getByRole("spinbutton", { name: /month/i })
+      .click();
+    await page.keyboard.type("05041990");
     await form.getByRole("combobox", { name: "Gender" }).click();
     await page.getByRole("option", { name: "Female" }).click();
     await form.getByRole("button", { name: "Add patient" }).click();

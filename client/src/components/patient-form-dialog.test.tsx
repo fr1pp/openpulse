@@ -22,6 +22,19 @@ async function openDialog(name = "Add patient") {
   return { user, dialog: await screen.findByRole("dialog") };
 }
 
+type User = ReturnType<typeof userEvent.setup>;
+
+async function enterDate(user: User, dialog: HTMLElement, iso: string) {
+  const group = within(dialog).getByRole("group", { name: "Date of birth" });
+  const [year, month, day] = iso.split("-");
+  await user.click(within(group).getByRole("spinbutton", { name: /month/i }));
+  await user.keyboard(`${month}${day}${year}`);
+}
+
+function dateOfBirth(dialog: HTMLElement) {
+  return dialog.querySelector<HTMLInputElement>('input[name="dateOfBirth"]')?.value;
+}
+
 test("the trigger opens a named dialog with every field labelled", async () => {
   renderAdd();
   const { dialog } = await openDialog();
@@ -81,7 +94,7 @@ test("a complete form creates the patient and closes", async () => {
 
   await user.type(within(dialog).getByLabelText("First name"), "Ada");
   await user.type(within(dialog).getByLabelText("Last name"), "Byron");
-  await user.type(within(dialog).getByLabelText("Date of birth"), "1990-05-04");
+  await enterDate(user, dialog, "1990-05-04");
   await user.click(within(dialog).getByRole("combobox", { name: "Gender" }));
   await user.click(await screen.findByRole("option", { name: "Female" }));
   await user.type(within(dialog).getByLabelText("Primary condition"), "Asthma");
@@ -113,7 +126,7 @@ test("a field the server rejects is marked, and the dialog stays open", async ()
 
   await user.type(within(dialog).getByLabelText("First name"), "Ada");
   await user.type(within(dialog).getByLabelText("Last name"), "Byron");
-  await user.type(within(dialog).getByLabelText("Date of birth"), "1990-05-04");
+  await enterDate(user, dialog, "1990-05-04");
   await user.click(within(dialog).getByRole("combobox", { name: "Gender" }));
   await user.click(await screen.findByRole("option", { name: "Other" }));
   await user.click(within(dialog).getByRole("button", { name: "Add patient" }));
@@ -141,7 +154,7 @@ test("editing starts from the patient's details and sends the changes", async ()
   expect(screen.getByRole("dialog", { name: "Edit Priya Sharma" })).toBe(dialog);
   const lastName = within(dialog).getByLabelText<HTMLInputElement>("Last name");
   expect(lastName.value).toBe("Sharma");
-  expect(within(dialog).getByLabelText<HTMLInputElement>("Date of birth").value).toBe("1994-07-11");
+  expect(dateOfBirth(dialog)).toBe("1994-07-11");
 
   await user.clear(lastName);
   await user.type(lastName, "Rao");

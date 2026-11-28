@@ -81,6 +81,8 @@ export class LiveSocket {
       if (this.socket !== socket || typeof event.data !== "string") return;
       let message: LiveMessage;
       try {
+        // Trusted the same way as an API response: the server sends only LiveMessage.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         message = JSON.parse(event.data) as LiveMessage;
       } catch {
         return;

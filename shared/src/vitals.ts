@@ -9,6 +9,16 @@ export type VitalKey = (typeof VITAL_KEYS)[number];
 
 export type VitalValues = Record<VitalKey, number | null>;
 
+export function mapVitals<T>(value: (key: VitalKey) => T): Record<VitalKey, T> {
+  return {
+    heartRate: value("heartRate"),
+    bpSystolic: value("bpSystolic"),
+    bpDiastolic: value("bpDiastolic"),
+    spo2: value("spo2"),
+    temperature: value("temperature"),
+  };
+}
+
 export interface VitalReading extends VitalValues {
   patientId: number;
   isAnomaly: boolean;

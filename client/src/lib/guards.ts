@@ -12,7 +12,7 @@ export function safeRedirect(target: string | undefined, fallback: string): stri
 }
 
 export async function currentUser(queryClient: QueryClient): Promise<AuthUser | null> {
-  return queryClient.ensureQueryData(meQuery);
+  return queryClient.query({ ...meQuery, staleTime: "static" });
 }
 
 export async function requireClinician(

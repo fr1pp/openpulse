@@ -27,7 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
     test.use({ colorScheme: scheme });
 
     for (const view of PAGES) {
-      test(`${view.name}`, async ({ page, signIn }, testInfo) => {
+      test(view.name, async ({ page, signIn }, testInfo) => {
         if (view.as) await signIn(view.as);
         await page.goto(view.path);
         await expect(page.getByRole("heading", { level: 1, name: view.ready })).toBeVisible();

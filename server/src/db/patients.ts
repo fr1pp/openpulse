@@ -24,7 +24,7 @@ const COLUMNS =
   "id, first_name, last_name, date_of_birth, gender, access_code, primary_condition, notes";
 
 function toGender(value: string): Gender {
-  return (GENDERS as readonly string[]).includes(value) ? (value as Gender) : "other";
+  return GENDERS.find((gender) => gender === value) ?? "other";
 }
 
 function toDetail(row: PatientRow): PatientDetail {
@@ -45,13 +45,13 @@ function toPatient(row: PatientRow): Patient {
   return patient;
 }
 
-const UPDATABLE = {
-  firstName: "first_name",
-  lastName: "last_name",
-  dateOfBirth: "date_of_birth",
-  gender: "gender",
-  primaryCondition: "primary_condition",
-} as const satisfies Record<keyof PatientUpdate, string>;
+const UPDATABLE = [
+  ["firstName", "first_name"],
+  ["lastName", "last_name"],
+  ["dateOfBirth", "date_of_birth"],
+  ["gender", "gender"],
+  ["primaryCondition", "primary_condition"],
+] as const satisfies ReadonlyArray<readonly [keyof PatientUpdate, string]>;
 
 export type NewPatient = PatientInput & { accessCode: string; notes?: string | null };
 
@@ -113,12 +113,10 @@ export function createPatientStore(db: Database) {
       return toDetail(row);
     },
     update(id: number, changes: PatientUpdate): PatientDetail | null {
-      const keys = (Object.keys(UPDATABLE) as Array<keyof PatientUpdate>).filter(
-        (key) => changes[key] !== undefined,
-      );
-      if (keys.length === 0) return this.get(id);
-      const assignments = keys.map((key) => `${UPDATABLE[key]} = ?`).join(", ");
-      const values = keys.map((key) => changes[key] ?? null);
+      const changed = UPDATABLE.filter(([key]) => changes[key] !== undefined);
+      if (changed.length === 0) return this.get(id);
+      const assignments = changed.map(([, column]) => `${column} = ?`).join(", ");
+      const values = changed.map(([key]) => changes[key] ?? null);
       const row = db
         .query<PatientRow, Array<string | number | null>>(
           `UPDATE patients SET ${assignments}, updated_at = CURRENT_TIMESTAMP

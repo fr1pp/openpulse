@@ -8,7 +8,7 @@ import {
   MEASURES,
 } from "@openpulse/shared";
 import type { Measure, VitalKey } from "@openpulse/shared";
-import { useQuery } from "@tanstack/react-query";
+import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Input, InputClear, InputGroup } from "@ui-sdk/react/input";
@@ -58,14 +58,17 @@ const SPARK_KEY: Record<Measure, VitalKey> = {
 };
 
 export const Route = createFileRoute("/_clinician/dashboard")({
-  validateSearch: (search): WardSearch => ({
-    ...(FILTERS.includes(search.status as WardFilter) && { status: search.status as WardFilter }),
-    ...(typeof search.q === "string" && search.q && { q: search.q }),
-    ...(search.sort === "name" && { sort: "name" as const }),
-  }),
+  validateSearch: (search): WardSearch => {
+    const status = FILTERS.find((filter) => filter === search.status);
+    return {
+      ...(status && { status }),
+      ...(typeof search.q === "string" && search.q && { q: search.q }),
+      ...(search.sort === "name" && { sort: "name" as const }),
+    };
+  },
   loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(patientsQuery);
-    void context.queryClient.prefetchQuery(wardQuery);
+    void context.queryClient.query(patientsQuery).catch(noop);
+    void context.queryClient.query(wardQuery).catch(noop);
   },
   component: WardPage,
 });
@@ -132,7 +135,7 @@ function WardPage() {
         <SegmentedControl
           aria-label="Filter by status"
           value={filter}
-          onValueChange={(value) => update({ filter: (value ?? "all") as WardFilter | "all" })}
+          onValueChange={(value) => update({ filter: value ?? "all" })}
         >
           <SegmentedControlIndicator />
           <SegmentedControlItem value="all">All {rows.length}</SegmentedControlItem>

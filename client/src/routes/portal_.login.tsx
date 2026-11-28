@@ -13,7 +13,7 @@ import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
 import { OTPInput, OTPInputGroup, OTPInputSlot } from "@ui-sdk/react/otp-input";
 import { LoaderCircle, ScanLine } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEventHandler } from "react";
 
 import { PublicHeader } from "@/components/app-shell.tsx";
 import { ThemeMenu } from "@/components/menus.tsx";
@@ -65,7 +65,7 @@ function PortalLoginPage() {
     }
   });
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit: SubmitEventHandler = (event) => {
     event.preventDefault();
     submit(code);
   };

@@ -8,7 +8,7 @@ import {
   PasswordInputToggle,
 } from "@ui-sdk/react/password-input";
 import { LoaderCircle } from "lucide-react";
-import type { FormEvent } from "react";
+import type { SubmitEventHandler } from "react";
 
 import { PublicHeader } from "@/components/app-shell.tsx";
 import { ThemeMenu } from "@/components/menus.tsx";
@@ -45,10 +45,12 @@ function LoginPage() {
       { onSuccess: () => navigate({ href: safeRedirect(search.redirect, HOME.clinician) }) },
     );
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    submit(String(form.get("email")), String(form.get("password")));
+    const email = form.get("email");
+    const password = form.get("password");
+    if (typeof email === "string" && typeof password === "string") submit(email, password);
   };
 
   return (

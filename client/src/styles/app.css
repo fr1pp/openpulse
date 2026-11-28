@@ -151,6 +151,9 @@
   [data-slot="field-label"] {
     font-weight: 600;
   }
+  [data-slot="field"] [data-slot="date-input"] {
+    width: 100%;
+  }
 
   :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
     border-radius: var(--radius-card);

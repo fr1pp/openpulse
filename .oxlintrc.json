@@ -24,7 +24,9 @@
       {
         "allow": ["**/*.css"]
       }
-    ]
+    ],
+    "typescript/consistent-return": "off",
+    "typescript/no-deprecated": "error"
   },
   "overrides": [
     {
@@ -32,7 +34,8 @@
       "rules": {
         "no-console": "off",
         "unicorn/consistent-function-scoping": "off",
-        "no-underscore-dangle": "off"
+        "no-underscore-dangle": "off",
+        "typescript/no-unsafe-type-assertion": "off"
       }
     },
     {
@@ -43,5 +46,8 @@
       }
     }
   ],
-  "ignorePatterns": ["dist", "coverage", "*.gen.ts", "playwright-report", "test-results"]
+  "ignorePatterns": ["dist", "coverage", "*.gen.ts", "playwright-report", "test-results"],
+  "options": {
+    "typeAware": true
+  }
 }

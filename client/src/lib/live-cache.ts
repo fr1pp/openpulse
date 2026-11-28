@@ -1,9 +1,8 @@
-import { mergeReading, TREND_LENGTH } from "@openpulse/shared";
+import { isTimeRange, mergeReading, TREND_LENGTH } from "@openpulse/shared";
 import type {
   ClinicalEvent,
   HistoryPoint,
   LiveMessage,
-  TimeRange,
   VitalReading,
   WardEntry,
 } from "@openpulse/shared";
@@ -55,8 +54,9 @@ function applyReadings(queryClient: QueryClient, readings: VitalReading[]): void
       queryKey: keys.histories(reading.patientId),
     });
     for (const [key, points] of histories) {
-      if (!points) continue;
-      queryClient.setQueryData(key, mergeReading(points, reading, key[3] as TimeRange));
+      const range = key[3];
+      if (!points || !isTimeRange(range)) continue;
+      queryClient.setQueryData(key, mergeReading(points, reading, range));
     }
   }
 }
