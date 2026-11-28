@@ -62,10 +62,7 @@ describe("clinician sign-in", () => {
   });
 
   test("a body that isn't JSON is a 400", async () => {
-    const response = await server.app.request("/api/auth/login", {
-      method: "POST",
-      body: "email=x",
-    });
+    const response = await server.send("/api/auth/login", { method: "POST", body: "email=x" });
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Send the request as JSON" });
   });

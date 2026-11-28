@@ -24,11 +24,11 @@ export const SPEED_MIN = 1;
 export const SPEED_MAX = 60;
 
 export const speedSchema = z.object({
-  speed: z.number().int().min(SPEED_MIN).max(SPEED_MAX),
+  speed: z.int().min(SPEED_MIN).max(SPEED_MAX),
 });
 
 export const applyScenarioSchema = z.object({
-  patientId: z.number().int().positive(),
+  patientId: z.int().positive(),
   scenarioId: z.enum(SCENARIO_IDS),
 });
 

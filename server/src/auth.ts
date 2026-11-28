@@ -38,15 +38,6 @@ export function patientUser(patient: {
   };
 }
 
-function tokenFromCookieHeader(header: string | null): string | undefined {
-  if (!header) return undefined;
-  for (const part of header.split(";")) {
-    const [name, ...value] = part.trim().split("=");
-    if (name === SESSION_COOKIE) return decodeURIComponent(value.join("="));
-  }
-  return undefined;
-}
-
 const unauthenticated = (c: Context) => c.json({ error: "Sign in to continue" }, 401);
 const forbidden = (c: Context) => c.json({ error: "You don't have access to that" }, 403);
 
@@ -121,8 +112,6 @@ export function createAuth(
       deleteCookie(c, SESSION_COOKIE, cookieOptions);
     },
     userFromToken,
-    userFromRequest: (request: Request): Promise<AuthUser | null> =>
-      userFromToken(tokenFromCookieHeader(request.headers.get("cookie"))),
     requireUser,
     requireClinician,
     requireAdmin,

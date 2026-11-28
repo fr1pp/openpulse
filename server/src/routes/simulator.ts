@@ -7,7 +7,7 @@ import type { AppDeps } from "../deps.ts";
 import { notFound, readBody } from "../http.ts";
 import { listScenarios } from "../simulator/scenarios.ts";
 
-const resetSchema = z.object({ patientId: z.number().int().positive().optional() });
+const resetSchema = z.object({ patientId: z.int().positive().optional() });
 const NOT_SIMULATED = "That patient isn't being simulated";
 
 export function simulatorRoutes(deps: AppDeps, auth: Auth) {

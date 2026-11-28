@@ -22,20 +22,23 @@ start: build
 
 # Run unit and component tests
 test:
-    bun test shared server
+    bun test --parallel shared server
     bun run --filter '@openpulse/client' test
 
 # Run the browser tests against a built app (needs: just e2e-install)
+[working-directory('client')]
 e2e: build
-    cd client && bunx playwright test
+    bunx playwright test
 
 # Download the browsers the e2e tests use
+[working-directory('client')]
 e2e-install:
-    cd client && bunx playwright install chromium
+    bunx playwright install chromium
 
 # Retake the screenshots in assets/screenshots
+[working-directory('client')]
 screenshots: build
-    cd client && SCREENSHOTS=1 bunx playwright test screenshots
+    SCREENSHOTS=1 bunx playwright test screenshots
 
 # Type-check every workspace
 typecheck:
@@ -51,12 +54,12 @@ lint:
 fmt:
     bunx oxfmt
 
-# Everything CI would run, short of the browser tests
-check:
+# Fail if anything isn't formatted
+fmt-check:
     bunx oxfmt --check
-    bunx oxlint
-    just typecheck
-    just test
+
+# Everything CI would run, short of the browser tests
+check: fmt-check lint typecheck test
 
 # Build the production image
 docker-build:

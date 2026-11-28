@@ -86,17 +86,19 @@ export function createTestServer(
     init: {
       method?: string;
       json?: unknown;
+      body?: string;
       cookie?: string;
       headers?: Record<string, string>;
     } = {},
   ): Promise<Response> {
-    const headers: Record<string, string> = { ...init.headers };
+    // What a browser on the app's own pages sends; without it the CSRF check refuses a POST with no body.
+    const headers: Record<string, string> = { origin: "http://localhost", ...init.headers };
     if (init.cookie) headers.cookie = init.cookie;
     if (init.json !== undefined) headers["content-type"] = "application/json";
     return app.request(path, {
       method: init.method ?? (init.json === undefined ? "GET" : "POST"),
       headers,
-      body: init.json === undefined ? undefined : JSON.stringify(init.json),
+      body: init.json === undefined ? init.body : JSON.stringify(init.json),
     });
   }
 

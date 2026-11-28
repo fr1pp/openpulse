@@ -56,6 +56,33 @@ describe("live socket", () => {
     expect(await connect("token=forged").opened).toBe(false);
   });
 
+  test("a cookie that can't be decoded is a 401, not a crash", async () => {
+    const response = await fetch(`http://localhost:${server.port}${LIVE_PATH}`, {
+      headers: { cookie: "token=%E0%A4%A" },
+    });
+    expect(response.status).toBe(401);
+  });
+
+  test("a page on another origin can't open the socket with the visitor's session", async () => {
+    const cookie = await context.signIn(NURSE);
+    const url = `http://localhost:${server.port}${LIVE_PATH}`;
+    const foreign = await fetch(url, { headers: { cookie, origin: "https://evil.example" } });
+    expect(foreign.status).toBe(403);
+    const own = await fetch(url, {
+      headers: { cookie, origin: `https://localhost:${server.port}` },
+    });
+    expect(own.status).toBe(426);
+  });
+
+  test("a body far larger than any request the API takes is refused", async () => {
+    const response = await fetch(`http://localhost:${server.port}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "a".repeat(200_000), password: "x" }),
+    });
+    expect(response.status).toBe(413);
+  });
+
   test("a clinician gets every reading, events and simulator status; a patient only their own readings", async () => {
     const clinician = connect(await context.signIn(NURSE));
     const priya = connect(await context.signInPatient("PS32"));

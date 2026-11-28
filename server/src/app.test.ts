@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createTestServer } from "./testing.ts";
+import { ADMIN, createTestServer } from "./testing.ts";
 
 describe("api", () => {
   const server = createTestServer();
@@ -20,6 +20,41 @@ describe("api", () => {
       expect(response.status).toBe(404);
       expect(await response.json()).toEqual({ error: "Not found" });
     }
+  });
+
+  test("a form on another origin can't sign in or change anything", async () => {
+    const form = { "content-type": "text/plain", origin: "https://evil.example" };
+    const signIn = await server.send("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(ADMIN),
+      headers: form,
+    });
+    expect(signIn.status).toBe(403);
+    expect(signIn.headers.get("set-cookie")).toBeNull();
+    expect(await signIn.json()).toEqual({ error: "You don't have access to that" });
+
+    const reset = await server.send("/api/simulator/reset", {
+      method: "POST",
+      cookie: await server.signIn(ADMIN),
+      headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
+    });
+    expect(reset.status).toBe(403);
+  });
+
+  test("the app's own pages still post when a proxy terminates TLS", async () => {
+    const response = await server.send("/api/auth/logout", {
+      method: "POST",
+      headers: { origin: "https://localhost" },
+    });
+    expect(response.status).toBe(204);
+  });
+
+  test("a large enough response is compressed when the client accepts it", async () => {
+    const response = await server.send("/api/vitals/ward", {
+      cookie: await server.signIn(ADMIN),
+      headers: { "accept-encoding": "gzip" },
+    });
+    expect(response.headers.get("content-encoding")).toBe("gzip");
   });
 
   test("responses carry the default security headers but no content security policy", async () => {

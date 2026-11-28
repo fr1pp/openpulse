@@ -1,4 +1,3 @@
-import { LIVE_PATH } from "@openpulse/shared";
 import type {
   AuthUser,
   ClinicalEvent,
@@ -49,14 +48,9 @@ export function createLiveHub(): LiveHub {
   };
 }
 
-export function isLiveRequest(request: Request): boolean {
-  return new URL(request.url).pathname === LIVE_PATH;
-}
-
 export const liveWebSocket: Bun.WebSocketHandler<LiveSocketData> = {
   open(ws) {
     const { user } = ws.data;
     ws.subscribe(user.role === "clinician" ? WARD_TOPIC : patientTopic(user.id));
   },
-  message() {},
 };

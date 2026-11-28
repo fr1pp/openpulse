@@ -43,6 +43,14 @@ export async function readBody<Schema extends z.ZodType>(
   return result.data;
 }
 
+/**
+ * Whether an `Origin` header names the host this request was sent to. Hosts are compared, not
+ * whole origins: behind a TLS-terminating proxy the request is http while the page is https.
+ */
+export function sameHost(origin: string, requestUrl: string): boolean {
+  return URL.parse(origin)?.host === new URL(requestUrl).host;
+}
+
 export function idParam(c: Context, name: string): number {
   const value = c.req.param(name) ?? "";
   if (!/^[1-9]\d{0,14}$/.test(value)) throw notFound();
