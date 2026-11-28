@@ -131,7 +131,7 @@ function PatientRow({ patient, isAdmin }: { patient: Patient; isAdmin: boolean }
   const name = fullName(patient);
 
   return (
-    <tr className="border-b border-line last:border-0">
+    <tr className="border-b border-line last:border-0 hover:bg-sunken/60">
       <th scope="row" className="px-4 py-3 font-semibold">
         <Button
           data-variant="link"

@@ -171,17 +171,21 @@ export function VitalChart({
             ))}
 
             {(timeAxis ? timeTicks(start, now, Math.max(2, Math.floor(plotWidth / 76))) : []).map(
-              (tick) => (
-                <text
-                  key={tick}
-                  x={x(tick)}
-                  y={height - 6}
-                  textAnchor="middle"
-                  className="fill-ink-2 text-[11px] tabular-nums"
-                >
-                  {range === "7d" ? dayLabel(tick) : clockTime(tick)}
-                </text>
-              ),
+              (tick) => {
+                // A label centred on a tick at the right edge would run off the card.
+                const atEdge = x(tick) > MARGIN.left + plotWidth - 28;
+                return (
+                  <text
+                    key={tick}
+                    x={atEdge ? MARGIN.left + plotWidth + MARGIN.right - 4 : x(tick)}
+                    y={height - 6}
+                    textAnchor={atEdge ? "end" : "middle"}
+                    className="fill-ink-2 text-[11px] tabular-nums"
+                  >
+                    {range === "7d" ? dayLabel(tick) : clockTime(tick)}
+                  </text>
+                );
+              },
             )}
 
             <g clipPath={`url(#${clipId})`}>
