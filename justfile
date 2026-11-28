@@ -31,7 +31,7 @@ e2e: build
 
 # Download the browsers the e2e tests use
 e2e-install:
-    cd client && bunx playwright install chromium webkit
+    cd client && bunx playwright install chromium
 
 # Type-check every workspace
 typecheck:
