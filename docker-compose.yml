@@ -1,33 +1,19 @@
 services:
-
-  client:
-    container_name: openpulse-client
-    build:
-      context: .
-      target: client
+  app:
+    container_name: openpulse
+    build: .
+    environment:
+      # Signs session cookies. Left unset, a new secret is made on each start and sessions end with it.
+      JWT_SECRET: ${JWT_SECRET:-}
+    volumes:
+      - data:/data
     networks:
       - proxy
-      - default
     labels:
       traefik.enable: true
       traefik.http.routers.openpulse.rule: Host(`openpulse.fripp.xyz`)
       traefik.http.routers.openpulse.middlewares: security-headers@file
-    restart: unless-stopped
-
-  server:
-    container_name: openpulse-server
-    build:
-      context: .
-      target: server
-    environment:
-      NODE_ENV: production
-      JWT_SECRET: ${JWT_SECRET:-openpulse-prod-secret}
-      DB_PATH: /data/openpulse.db
-      CLIENT_URL: https://openpulse.fripp.xyz
-    volumes:
-      - data:/data
-    networks:
-      - default
+      traefik.http.services.openpulse.loadbalancer.server.port: 3001
     restart: unless-stopped
 
 volumes:

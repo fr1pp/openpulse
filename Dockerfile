@@ -1,31 +1,33 @@
-# ── Base: install monorepo dependencies ──────────────────────────
-FROM node:22-alpine AS base
-RUN corepack enable
+FROM oven/bun:1.4 AS deps
 WORKDIR /app
-
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
-COPY client/package.json client/
-COPY server/package.json server/
+COPY package.json bun.lock ./
 COPY shared/package.json shared/
-RUN pnpm install --frozen-lockfile
+COPY server/package.json server/
+COPY client/package.json client/
+RUN bun install --frozen-lockfile
 
-COPY shared/ shared/
-COPY client/ client/
-COPY server/ server/
+FROM deps AS build
+COPY tsconfig.base.json ./
+COPY shared shared
+COPY client client
+RUN cd client && bun --bun run build
 
-# ── Client build ─────────────────────────────────────────────────
-FROM base AS client-build
-RUN cd client && npx vite build
-
-# ── Client runtime (nginx) ──────────────────────────────────────
-FROM nginx:alpine AS client
-COPY --from=client-build /app/client/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
-
-# ── Server runtime ──────────────────────────────────────────────
-FROM base AS server
-WORKDIR /app/server
-ENV NODE_ENV=production
+FROM oven/bun:1.4-slim
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=3001 \
+    DB_PATH=/data/openpulse.db \
+    CLIENT_DIST=/app/client/dist
+COPY package.json bun.lock ./
+COPY shared/package.json shared/
+COPY server/package.json server/
+COPY client/package.json client/
+RUN bun install --frozen-lockfile --production --filter '@openpulse/server'
+COPY shared shared
+COPY server/src server/src
+COPY --from=build /app/client/dist client/dist
+VOLUME /data
 EXPOSE 3001
-CMD ["sh", "-c", "npx drizzle-kit push && npx tsx --conditions=@openpulse/source src/index.ts"]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
+  CMD bun -e "fetch('http://localhost:' + process.env.PORT + '/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+CMD ["bun", "server/src/index.ts"]
