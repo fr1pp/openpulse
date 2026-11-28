@@ -15,7 +15,11 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec\.ts/ },
-    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /(a11y|mobile)\.spec\.ts/ },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"] },
+      testMatch: /(a11y|mobile|screenshots)\.spec\.ts/,
+    },
   ],
   webServer: {
     // The real server on a throwaway database, serving the built client: what production runs.

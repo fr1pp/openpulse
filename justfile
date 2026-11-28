@@ -33,6 +33,10 @@ e2e: build
 e2e-install:
     cd client && bunx playwright install chromium
 
+# Retake the screenshots in assets/screenshots
+screenshots: build
+    cd client && SCREENSHOTS=1 bunx playwright test screenshots
+
 # Type-check every workspace
 typecheck:
     bunx tsc -p shared/tsconfig.json

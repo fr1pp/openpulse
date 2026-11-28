@@ -1,118 +1,141 @@
 # openpulse
 
-Remote patient health monitoring platform with real-time vital sign streaming and historical analytics.
+Remote patient monitoring with live vital signs: a ward view for clinicians that sorts itself by clinical urgency, and a plain-language portal for patients.
 
-![openpulse landing page](assets/screenshots/landing-desktop-light.png)
+![The ward, with one patient critical](assets/screenshots/ward-critical-desktop-light.png)
 
-## Project Context
+## Project context
 
 openpulse is the artefact for the BSc (Hons) Computing honours project **"Development and Evaluation of an Open-Source Web-Based Remote Patient Monitoring Platform with Clinically Coherent Interface Design"** at Glasgow Caledonian University, 2025-26.
 
 - **Student:** Matthew Fripp
 - **Supervisor:** Muhammad Ayub Ansari
-- **Second Marker:** Zoe Tieges
+- **Second marker:** Zoe Tieges
 
-This codebase accompanies the final honours project report submitted for BSc Computing, GCU, 2025-26. The report provides full justification for architectural and design decisions, evaluation methodology, and results analysis.
+The honours report describes the version tagged on `main` before the rewrite. This codebase has since been rewritten: the features are the same, but the stack, the simulator's timing model and the visual design are new, so the report's screenshots and dependency list no longer match.
 
-## Architecture Overview
+It is not a medical device. Every patient and reading is simulated.
 
-openpulse is a TypeScript monorepo with three packages:
+## Live demo
 
-- **`client`** - React SPA providing role-differentiated dashboards for clinicians and patients
-- **`server`** - Express REST API with Socket.io real-time broadcasting and Ornstein-Uhlenbeck vital sign simulation
-- **`shared`** - TypeScript type definitions and socket event contracts consumed by both client and server
+**https://openpulse.fripp.xyz**
 
-Clinicians authenticate with email/password to access a live multi-patient dashboard, patient histories with temporal aggregation, and patient management. Patients authenticate via 4-character access code or QR scan to view their own vitals.
-
-## Live Demo
-
-The application is running at **https://openpulse.fripp.xyz**
-
-| Role | Credentials |
-|---|---|
-| Admin | `admin@openpulse.dev` / `password123` |
+| Role      | Sign in with                          |
+| --------- | ------------------------------------- |
+| Admin     | `admin@openpulse.dev` / `password123` |
 | Clinician | `nurse@openpulse.dev` / `password123` |
-| Patient | Access codes: `PS32`, `MW38`, `JO78` |
+| Patient   | Access code `PS32`, `MW38` or `JO78`  |
 
-## Tech Stack
+## What it does
 
-| Layer | Technologies |
-|---|---|
-| Monorepo | pnpm workspaces, TypeScript 5.9, oxlint, oxfmt |
-| Client | React 19, Vite 7, TanStack Router + Query + Table + Form, Recharts 3, Socket.io-client, shadcn/ui (Radix UI + Tailwind CSS 4), Zod 4 |
-| Server | Express 5, Socket.io 4, Drizzle ORM + better-sqlite3 (SQLite), bcryptjs + jsonwebtoken (JWT auth), Zod 4 |
-| Shared | Pure TypeScript types - no runtime dependencies |
-| Testing | Vitest 4 (unit/integration), Playwright + axe-core (E2E + WCAG 2.1 AA accessibility) |
+- **Ward.** Every patient's latest heart rate, blood pressure, oxygen saturation and temperature, each judged against clinical thresholds, with a sparkline of the last hour. The most urgent patient is first. Filter by status, search by name or condition.
+- **Events.** Threshold crossings and readings unusual for that patient arrive as they happen.
+- **Patient page.** Four panels share one time range (1 hour to 7 days) and draw each reading over its normal, concerning and critical bands. Every chart has a table view and can be read with the arrow keys.
+- **Records.** Add, edit and remove patients (admins), and hand out the access card: a 4-character code and a QR code that signs the patient in.
+- **Patient portal.** Patients sign in with their code or by scanning their card, and see their own readings in plain words.
+- **Simulator.** Drives the demo ward. Pause it, speed it up to 60×, and run a clinical scenario (bradycardia, fever spike, desaturation, hypertensive crisis) on any patient.
 
-## Prerequisites
+Status is never shown by colour alone: each level has its own icon and label. Light and dark themes follow the device or the menu.
 
-- **Node.js** >= 22
-- **pnpm** >= 10.33.0
+## Architecture
 
-## Getting Started
+A Bun workspace with three packages:
+
+| Package  | What it is                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| `shared` | The contract: vital and threshold logic, Zod schemas, history bucketing and the live message types   |
+| `server` | Hono on Bun. REST API, a WebSocket that pushes readings and events, SQLite storage and the simulator |
+| `client` | React single-page app built with Vite, with every control a [ui-sdk](https://ui-sdk.dev) component   |
+
+One server process serves the API, the WebSocket and the built client, so production is a single container.
+
+**Live data.** The server pushes each reading over a WebSocket at `/api/live`. Clinicians receive the whole ward; a patient's socket receives only their own readings and no events. The client writes each message straight into its TanStack Query cache, so the ward, the charts and the event feed update without polling, and refetches what it missed after a reconnect.
+
+**Simulator.** Each vital is an Ornstein–Uhlenbeck process around the patient's own baseline, with coupling between vitals (a fall in SpO₂ raises heart rate, for example). One reading covers two simulated minutes. Speed shortens the real time between readings, and scenarios last a fixed number of simulated minutes, so a scenario plays out the same way at any speed, only faster. On startup the server fills the gap since the last stored reading, up to 7 days.
+
+**Access.** Sessions are a signed, HTTP-only cookie. Clinician routes, admin-only routes and each patient's own data are enforced on the server. Failed sign-ins are rate limited per address.
+
+## Stack
+
+| Layer   | Uses                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------ |
+| Runtime | Bun 1.4 (package manager, server runtime, SQLite, password hashing, backend test runner)         |
+| Server  | Hono 4, `bun:sqlite`, Zod 4                                                                      |
+| Client  | React 19, Vite 8, TanStack Router and Query, ui-sdk, Tailwind CSS 4, Zod 4                       |
+| Charts  | SVG drawn in the app, no chart library                                                           |
+| Tooling | TypeScript 7, oxlint, oxfmt, just                                                                |
+| Testing | `bun test` (shared, server), Vitest with Testing Library (client), Playwright with axe (browser) |
+
+## Getting started
+
+You need [Bun](https://bun.sh) 1.4 or newer and [just](https://just.systems). Node.js 22 or newer is also needed for the client's dev server, tests and browser tests.
 
 ```bash
-# Install dependencies
-pnpm install
-
-# Seed the database (creates SQLite DB, seed patients, 7-day history backfill)
-pnpm db:seed
-
-# Start both client and server in development mode
-pnpm dev
+just install   # install dependencies
+just dev       # API on :3001, client on http://localhost:5173
 ```
 
-The client runs at `https://localhost:5173` and the server at `http://localhost:3000`.
+The first start creates `server/openpulse.db`, seeds two clinicians and nine patients, and generates a week of history.
 
-## Available Scripts
+The QR scanner needs a secure context: it works on `localhost`, and on HTTPS anywhere else.
 
-| Command | Description |
-|---|---|
-| `pnpm dev` | Run client and server in parallel |
-| `pnpm dev:client` | Run client only |
-| `pnpm dev:server` | Run server only |
-| `pnpm build` | Build all packages |
-| `pnpm db:push` | Push Drizzle schema to SQLite |
-| `pnpm db:seed` | Seed database with patients and history |
-| `pnpm typecheck` | Type-check all packages |
-| `pnpm test` | Run Vitest tests |
-| `pnpm test:coverage` | Tests with coverage |
-| `pnpm test:e2e` | Playwright E2E tests |
-| `pnpm lint` | Lint with oxlint |
-| `pnpm format` | Format with oxfmt |
+## Commands
 
-## Project Structure
+| Command             | What it does                                                 |
+| ------------------- | ------------------------------------------------------------ |
+| `just dev`          | Run the API and the client dev server together               |
+| `just build`        | Build the client into `client/dist`                          |
+| `just start`        | Build, then serve everything from one process on :3001       |
+| `just test`         | Unit and component tests for all three packages              |
+| `just e2e`          | Browser tests against a built app (`just e2e-install` first) |
+| `just typecheck`    | Type-check every package                                     |
+| `just lint`         | Lint with oxlint                                             |
+| `just fmt`          | Format with oxfmt                                            |
+| `just check`        | Format check, lint, type-check and tests                     |
+| `just screenshots`  | Retake the screenshots in `assets/screenshots`               |
+| `just docker-build` | Build the production image                                   |
 
+## Configuration
+
+The server reads these environment variables:
+
+| Variable       | Default                      | Purpose                                                                                                                      |
+| -------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`         | `3001`                       | Port to listen on                                                                                                            |
+| `DB_PATH`      | `./openpulse.db`             | SQLite database file                                                                                                         |
+| `JWT_SECRET`   | a fixed value in development | Signs session cookies. In production, set it: left unset, a random one is made on each start and sessions end with a restart |
+| `CLIENT_DIST`  | `../client/dist`             | Built client to serve. Skipped when the folder has no `index.html`                                                           |
+| `HISTORY_DAYS` | `7`                          | Days of readings to keep and to backfill                                                                                     |
+| `NODE_ENV`     |                              | `production` marks the session cookie `Secure`                                                                               |
+
+## Deployment
+
+```bash
+docker compose up -d --build
 ```
-openpulse/
-├── client/                  React frontend (@openpulse/client)
-│   └── src/
-│       ├── api/             API client functions
-│       ├── components/      UI components (charts, dashboard, auth, portal)
-│       ├── hooks/           Socket and vitals streaming hooks
-│       ├── lib/             Utilities, clinical thresholds
-│       ├── routes/          File-based route definitions
-│       ├── styles/          Tailwind CSS
-│       └── test/            Test setup
-├── server/                  Express backend (@openpulse/server)
-│   └── src/
-│       ├── db/              Drizzle schema, seed script
-│       ├── lib/             Server utilities
-│       ├── middleware/       JWT auth, role-based access control
-│       ├── routes/          REST API handlers
-│       ├── simulator/       OU engine, baselines, scenarios
-│       └── socket/          Socket.io rooms and broadcasting
-├── shared/                  Shared types (@openpulse/shared)
-│   └── src/                 Type definitions and contracts
-├── pnpm-workspace.yaml
-├── tsconfig.base.json
-├── .oxlintrc.json
-└── .oxfmtrc.json
-```
+
+`docker-compose.yml` runs the single container behind Traefik on the external `proxy` network and keeps the database in the `data` volume at `/data`. Set `JWT_SECRET` in the environment or an `.env` file beside it.
+
+A database created by the previous version is upgraded in place: patients and clinicians are kept, and stored readings are replaced by a fresh week of history.
 
 ## Testing
 
-Unit and integration tests use Vitest. E2E tests use Playwright with axe-core for WCAG 2.1 AA accessibility auditing. See package READMEs for details.
+- **`shared` and `server`** run under `bun test`: threshold boundaries, schemas, the simulator's maths and scenarios with a seeded random source, database migrations, every route's access rules, and the WebSocket against a real server.
+- **`client`** runs under Vitest in jsdom: chart maths, the reconnecting socket, the cache bridge, and the whole app rendered at a route against a mocked API. These include ui-sdk agent tests, which check that every control has a name and that an assistant can operate the forms, and is refused the destructive actions until a person agrees.
+- **Browser tests** run in Playwright against the real server with the built client, on desktop and phone sizes: sign-in for both roles, the ward, charts, records, a scenario arriving live over the WebSocket, and axe audits (WCAG 2.1 A and AA) of every page in both themes.
+
+## Screenshots
+
+|                                                               |                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Patient page](assets/screenshots/patient-desktop-light.png) | ![Patient page, dark](assets/screenshots/patient-desktop-dark.png) |
+| ![Simulator](assets/screenshots/simulator-desktop-light.png)  | ![Records](assets/screenshots/records-desktop-light.png)           |
+
+<p>
+  <img src="assets/screenshots/ward-mobile-light.png" alt="The ward on a phone" width="240" />
+  <img src="assets/screenshots/portal-mobile-light.png" alt="The patient portal on a phone" width="240" />
+  <img src="assets/screenshots/patient-sign-in-mobile-dark.png" alt="Patient sign-in on a phone, dark" width="240" />
+</p>
 
 ## Licence
 
