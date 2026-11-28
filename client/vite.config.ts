@@ -8,7 +8,12 @@ const server = process.env.OPENPULSE_SERVER ?? "http://localhost:3001";
 export default defineConfig({
   plugins: [
     // The router plugin has to run before React's so it sees the route files first.
-    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    tanstackRouter({
+      target: "react",
+      autoCodeSplitting: true,
+      // Tests sit beside the routes they exercise and aren't routes themselves.
+      routeFileIgnorePattern: "\\.test\\.",
+    }),
     react(),
     tailwindcss(),
   ],
