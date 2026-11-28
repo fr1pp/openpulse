@@ -28,9 +28,11 @@
   },
   "overrides": [
     {
-      "files": ["**/*.test.ts", "**/*.test.tsx", "client/e2e/**"],
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/test/**", "client/e2e/**"],
       "rules": {
-        "no-console": "off"
+        "no-console": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "no-underscore-dangle": "off"
       }
     }
   ],

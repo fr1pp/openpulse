@@ -1,0 +1,505 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/react/agent";
+import { beforeEach, describe, expect, test } from "vitest";
+
+import { fail, mockApi, renderApp } from "@/test/app.tsx";
+import {
+  admin,
+  detail,
+  member,
+  patients,
+  patientUser,
+  scenarios,
+  simulator,
+  ward,
+} from "@/test/fixtures.ts";
+
+let approve = false;
+const agent = createAgent({ allow: (step) => !step.confirm || approve });
+
+beforeEach(() => {
+  approve = false;
+});
+
+const signedOut = { "GET /auth/me": () => fail(401, "Sign in to continue") };
+
+function clinicianApi(user = admin, extra: Record<string, (body: unknown) => unknown> = {}) {
+  return mockApi({
+    "GET /auth/me": () => user,
+    "GET /patients": () => patients,
+    "GET /vitals/ward": () => ward,
+    "GET /events": () => [],
+    "GET /simulator": () => simulator,
+    "GET /simulator/scenarios": () => scenarios,
+    ...extra,
+  });
+}
+
+function visibleComponents() {
+  return agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
+}
+
+function expectEveryComponentNamed() {
+  const components = visibleComponents();
+  for (const entry of components) {
+    expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  }
+  return components.map((entry) => entry.label);
+}
+
+describe("clinician sign-in", () => {
+  test("the form names its fields and its submit button", async () => {
+    mockApi(signedOut);
+    renderApp("/login");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+    expect(screen.getByLabelText("Email address").getAttribute("type")).toBe("email");
+    expect(screen.getByLabelText("Password").getAttribute("type")).toBe("password");
+    const submit = screen.getByRole("button", { name: "Sign in" });
+    expect(submit.getAttribute("type")).toBe("submit");
+    expect(submit.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  test("submitting empty asks for both fields and sends nothing", async () => {
+    const calls = mockApi(signedOut);
+    renderApp("/login");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Enter your email address.")).toBeTruthy();
+    expect(screen.getByText("Enter your password.")).toBeTruthy();
+    expect(calls.filter((call) => call.key.startsWith("POST"))).toEqual([]);
+  });
+
+  test("a rejected sign-in shows the server's message", async () => {
+    mockApi({
+      ...signedOut,
+      "POST /auth/login": () => fail(401, "Incorrect email or password"),
+    });
+    renderApp("/login");
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Email address"), "nurse@openpulse.dev");
+    await user.type(screen.getByLabelText("Password"), "wrong{Enter}");
+
+    const alert = await screen.findByText("Incorrect email or password");
+    expect(alert.getAttribute("role")).toBe("alert");
+  });
+
+  test("the Show password button reveals the password", async () => {
+    mockApi(signedOut);
+    renderApp("/login");
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Password"), "secret");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+
+    expect(screen.getByLabelText("Password").getAttribute("type")).toBe("text");
+  });
+
+  test("a demo account signs in and lands on the ward", async () => {
+    let signedIn = false;
+    const calls = mockApi({
+      "GET /auth/me": () => (signedIn ? admin : fail(401, "Sign in to continue")),
+      "POST /auth/login": () => {
+        signedIn = true;
+        return admin;
+      },
+      "GET /patients": () => patients,
+      "GET /vitals/ward": () => ward,
+      "GET /events": () => [],
+    });
+    const { router } = renderApp("/login");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /Use demo admin/ }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Ward" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/dashboard");
+    expect(calls.find((call) => call.key === "POST /auth/login")?.body).toEqual({
+      email: "admin@openpulse.dev",
+      password: "password123",
+    });
+  });
+
+  test("an agent can fill in the form and sign in, without reading the password", async () => {
+    const calls = mockApi({ ...signedOut, "POST /auth/login": () => fail(401, "Incorrect") });
+    renderApp("/login");
+    await screen.findByLabelText("Email address");
+
+    const labels = expectEveryComponentNamed();
+    for (const label of ["Email address", "Password", "Sign in"]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label);
+    }
+    const password = visibleComponents().find((entry) => entry.label === "Password");
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Email address", action: "setValue", args: ["nurse@openpulse.dev"] },
+        { ref: "Password", action: "setValue", args: ["password123"] },
+        { ref: "Sign in", action: "press" },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "POST /auth/login")?.body).toEqual({
+        email: "nurse@openpulse.dev",
+        password: "password123",
+      }),
+    );
+    expect(JSON.stringify(password)).not.toContain("password123");
+    expect(JSON.stringify(agent.snapshot())).not.toContain("password123");
+  });
+});
+
+describe("access rules", () => {
+  test("a signed-out visitor to the ward is sent to sign in, and back afterwards", async () => {
+    mockApi(signedOut);
+    const { router } = renderApp("/dashboard?status=critical");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/login");
+    expect(router.state.location.search).toEqual({ redirect: "/dashboard?status=critical" });
+  });
+
+  test("a patient can't open the clinician pages", async () => {
+    mockApi({ "GET /auth/me": () => patientUser });
+    const { router } = renderApp("/patients");
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
+  test("a clinician can't open the patient portal", async () => {
+    mockApi({ "GET /auth/me": () => admin });
+    const { router } = renderApp("/portal");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "See your readings" }),
+    ).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/portal/login");
+  });
+
+  test("an unknown address shows the not-found page", async () => {
+    mockApi(signedOut);
+    renderApp("/nowhere");
+    expect(await screen.findByRole("heading", { name: "No signal on this page" })).toBeTruthy();
+  });
+});
+
+describe("ward", () => {
+  const rowNames = () =>
+    within(screen.getByRole("region", { name: "Patients" }))
+      .getAllByRole("listitem")
+      .map((row) => within(row).getByRole("link").textContent);
+
+  test("lists patients most urgent first, with the summary to match", async () => {
+    clinicianApi();
+    renderApp("/dashboard");
+
+    await screen.findByRole("link", { name: "Marcus Williams" });
+    expect(rowNames()).toEqual(["Marcus Williams", "Priya Sharma", "Liam Torres"]);
+    expect(screen.getByText(/1 patient needs attention now/)).toBeTruthy();
+
+    const marcus = screen.getByRole("link", { name: "Marcus Williams" }).closest("li")!;
+    expect(marcus.getAttribute("data-status")).toBe("critical");
+    expect(within(marcus).getByText("88")).toBeTruthy();
+    expect(within(marcus).getByText("critical")).toBeTruthy();
+  });
+
+  test("the status filter narrows the list and is kept in the address", async () => {
+    clinicianApi();
+    const { router } = renderApp("/dashboard");
+    const user = userEvent.setup();
+    await screen.findByRole("link", { name: "Marcus Williams" });
+
+    await user.click(screen.getByRole("radio", { name: "Concerning 1" }));
+
+    expect(rowNames()).toEqual(["Priya Sharma"]);
+    await waitFor(() => expect(router.state.location.search).toEqual({ status: "concerning" }));
+  });
+
+  test("the address restores the filter, search and sort", async () => {
+    clinicianApi();
+    renderApp("/dashboard?q=ar&sort=name");
+
+    await screen.findByRole("link", { name: "Marcus Williams" });
+    expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search patients" }).value).toBe(
+      "ar",
+    );
+    expect(rowNames()).toEqual(["Priya Sharma", "Marcus Williams"]);
+  });
+
+  test("a search with no match offers a way back", async () => {
+    clinicianApi();
+    renderApp("/dashboard");
+    const user = userEvent.setup();
+    await screen.findByRole("link", { name: "Marcus Williams" });
+
+    await user.type(screen.getByRole("searchbox", { name: "Search patients" }), "zzz");
+    expect(screen.getByText("No patients match")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Show all patients" }));
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  test("an agent can find the ward's controls and filter it", async () => {
+    clinicianApi();
+    renderApp("/dashboard");
+    await screen.findByRole("link", { name: "Marcus Williams" });
+
+    const labels = expectEveryComponentNamed();
+    for (const label of [
+      "Filter by status",
+      "Search patients",
+      "Sort patients",
+      "Marcus Williams",
+    ]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label);
+    }
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Search patients", action: "setValue", args: ["asthma"] },
+        { ref: "Sort patients", action: "setValue", args: ["Name"] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    await waitFor(() => expect(rowNames()).toEqual(["Marcus Williams"]));
+  });
+});
+
+describe("patient records", () => {
+  test("only an admin sees the controls that add and remove patients", async () => {
+    clinicianApi(member);
+    renderApp("/patients");
+
+    await screen.findByRole("link", { name: "Priya Sharma" });
+    expect(screen.getByRole("button", { name: "Edit Priya Sharma" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Access card for Priya Sharma" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add patient" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove Priya Sharma" })).toBeNull();
+  });
+
+  test("the Name header reverses the order", async () => {
+    clinicianApi();
+    renderApp("/patients");
+    const user = userEvent.setup();
+    await screen.findByRole("link", { name: "Priya Sharma" });
+    const names = () =>
+      screen.getAllByRole("rowheader").map((cell) => within(cell).getByRole("link").textContent);
+
+    expect(names()).toEqual(["Liam Torres", "Marcus Williams", "Priya Sharma"]);
+    expect(screen.getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe(
+      "ascending",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Name" }));
+
+    expect(names()).toEqual(["Priya Sharma", "Marcus Williams", "Liam Torres"]);
+    expect(screen.getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe(
+      "descending",
+    );
+  });
+
+  test("removing asks first: Cancel keeps the patient, confirming removes them", async () => {
+    const calls = clinicianApi(admin, {
+      "DELETE /patients/2": () => new Response(null, { status: 204 }),
+    });
+    renderApp("/patients");
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole("button", { name: "Remove Marcus Williams" });
+
+    await user.click(trigger);
+    const question = await screen.findByRole("alertdialog", { name: "Remove Marcus Williams?" });
+    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(calls.some((call) => call.key.startsWith("DELETE"))).toBe(false);
+    expect(trigger).toBe(document.activeElement);
+
+    await user.click(trigger);
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Remove patient",
+      }),
+    );
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /patients/2")).toBe(true));
+  });
+
+  test("an agent needs the person's say-so before it removes a patient", async () => {
+    const calls = clinicianApi(admin, {
+      "DELETE /patients/3": () => new Response(null, { status: 204 }),
+    });
+    renderApp("/patients");
+    await screen.findByRole("button", { name: "Remove Liam Torres" });
+    expectEveryComponentNamed();
+
+    const remove = {
+      steps: [{ ref: "Remove Liam Torres", action: "press", args: ["Remove patient"] }],
+    };
+    expect((await agent.act(remove)).ok).toBe(false);
+    expect(calls.some((call) => call.key.startsWith("DELETE"))).toBe(false);
+
+    approve = true;
+    const result = await agent.act(remove);
+    expect(result.ok, result.error?.message).toBe(true);
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /patients/3")).toBe(true));
+  });
+
+  test("the access card shows the code and offers a new one only to admins", async () => {
+    clinicianApi(admin, { "GET /patients/1": () => detail(patients[0]!) });
+    renderApp("/patients");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Access card for Priya Sharma" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Access card for Priya Sharma" });
+    expect(await within(dialog).findByText("PS32")).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Copy code" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Print card" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "New code" })).toBeTruthy();
+  });
+});
+
+describe("simulator", () => {
+  test("the switch pauses the simulation", async () => {
+    const calls = clinicianApi(admin, {
+      "POST /simulator/pause": () => ({ ...simulator, running: false }),
+    });
+    renderApp("/simulator");
+    const user = userEvent.setup();
+    const running = await screen.findByRole("switch", { name: "Simulation running" });
+    await waitFor(() => expect(running.getAttribute("aria-checked")).toBe("true"));
+
+    running.focus();
+    await user.keyboard(" ");
+
+    await waitFor(() =>
+      expect(calls.some((call) => call.key === "POST /simulator/pause")).toBe(true),
+    );
+    await waitFor(() => expect(running.getAttribute("aria-checked")).toBe("false"));
+  });
+
+  test("each patient has their own scenario menu and reset button", async () => {
+    const calls = clinicianApi(admin, {
+      "POST /simulator/scenario": () => simulator,
+      "POST /simulator/reset": () => simulator,
+    });
+    renderApp("/simulator");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Scenario for Marcus Williams" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Fever spike/ }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "POST /simulator/scenario")?.body).toEqual({
+        patientId: 2,
+        scenarioId: "feverSpike",
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Reset Priya Sharma" }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "POST /simulator/reset")?.body).toEqual({
+        patientId: 1,
+      }),
+    );
+  });
+
+  test("an agent can change the speed, and resetting everyone needs approval", async () => {
+    const calls = clinicianApi(admin, {
+      "POST /simulator/speed": (body) => ({ ...simulator, ...(body as { speed: number }) }),
+      "POST /simulator/reset": () => simulator,
+    });
+    renderApp("/simulator");
+    await screen.findByRole("button", { name: "Scenario for Marcus Williams" });
+
+    const labels = expectEveryComponentNamed();
+    for (const label of ["Simulation running", "Speed", "Reset all patients"]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label);
+    }
+
+    const speed = await agent.act({ steps: [{ ref: "Speed", action: "setValue", args: [24] }] });
+    expect(speed.ok, speed.error?.message).toBe(true);
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "POST /simulator/speed")?.body).toEqual({
+        speed: 24,
+      }),
+    );
+
+    const reset = {
+      steps: [{ ref: "Reset all patients", action: "press", args: ["Reset everyone"] }],
+    };
+    expect((await agent.act(reset)).ok).toBe(false);
+    expect(calls.some((call) => call.key === "POST /simulator/reset")).toBe(false);
+    approve = true;
+    expect((await agent.act(reset)).ok).toBe(true);
+    await waitFor(() =>
+      expect(calls.some((call) => call.key === "POST /simulator/reset")).toBe(true),
+    );
+  });
+});
+
+describe("patient portal", () => {
+  test("typing a full code signs the patient in", async () => {
+    let signedIn = false;
+    const calls = mockApi({
+      "GET /auth/me": () => (signedIn ? patientUser : fail(401, "Sign in to continue")),
+      "POST /auth/patient-login": () => {
+        signedIn = true;
+        return patientUser;
+      },
+      "GET /vitals/1/latest": () => null,
+      "GET /vitals/1/history": () => [],
+    });
+    const { router } = renderApp("/portal/login");
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Access code"), "ps32");
+
+    await waitFor(() =>
+      expect(calls.find((call) => call.key === "POST /auth/patient-login")?.body).toEqual({
+        code: "PS32",
+      }),
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: /, Priya$/ })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/portal");
+  });
+
+  test("a code in the link signs in without another press", async () => {
+    const calls = mockApi({
+      ...signedOut,
+      "POST /auth/patient-login": () => fail(401, "That code wasn't recognised"),
+    });
+    renderApp("/portal/login?code=mw38");
+
+    expect(await screen.findByText("That code wasn't recognised")).toBeTruthy();
+    expect(calls.filter((call) => call.key === "POST /auth/patient-login")).toEqual([
+      { key: "POST /auth/patient-login", body: { code: "MW38" } },
+    ]);
+  });
+
+  test("the portal speaks plainly and scopes every panel with one range", async () => {
+    const calls = mockApi({
+      "GET /auth/me": () => patientUser,
+      "GET /vitals/1/latest": () => ward[1]!.latest,
+      "GET /vitals/1/history": () => [],
+    });
+    renderApp("/portal");
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { level: 3, name: "Heartbeat" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Oxygen" })).toBeTruthy();
+    expect(await screen.findByText("Outside the safe range. Tell your care team")).toBeTruthy();
+
+    await user.click(screen.getByRole("radio", { name: "Last 24 hours" }));
+    await waitFor(() =>
+      expect(calls.filter((call) => call.key === "GET /vitals/1/history")).toHaveLength(2),
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Tables" }));
+    expect(await screen.findByRole("region", { name: "Heart rate readings table" })).toBeTruthy();
+  });
+});

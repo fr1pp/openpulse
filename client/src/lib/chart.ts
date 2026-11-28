@@ -1,0 +1,141 @@
+import { LIMITS } from "@openpulse/shared";
+import type { HistoryPoint, VitalKey } from "@openpulse/shared";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** The y-range each vital is drawn on. It grows when readings fall outside it. */
+const BASE_DOMAIN: Record<VitalKey, [number, number]> = {
+  heartRate: [40, 140],
+  bpSystolic: [70, 190],
+  bpDiastolic: [40, 120],
+  spo2: [84, 100],
+  temperature: [34.5, 39.5],
+};
+
+export interface PlotPoint {
+  time: number;
+  avg: number;
+  min: number;
+  max: number;
+}
+
+export function plotPoints(history: readonly HistoryPoint[], key: VitalKey): PlotPoint[] {
+  const points: PlotPoint[] = [];
+  for (const point of history) {
+    const stat = point[key];
+    if (stat) points.push({ time: new Date(point.at).getTime(), ...stat });
+  }
+  return points;
+}
+
+export function yDomain(key: VitalKey, points: readonly PlotPoint[]): [number, number] {
+  let [low, high] = BASE_DOMAIN[key];
+  const step = key === "temperature" ? 0.5 : 5;
+  for (const point of points) {
+    if (point.min < low) low = Math.floor(point.min / step) * step;
+    if (point.max > high) high = Math.ceil(point.max / step) * step;
+  }
+  return [low, high];
+}
+
+/** Thresholds are the y values worth a gridline: they are what a reading is judged against. */
+export function yTicks(key: VitalKey, [low, high]: [number, number]): number[] {
+  const ticks = Object.values(LIMITS[key]).filter(
+    (value): value is number => value !== null && value > low && value < high,
+  );
+  return ticks.length >= 3 ? ticks : [...new Set([low, ...ticks, high])].toSorted((a, b) => a - b);
+}
+
+/** Drops labels that would print over a neighbour. The gridlines themselves all stay. */
+export function spacedLabels(
+  ticks: readonly number[],
+  position: (tick: number) => number,
+  minGap: number,
+): Set<number> {
+  const kept: number[] = [];
+  for (const tick of ticks) {
+    if (kept.every((other) => Math.abs(position(other) - position(tick)) >= minGap))
+      kept.push(tick);
+  }
+  return new Set(kept);
+}
+
+export function scale(
+  [d0, d1]: readonly [number, number],
+  [r0, r1]: readonly [number, number],
+): (value: number) => number {
+  const ratio = d1 === d0 ? 0 : (r1 - r0) / (d1 - d0);
+  return (value) => r0 + (value - d0) * ratio;
+}
+
+const TICK_STEPS = [
+  5 * MINUTE,
+  10 * MINUTE,
+  15 * MINUTE,
+  30 * MINUTE,
+  HOUR,
+  2 * HOUR,
+  3 * HOUR,
+  6 * HOUR,
+  12 * HOUR,
+  DAY,
+  2 * DAY,
+];
+
+/** Tick times on round local-clock boundaries, at most `maxCount` of them. */
+export function timeTicks(start: number, end: number, maxCount: number): number[] {
+  const span = end - start;
+  const step = TICK_STEPS.find((candidate) => span / candidate <= maxCount) ?? 2 * DAY;
+  const offset = new Date(start).getTimezoneOffset() * MINUTE;
+  const first = Math.ceil((start - offset) / step) * step + offset;
+  const ticks: number[] = [];
+  for (let time = first; time <= end; time += step) ticks.push(time);
+  return ticks;
+}
+
+/**
+ * Runs of points with no gap longer than `maxGap` between neighbours. A line is drawn per run,
+ * so time the monitor was offline shows as a break instead of an invented slope.
+ */
+export function segments(points: readonly PlotPoint[], maxGap: number): PlotPoint[][] {
+  const runs: PlotPoint[][] = [];
+  let current: PlotPoint[] = [];
+  for (const point of points) {
+    const previous = current.at(-1);
+    if (previous && point.time - previous.time > maxGap) {
+      runs.push(current);
+      current = [];
+    }
+    current.push(point);
+  }
+  if (current.length > 0) runs.push(current);
+  return runs;
+}
+
+type XY = readonly [number, number];
+const fixed = (value: number) => Math.round(value * 10) / 10;
+
+export function linePath(points: readonly XY[]): string {
+  return points
+    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${fixed(x)},${fixed(y)}`)
+    .join("");
+}
+
+export function areaPath(upper: readonly XY[], lower: readonly XY[]): string {
+  if (upper.length === 0) return "";
+  return `${linePath(upper)}${linePath(lower.toReversed()).replace("M", "L")}Z`;
+}
+
+export function nearestIndex(points: readonly PlotPoint[], time: number): number {
+  if (points.length === 0) return -1;
+  let low = 0;
+  let high = points.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (points[middle]!.time <= time) low = middle;
+    else high = middle;
+  }
+  return time - points[low]!.time <= points[high]!.time - time ? low : high;
+}

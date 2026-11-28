@@ -9,7 +9,6 @@ coverage
 .env
 .env.*
 
-client/src/routeTree.gen.ts
 .tanstack
 
 playwright-report/
