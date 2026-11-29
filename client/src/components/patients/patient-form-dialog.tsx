@@ -1,6 +1,5 @@
 import { fullName, GENDERS, patientInputSchema } from "@openpulse/shared";
 import type { Patient, PatientDetail } from "@openpulse/shared";
-import { Button } from "@ui-sdk/react/button";
 import { DateInput } from "@ui-sdk/react/date-input";
 import {
   Dialog,
@@ -21,7 +20,6 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import { toast } from "@ui-sdk/react/toast";
-import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode, SubmitEventHandler } from "react";
 
@@ -29,8 +27,10 @@ import { ApiFailure, errorMessage } from "@/lib/api.ts";
 import { capitalize } from "@/lib/format.ts";
 import { useCreatePatient, useUpdatePatient } from "@/lib/queries.ts";
 
-import { ErrorNote } from "./page.tsx";
-import { Tip } from "./tip.tsx";
+import { DialogActions, SubmitButton } from "../ui/actions.tsx";
+import { ErrorNote } from "../ui/feedback.tsx";
+import { FieldPair, Form } from "../ui/form.tsx";
+import { Tip } from "../ui/tip.tsx";
 
 const GENDER_ITEMS = GENDERS.map((value) => ({ value, label: capitalize(value) }));
 
@@ -61,7 +61,7 @@ export function PatientFormDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen} presentation="auto">
       {tip ? <Tip label={tip}>{opener}</Tip> : opener}
-      <DialogContent className="w-[min(30rem,calc(100vw-2rem))]">
+      <DialogContent>
         <DialogTitle>{patient ? `Edit ${fullName(patient)}` : "Add a patient"}</DialogTitle>
         <DialogDescription>
           {patient
@@ -134,9 +134,9 @@ function PatientForm({
   const error = (field: string) => errors[field] && <FieldError match>{errors[field]}</FieldError>;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <Form onSubmit={onSubmit} noValidate>
       {failure && <ErrorNote>{failure}</ErrorNote>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <FieldPair>
         <Field name="firstName" invalid={invalid("firstName")}>
           <FieldLabel>First name</FieldLabel>
           <Input
@@ -157,8 +157,8 @@ function PatientForm({
           />
           {error("lastName")}
         </Field>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      </FieldPair>
+      <FieldPair>
         <Field name="dateOfBirth" invalid={invalid("dateOfBirth")}>
           <FieldLabel>Date of birth</FieldLabel>
           <DateInput
@@ -192,7 +192,7 @@ function PatientForm({
           </Select>
           {error("gender")}
         </Field>
-      </div>
+      </FieldPair>
       <Field name="primaryCondition" invalid={invalid("primaryCondition")}>
         <FieldLabel>Primary condition</FieldLabel>
         <Input
@@ -204,13 +204,10 @@ function PatientForm({
         <FieldDescription>Optional. Shown beside the name on the ward.</FieldDescription>
         {error("primaryCondition")}
       </Field>
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
+      <DialogActions>
         <DialogClose>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid" disabled={pending} focusableWhenDisabled>
-          {pending && <LoaderCircle className="animate-spin" />}
-          {patient ? "Save changes" : "Add patient"}
-        </Button>
-      </div>
-    </form>
+        <SubmitButton pending={pending}>{patient ? "Save changes" : "Add patient"}</SubmitButton>
+      </DialogActions>
+    </Form>
   );
 }

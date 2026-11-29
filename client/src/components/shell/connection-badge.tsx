@@ -17,7 +17,7 @@ const DOT: Record<LiveStatus, string> = {
   reconnecting: "bg-concerning",
 };
 
-export function ConnectionBadge({ className }: { className?: string }) {
+export function ConnectionBadge() {
   const { status, lastMessageAt } = useLiveStatus();
   const now = useNow(10_000);
   const detail =
@@ -30,7 +30,7 @@ export function ConnectionBadge({ className }: { className?: string }) {
   return (
     <output
       title={detail}
-      className={cx("inline-flex items-center gap-2 text-xs font-semibold text-ink-2", className)}
+      className="me-2 inline-flex items-center gap-2 text-xs font-semibold text-ink-2"
     >
       <span aria-hidden="true" className={cx("size-2 rounded-full", DOT[status])} />
       {LABEL[status]}

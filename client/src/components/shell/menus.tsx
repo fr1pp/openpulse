@@ -21,7 +21,7 @@ import { initials } from "@/lib/format.ts";
 import { useSignOut } from "@/lib/queries.ts";
 import { colorScheme } from "@/lib/theme.ts";
 
-import { Tip } from "./tip.tsx";
+import { Tip } from "../ui/tip.tsx";
 
 const SCHEMES = [
   { value: "system", label: "Match device", icon: Monitor },

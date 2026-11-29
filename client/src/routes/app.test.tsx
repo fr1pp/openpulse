@@ -114,7 +114,7 @@ describe("clinician sign-in", () => {
     const { router } = renderApp("/login");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: /Use demo admin/ }));
+    await user.click(await screen.findByRole("button", { name: "Use demo Admin" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Ward" })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/dashboard");
@@ -545,7 +545,39 @@ describe("patient portal", () => {
       expect(calls.filter((call) => call.key === "GET /vitals/1/history")).toHaveLength(2),
     );
 
-    await user.click(screen.getByRole("radio", { name: "Tables" }));
-    expect(await screen.findByRole("region", { name: "Heart rate readings table" })).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(await screen.findByRole("region", { name: "Readings table" })).toBeTruthy();
+  });
+
+  test("the table has one row per period with all four measures, and marks what is out of range", async () => {
+    const stat = (avg: number) => ({ min: avg, avg, max: avg });
+    mockApi({
+      "GET /auth/me": () => patientUser,
+      "GET /vitals/1/latest": () => ward[1]!.latest,
+      "GET /vitals/1/history": () => [
+        {
+          at: "2026-01-05T10:00:00.000Z",
+          count: 1,
+          heartRate: stat(72),
+          bpSystolic: stat(148),
+          bpDiastolic: stat(84),
+          spo2: stat(88),
+          temperature: stat(36.6),
+        },
+      ],
+    });
+    renderApp("/portal?range=1d&view=table");
+
+    const table = await screen.findByRole("region", { name: "Readings table" });
+    const [heads, row] = await within(table).findAllByRole("row");
+    expect(within(heads!).getAllByRole("columnheader")).toHaveLength(5);
+    const cells = within(row!).getAllByRole("cell");
+    expect(cells.map((cell) => cell.textContent)).toEqual([
+      "72",
+      "concerning: 148/84",
+      "critical: 88",
+      "36.6",
+    ]);
+    expect(screen.getByText("Each row is the average over 10 minutes.")).toBeTruthy();
   });
 });

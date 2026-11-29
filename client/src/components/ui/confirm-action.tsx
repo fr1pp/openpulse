@@ -7,6 +7,8 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import type { ReactNode } from "react";
 
+import { DialogActions } from "./actions.tsx";
+
 interface ConfirmActionProps {
   trigger: ReactNode;
   title: string;
@@ -30,10 +32,10 @@ export function ConfirmAction({
   return (
     <AlertDialog>
       {trigger}
-      <AlertDialogContent className="w-[min(28rem,calc(100vw-2rem))]">
+      <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
-        <div className="mt-2 flex flex-wrap justify-end gap-2">
+        <DialogActions>
           <AlertDialogClose>Cancel</AlertDialogClose>
           <AlertDialogClose
             value="confirm"
@@ -43,7 +45,7 @@ export function ConfirmAction({
           >
             {confirmLabel}
           </AlertDialogClose>
-        </div>
+        </DialogActions>
       </AlertDialogContent>
     </AlertDialog>
   );

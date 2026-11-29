@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { StatusNote } from "@/components/status.tsx";
-import { VitalsBoard } from "@/components/vitals-board.tsx";
+import { Page, PageHeader, Stack } from "@/components/ui/page.tsx";
+import { StatusNote } from "@/components/vitals/status.tsx";
+import { VitalsBoard } from "@/components/vitals/vitals-board.tsx";
 import { validateBoardSearch } from "@/lib/board-search.ts";
 import { capitalize } from "@/lib/format.ts";
 import { latestQuery } from "@/lib/queries.ts";
@@ -59,25 +60,21 @@ function PortalPage() {
   const summary = summarise(latest.data);
 
   return (
-    <>
-      <h1 className="text-3xl font-bold tracking-tight">
-        {hello}, {user.firstName}
-      </h1>
-      <p className="mt-2 max-w-prose text-ink-2">
-        These are the readings your care team sees. If anything worries you, or a reading says to
-        tell your care team, contact them. In an emergency call 999.
-      </p>
-      {!latest.isPending && (
-        <StatusNote status={summary.status} className="mt-5 mb-8 max-w-prose">
-          {summary.text}
-        </StatusNote>
-      )}
-      <VitalsBoard
-        patientId={user.id}
-        audience="patient"
-        initial={search}
-        onChange={(next) => void navigate({ replace: true, search: next })}
+    <Page>
+      <PageHeader
+        title={`${hello}, ${user.firstName}`}
+        description="These are the readings your care team sees. If anything worries you, or a reading says to tell your care team, contact them. In an emergency call 999."
       />
-    </>
+      <Stack>
+        {!latest.isPending && <StatusNote status={summary.status}>{summary.text}</StatusNote>}
+        <VitalsBoard
+          patientId={user.id}
+          title="Your readings"
+          audience="patient"
+          initial={search}
+          onChange={(next) => void navigate({ replace: true, search: next })}
+        />
+      </Stack>
+    </Page>
   );
 }

@@ -13,8 +13,8 @@ import { Activity, BellOff } from "lucide-react";
 
 import { preciseTime } from "@/lib/format.ts";
 
-import { EmptyState } from "./page.tsx";
-import { StatusIcon } from "./status.tsx";
+import { EmptyState } from "./ui/feedback.tsx";
+import { StatusIcon } from "./vitals/status.tsx";
 
 function tone(event: ClinicalEvent): Status | "simulator" {
   switch (event.type) {
@@ -47,7 +47,7 @@ export function EventsFeed({ events, label }: { events: readonly ClinicalEvent[]
           <TimelineItem
             key={event.id}
             value={event.id}
-            className="grid grid-cols-[auto_1fr_auto] items-start gap-x-3 border-b border-line px-4 py-3 last:border-0"
+            className="row grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-2.5"
           >
             <TimelineMarker className="mt-0.5">
               {eventTone === "simulator" ? (

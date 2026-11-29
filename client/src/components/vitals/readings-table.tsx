@@ -1,0 +1,98 @@
+import { classify, formatVital, MEASURE_INFO, MEASURES, RANGES, worst } from "@openpulse/shared";
+import type { HistoryPoint, TimeRange } from "@openpulse/shared";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
+
+import { dateAndTime } from "@/lib/format.ts";
+
+import { DataTable, Td, Th } from "../ui/table.tsx";
+import { StatusIcon } from "./status.tsx";
+
+function period(seconds: number): string {
+  const minutes = seconds / 60;
+  if (minutes === 1) return "one minute";
+  return minutes < 60 ? `${minutes} minutes` : "one hour";
+}
+
+interface ReadingsTableProps {
+  history: readonly HistoryPoint[];
+  range: TimeRange;
+  audience: "clinician" | "patient";
+}
+
+// The same readings as the charts, as rows: every value is reachable without a pointer.
+export function ReadingsTable({ history, range, audience }: ReadingsTableProps) {
+  const rows = history.toReversed();
+
+  return (
+    <>
+      <ScrollArea className="h-[min(38rem,70dvh)] rounded-none border-0">
+        <ScrollAreaViewport render={<section aria-label="Readings table" />} className="size-full">
+          <ScrollAreaContent className="p-0">
+            <DataTable caption="Readings, newest first" density="compact">
+              <thead>
+                <tr>
+                  <Th scope="col">Time</Th>
+                  {MEASURES.map((measure) => (
+                    <Th key={measure} scope="col" align="end">
+                      {audience === "patient"
+                        ? MEASURE_INFO[measure].plainLabel
+                        : MEASURE_INFO[measure].shortLabel}{" "}
+                      <span className="font-normal tracking-normal normal-case">
+                        {MEASURE_INFO[measure].unit}
+                      </span>
+                    </Th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {rows.map((point) => (
+                  <tr key={point.at}>
+                    <th scope="row" className="font-normal whitespace-nowrap">
+                      {dateAndTime(point.at)}
+                    </th>
+                    {MEASURES.map((measure) => {
+                      const { keys } = MEASURE_INFO[measure];
+                      const level = worst(keys.map((key) => classify(key, point[key]?.avg)));
+                      const flagged = level === "concerning" || level === "critical";
+                      return (
+                        <Td key={measure} align="end">
+                          {flagged && (
+                            <>
+                              <StatusIcon
+                                status={level}
+                                className="me-1.5 inline size-3.5 align-[-2px]"
+                              />
+                              <span className="sr-only">{level}: </span>
+                            </>
+                          )}
+                          {keys.map((key) => formatVital(key, point[key]?.avg)).join("/")}
+                        </Td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+            {rows.length === 0 && (
+              <p className="px-inset py-10 text-center text-sm text-ink-2">
+                No readings in this period
+              </p>
+            )}
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+        <ScrollAreaScrollbar orientation="vertical">
+          <ScrollAreaThumb />
+        </ScrollAreaScrollbar>
+      </ScrollArea>
+      <p className="border-t border-line px-inset py-2 text-xs text-ink-2">
+        Each row is the average over {period(RANGES[range].bucketSeconds)}.
+      </p>
+    </>
+  );
+}

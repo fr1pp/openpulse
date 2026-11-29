@@ -1,0 +1,59 @@
+import { useId } from "react";
+import type { ReactNode } from "react";
+
+import { cx } from "@/lib/format.ts";
+
+interface PanelProps {
+  title?: ReactNode;
+  // Names the panel for assistive technology when it has no visible title.
+  label?: string;
+  actions?: ReactNode;
+  // Caps the panel at the height of the window and scrolls its content.
+  fill?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+export function Panel({ title, label, actions, fill = false, className, children }: PanelProps) {
+  const titleId = useId();
+
+  return (
+    <section
+      aria-labelledby={title ? titleId : undefined}
+      aria-label={title ? undefined : label}
+      className={cx(
+        "@container overflow-hidden card",
+        fill && "flex max-h-112 flex-col xl:max-h-[calc(100dvh-var(--bar)-2rem)]",
+        className,
+      )}
+    >
+      {(title || actions) && (
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-inset py-2">
+          {title && (
+            <h2 id={titleId} className="font-semibold">
+              {title}
+            </h2>
+          )}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </header>
+      )}
+      {fill ? <div className="min-h-0 overflow-y-auto">{children}</div> : children}
+    </section>
+  );
+}
+
+export function PanelBody({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx("px-inset py-4", className)}>{children}</div>;
+}
+
+// The strip of column names above a list of rows.
+export function ColumnHeads({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cx("min-h-10 items-center border-b border-line px-inset eyebrow", className)}
+    >
+      {children}
+    </div>
+  );
+}

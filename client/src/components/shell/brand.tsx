@@ -18,15 +18,12 @@ export function PulseMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo() {
   return (
     <Link
       to="/"
       aria-label="openpulse home"
-      className={cx(
-        "inline-flex items-center gap-2 rounded-(--radius-control) text-lg font-bold tracking-tight text-ink no-underline",
-        className,
-      )}
+      className="inline-flex items-center gap-2 rounded-(--radius-control) text-lg font-bold tracking-tight text-ink no-underline"
     >
       <PulseMark />
       openpulse

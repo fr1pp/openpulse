@@ -31,29 +31,45 @@ test.describe("ward and patient pages", () => {
     await expect(page).toHaveURL(/range=7d/);
     await expect(heartRate.locator("svg path[stroke]").first()).toBeVisible();
 
-    await page.getByRole("radio", { name: "Tables" }).click();
-    const table = page.getByRole("region", { name: "Heart rate readings table" });
+    await page.getByRole("radio", { name: "Table" }).click();
+    const table = page.getByRole("region", { name: "Readings table" });
     await expect(table.getByRole("row")).not.toHaveCount(0);
-    await expect(table.getByRole("columnheader", { name: "Average (bpm)" })).toBeVisible();
+    await expect(table.getByRole("columnheader", { name: "HR bpm" })).toBeVisible();
   });
 
-  test("arrow keys on a chart read out each reading", async ({ page }) => {
+  // A reading from the past carries its clock time; the latest one says how long ago it was.
+  const CLOCK_TIME = /\d{1,2}:\d{2}/;
+
+  test("arrow keys on a chart read out each reading, on every measure at once", async ({
+    page,
+  }) => {
     await page.goto("/patients/1");
+    const heartRate = page.getByRole("region", { name: "Heart rate" }).getByTestId("vital-readout");
+    const oxygen = page
+      .getByRole("region", { name: "Oxygen saturation" })
+      .getByTestId("vital-readout");
+    await expect(heartRate).toContainText("bpm");
+    await expect(heartRate).not.toContainText(CLOCK_TIME);
+
     const scrubber = page.getByRole("slider", { name: /^Heart rate reading/ });
     await scrubber.focus();
     await page.keyboard.press("ArrowLeft");
 
-    const tooltip = page.getByRole("region", { name: "Heart rate" }).getByTestId("chart-tooltip");
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip).toContainText("bpm");
+    await expect(heartRate).toContainText(CLOCK_TIME);
+    await expect(oxygen).toContainText(CLOCK_TIME);
     await expect(scrubber).toHaveAttribute("aria-valuetext", /bpm, (normal|concerning|critical)$/);
+
+    await page.keyboard.press("Tab");
+    await expect(heartRate).not.toContainText(CLOCK_TIME);
   });
 
   test("hovering a chart shows the reading under the pointer", async ({ page }) => {
     await page.goto("/patients/1");
     const panel = page.getByRole("region", { name: "Oxygen saturation" });
-    await panel.locator('[data-slot="slider-control"]').hover({ position: { x: 200, y: 100 } });
-    await expect(panel.getByTestId("chart-tooltip")).toContainText("%");
+    const readout = panel.getByTestId("vital-readout");
+    await expect(readout).toContainText("%");
+    await panel.locator('[data-slot="slider-control"]').hover({ position: { x: 200, y: 60 } });
+    await expect(readout).toContainText(CLOCK_TIME);
   });
 
   test("an admin adds a patient, gets their access card, edits and removes them", async ({

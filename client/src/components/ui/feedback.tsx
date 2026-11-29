@@ -2,26 +2,6 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { cx } from "@/lib/format.ts";
 
-export function PageHeader({
-  title,
-  description,
-  actions,
-}: {
-  title: string;
-  description?: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-ink-2">{description}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
-  );
-}
-
 export function EmptyState({
   icon: Icon,
   title,
@@ -37,7 +17,7 @@ export function EmptyState({
     <div
       className={cx(
         "flex flex-col items-center px-6 text-center",
-        compact ? "gap-1 py-7" : "gap-2 py-14",
+        compact ? "gap-1 py-8" : "gap-2 py-14",
       )}
     >
       <Icon className={cx("text-ink-2", compact ? "size-5" : "size-7")} />
@@ -51,10 +31,42 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-sunken", className)} />;
 }
 
+export function SkeletonRows({ count }: { count: number }) {
+  return (
+    <div className="flex flex-col gap-3 px-inset py-4">
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton key={index} className="h-9" />
+      ))}
+    </div>
+  );
+}
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="rounded-(--radius-control) px-3 py-2 text-sm wash-critical">
       {children}
     </p>
+  );
+}
+
+// A page that has only a message to give: nothing found, or something failed.
+export function Message({
+  eyebrow,
+  title,
+  actions,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <main id="main" className="mx-auto max-w-xl px-gutter py-20 text-center">
+      <p className="eyebrow">{eyebrow}</p>
+      <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance">{title}</h1>
+      <div className="mt-3 text-ink-2">{children}</div>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">{actions}</div>
+    </main>
   );
 }

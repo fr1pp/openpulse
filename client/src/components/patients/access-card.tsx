@@ -18,13 +18,12 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { errorMessage } from "@/lib/api.ts";
-import { cx } from "@/lib/format.ts";
 import { patientQuery, useRegenerateAccessCode } from "@/lib/queries.ts";
 
-import { PulseMark } from "./brand.tsx";
-import { ConfirmAction } from "./confirm-action.tsx";
-import { Skeleton } from "./page.tsx";
-import { Tip } from "./tip.tsx";
+import { PulseMark } from "../shell/brand.tsx";
+import { ConfirmAction } from "../ui/confirm-action.tsx";
+import { Skeleton } from "../ui/feedback.tsx";
+import { Tip } from "../ui/tip.tsx";
 
 const signInUrl = (accessCode: string) => `${location.origin}${portalSignInPath(accessCode)}`;
 
@@ -89,7 +88,7 @@ export function AccessCardDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} presentation="auto">
       {opener && tip ? <Tip label={tip}>{opener}</Tip> : opener}
-      <DialogContent className="w-[min(24rem,calc(100vw-2rem))]">
+      <DialogContent>
         <DialogTitle>Access card for {patientName}</DialogTitle>
         <DialogDescription>
           {patientName.split(" ")[0]} signs in to the patient portal with this card.
@@ -127,7 +126,7 @@ function AccessCardBody({
   return (
     <>
       <AccessCard patient={patient} />
-      <div className={cx("grid gap-2", canRegenerate ? "grid-cols-3" : "grid-cols-2")}>
+      <div className="grid auto-cols-fr grid-flow-col gap-2">
         <Button onClick={copy}>
           <Copy />
           Copy code

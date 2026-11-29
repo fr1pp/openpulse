@@ -63,22 +63,13 @@ export function StatusChip({
 }
 
 // A sentence about a status, for when the label alone wouldn't say enough.
-export function StatusNote({
-  status,
-  className,
-  children,
-}: {
-  status: Status;
-  className?: string;
-  children: ReactNode;
-}) {
+export function StatusNote({ status, children }: { status: Status; children: ReactNode }) {
   return (
     <output
       data-status={status}
       className={cx(
-        "flex items-start gap-3 rounded-(--radius-card) px-4 py-3 font-medium",
+        "flex items-start gap-3 rounded-(--radius-card) px-inset py-3 font-medium",
         WASH[status],
-        className,
       )}
     >
       <StatusIcon status={status} className="mt-0.5 size-5" />

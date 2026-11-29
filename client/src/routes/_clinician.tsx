@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { AppShell } from "@/components/app-shell.tsx";
+import { ClinicianFrame } from "@/components/shell/frame.tsx";
 import { requireClinician } from "@/lib/guards.ts";
 
 export const Route = createFileRoute("/_clinician")({
@@ -13,8 +13,8 @@ export const Route = createFileRoute("/_clinician")({
 function ClinicianLayout() {
   const { user } = Route.useRouteContext();
   return (
-    <AppShell user={user}>
+    <ClinicianFrame user={user}>
       <Outlet />
-    </AppShell>
+    </ClinicianFrame>
   );
 }
