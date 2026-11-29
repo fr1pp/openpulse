@@ -8,7 +8,7 @@ import { useState } from "react";
 import { EventsFeed } from "@/components/events-feed.tsx";
 import { EmptyState, ErrorNote, SkeletonRows } from "@/components/ui/feedback.tsx";
 import { Columns, Page, PageHeader } from "@/components/ui/page.tsx";
-import { Panel } from "@/components/ui/panel.tsx";
+import { Panel, PanelBody } from "@/components/ui/panel.tsx";
 import { WardControls } from "@/components/ward/ward-controls.tsx";
 import type { WardView } from "@/components/ward/ward-controls.tsx";
 import { WardList } from "@/components/ward/ward-list.tsx";
@@ -101,7 +101,9 @@ function WardPage() {
         rail={
           <Panel title="Events" fill>
             {events.error ? (
-              <ErrorNote>{errorMessage(events.error)}</ErrorNote>
+              <PanelBody>
+                <ErrorNote>{errorMessage(events.error)}</ErrorNote>
+              </PanelBody>
             ) : (
               <EventsFeed
                 label="Ward events"

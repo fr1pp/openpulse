@@ -164,6 +164,8 @@
 
   :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
     border-radius: var(--radius-card);
+    /* A dialog sits in the markup beside its trigger, and would take that cell's alignment. */
+    text-align: start;
 
     &::backdrop {
       background: color-mix(in oklab, var(--ink) 40%, transparent);

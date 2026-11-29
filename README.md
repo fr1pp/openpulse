@@ -30,7 +30,7 @@ It is not a medical device. Every patient and reading is simulated.
 
 - **Ward.** Every patient's latest heart rate, blood pressure, oxygen saturation and temperature, each judged against clinical thresholds, with a sparkline of the last hour. The most urgent patient is first. Filter by status, search by name or condition.
 - **Events.** Threshold crossings and readings unusual for that patient arrive as they happen.
-- **Patient page.** Four panels share one time range (1 hour to 7 days) and draw each reading over its normal, concerning and critical bands. Every chart has a table view and can be read with the arrow keys.
+- **Patient page.** The four measures are stacked on one time axis (1 hour to 7 days), each drawn over its normal, concerning and critical bands. Pointing at any chart, or stepping through it with the arrow keys, reads all four at that moment. A table view lists the same readings.
 - **Records.** Add, edit and remove patients (admins), and hand out the access card: a 4-character code and a QR code that signs the patient in.
 - **Patient portal.** Patients sign in with their code or by scanning their card, and see their own readings in plain words.
 - **Simulator.** Drives the demo ward. Pause it, speed it up to 60×, and run a clinical scenario (bradycardia, fever spike, desaturation, hypertensive crisis) on any patient.
@@ -48,6 +48,8 @@ A Bun workspace with three packages:
 | `client` | React single-page app built with Vite, with every control a [ui-sdk](https://ui-sdk.dev) component   |
 
 One server process serves the API, the WebSocket and the built client, so production is a single container.
+
+**Client structure.** Files in `client/src/routes` fetch data and put components together, and carry no styling. Layout lives in `client/src/components/ui` (page, panel, rows, table, form), and each feature (ward, patients, vitals, simulator, sign-in, landing) builds on those in its own folder. Spacing comes from three measures set in `client/src/styles/app.css`.
 
 **Live data.** The server pushes each reading over a WebSocket at `/api/live`. Clinicians receive the whole ward; a patient's socket receives only their own readings and no events. The client writes each message straight into its TanStack Query cache, so the ward, the charts and the event feed update without polling, and refetches what it missed after a reconnect.
 

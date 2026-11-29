@@ -8,7 +8,7 @@ interface PanelProps {
   // Names the panel for assistive technology when it has no visible title.
   label?: string;
   actions?: ReactNode;
-  // Caps the panel at the height of the window and scrolls its content.
+  // Caps the panel at the height left under a page header and scrolls its content.
   fill?: boolean;
   className?: string;
   children: ReactNode;
@@ -23,7 +23,7 @@ export function Panel({ title, label, actions, fill = false, className, children
       aria-label={title ? undefined : label}
       className={cx(
         "@container overflow-hidden card",
-        fill && "flex max-h-112 flex-col xl:max-h-[calc(100dvh-var(--bar)-2rem)]",
+        fill && "flex max-h-112 flex-col xl:max-h-[calc(100dvh-var(--bar)-8.75rem)]",
         className,
       )}
     >

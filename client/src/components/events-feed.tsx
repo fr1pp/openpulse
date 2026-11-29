@@ -47,7 +47,7 @@ export function EventsFeed({ events, label }: { events: readonly ClinicalEvent[]
           <TimelineItem
             key={event.id}
             value={event.id}
-            className="row grid grid-cols-[auto_1fr_auto] items-start gap-x-3 py-2.5"
+            className="row grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-2.5"
           >
             <TimelineMarker className="mt-0.5">
               {eventTone === "simulator" ? (
@@ -56,24 +56,29 @@ export function EventsFeed({ events, label }: { events: readonly ClinicalEvent[]
                 <StatusIcon status={eventTone} />
               )}
             </TimelineMarker>
-            <div className="min-w-0">
-              <TimelineTitle className="text-sm font-semibold">
-                <Button
-                  data-variant="link"
-                  render={
-                    <Link to="/patients/$patientId" params={{ patientId: event.patientId }} />
-                  }
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <TimelineTitle className="text-sm font-semibold">
+                  <Button
+                    data-variant="link"
+                    render={
+                      <Link to="/patients/$patientId" params={{ patientId: event.patientId }} />
+                    }
+                  >
+                    {event.patientName}
+                  </Button>
+                </TimelineTitle>
+                <TimelineTime
+                  dateTime={event.at}
+                  className="shrink-0 text-xs text-ink-2 tabular-nums"
                 >
-                  {event.patientName}
-                </Button>
-              </TimelineTitle>
+                  {preciseTime(event.at)}
+                </TimelineTime>
+              </div>
               <TimelineDescription className="text-sm text-ink-2">
                 {event.message}
               </TimelineDescription>
             </div>
-            <TimelineTime dateTime={event.at} className="text-xs text-ink-2 tabular-nums">
-              {preciseTime(event.at)}
-            </TimelineTime>
           </TimelineItem>
         );
       })}

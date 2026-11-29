@@ -10,8 +10,7 @@ import { capitalize, dateOfBirthLabel } from "@/lib/format.ts";
 import { patientsQuery } from "@/lib/queries.ts";
 
 import { LinkButton } from "../ui/actions.tsx";
-import { Skeleton } from "../ui/feedback.tsx";
-import { Facts, PageHeader } from "../ui/page.tsx";
+import { Facts, PageHeader, PageHeaderSkeleton } from "../ui/page.tsx";
 import { StatusChip } from "../vitals/status.tsx";
 import { AccessCardDialog } from "./access-card.tsx";
 import { PatientFormDialog } from "./patient-form-dialog.tsx";
@@ -41,13 +40,7 @@ export function PatientHeader({
   canRegenerate,
 }: PatientHeaderProps) {
   if (!patient) {
-    return (
-      <PageHeader
-        eyebrow={<BackToWard />}
-        title={<Skeleton className="h-8 w-56" />}
-        description={<Skeleton className="h-5 w-80 max-w-full" />}
-      />
-    );
+    return <PageHeaderSkeleton eyebrow={<BackToWard />} />;
   }
 
   return (

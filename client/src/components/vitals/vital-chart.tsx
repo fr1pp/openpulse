@@ -120,7 +120,11 @@ export function VitalChart({
 
   return (
     <div>
-      {title && <p className="ps-10 pt-2 eyebrow">{title}</p>}
+      {title && (
+        <p className="pt-2 eyebrow" style={{ paddingInlineStart: MARGIN.left }}>
+          {title}
+        </p>
+      )}
       <div ref={ref} className="relative select-none" style={{ height }}>
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true" className="block overflow-visible">

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format.ts";
 
+import { Skeleton } from "./feedback.tsx";
+
 const WIDTH = {
   wide: "max-w-page",
   form: "max-w-form",
@@ -42,6 +44,17 @@ export function PageHeader({ title, eyebrow, badge, description, actions }: Page
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
+  );
+}
+
+// Holds a header's place while its content loads, without announcing an empty heading.
+export function PageHeaderSkeleton({ eyebrow }: { eyebrow?: ReactNode }) {
+  return (
+    <div className="mb-5">
+      {eyebrow && <div className="mb-1 eyebrow">{eyebrow}</div>}
+      <Skeleton className="h-8 w-56" />
+      <Skeleton className="mt-2 h-5 w-80 max-w-full" />
+    </div>
   );
 }
 
