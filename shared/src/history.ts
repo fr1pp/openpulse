@@ -92,4 +92,5 @@ export interface WardEntry {
   trend: VitalReading[];
 }
 
-export const TREND_LENGTH = 30;
+/** Readings kept per patient for the ward: three hours at the simulator's real pace. */
+export const TREND_LENGTH = 90;

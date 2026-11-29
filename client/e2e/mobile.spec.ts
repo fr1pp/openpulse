@@ -6,7 +6,7 @@ test("on a phone the tab bar moves between pages and nothing scrolls sideways", 
 }) => {
   await signIn("admin");
   await page.goto("/dashboard");
-  await expect(page.getByRole("region", { name: "Patients" }).getByRole("listitem")).toHaveCount(9);
+  await expect(page.getByRole("main").locator("li[data-status]")).toHaveCount(9);
 
   const tabs = page.getByRole("navigation", { name: "Main" }).last();
   await tabs.getByRole("link", { name: "Patients" }).click();
@@ -24,7 +24,7 @@ test("on a phone the tab bar moves between pages and nothing scrolls sideways", 
   }
 });
 
-test("every vital on the ward is inside its card, at phone and laptop widths", async ({
+test("everything on the ward is inside its card, at phone and laptop widths", async ({
   page,
   signIn,
 }) => {
@@ -32,15 +32,19 @@ test("every vital on the ward is inside its card, at phone and laptop widths", a
   for (const width of [390, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/dashboard");
-    const card = page.getByRole("region", { name: "Patients" });
-    await expect(card.getByRole("listitem")).toHaveCount(9);
-    const clipped = await card.evaluate((element) => {
-      const bounds = element.getBoundingClientRect();
-      return [...element.querySelectorAll("li p")].filter(
-        (cell) => cell.getBoundingClientRect().right > bounds.right + 0.5,
-      ).length;
-    });
-    expect(clipped, `vitals cut off at ${width}px`).toBe(0);
+    const cards = page.getByRole("main").locator("li[data-status]");
+    await expect(cards).toHaveCount(9);
+    await expect(cards.locator("svg").first()).toBeVisible();
+    const clipped = await cards.evaluateAll(
+      (items) =>
+        items.flatMap((item) => {
+          const bounds = item.getBoundingClientRect();
+          return [...item.querySelectorAll("p, svg, h3")].filter(
+            (child) => child.getBoundingClientRect().right > bounds.right + 0.5,
+          );
+        }).length,
+    );
+    expect(clipped, `content cut off at ${width}px`).toBe(0);
   }
 });
 

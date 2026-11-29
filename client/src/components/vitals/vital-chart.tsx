@@ -1,7 +1,7 @@
-import { bands, classify, formatVital, MEASURE_INFO, RANGES, VITAL_LABEL } from "@openpulse/shared";
+import { classify, formatVital, MEASURE_INFO, RANGES, VITAL_LABEL } from "@openpulse/shared";
 import type { TimeRange, VitalKey } from "@openpulse/shared";
 import { Slider, SliderControl, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import type { PointerEvent } from "react";
 
 import {
@@ -17,6 +17,9 @@ import {
 } from "@/lib/chart.ts";
 import type { PlotPoint } from "@/lib/chart.ts";
 import { clockTime, dateAndTime, dayLabel } from "@/lib/format.ts";
+import { useWidth } from "@/lib/use-width.ts";
+
+import { Bands } from "./bands.tsx";
 
 const MARGIN = { top: 12, right: 14, bottom: 22, left: 40 };
 // Below a plot that leaves the time axis to the one under it.
@@ -29,25 +32,6 @@ const UNIT: Record<VitalKey, string> = {
   spo2: MEASURE_INFO.spo2.unit,
   temperature: MEASURE_INFO.temperature.unit,
 };
-
-// The normal band is left clear: only readings outside it sit on colour.
-const BAND_OPACITY = { normal: 0, concerning: 0.3, critical: 0.32 } as const;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    setWidth(element.clientWidth);
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 interface VitalChartProps {
   vital: VitalKey;
@@ -133,17 +117,7 @@ export function VitalChart({
               <rect x={MARGIN.left} y={MARGIN.top} width={plotWidth} height={plotHeight} />
             </clipPath>
 
-            {bands(vital, domain[0], domain[1]).map((band) => (
-              <rect
-                key={band.from}
-                x={MARGIN.left}
-                width={plotWidth}
-                y={y(band.to)}
-                height={y(band.from) - y(band.to)}
-                fill={`var(--${band.level})`}
-                opacity={BAND_OPACITY[band.level]}
-              />
-            ))}
+            <Bands vital={vital} domain={domain} y={y} x={MARGIN.left} width={plotWidth} />
 
             {ticks.map((tick) => (
               <g key={tick}>

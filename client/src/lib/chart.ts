@@ -1,5 +1,5 @@
 import { LIMITS } from "@openpulse/shared";
-import type { HistoryPoint, VitalKey } from "@openpulse/shared";
+import type { HistoryPoint, VitalKey, VitalReading } from "@openpulse/shared";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -29,6 +29,27 @@ export function plotPoints(history: readonly HistoryPoint[], key: VitalKey): Plo
     if (stat) points.push({ time: new Date(point.at).getTime(), ...stat });
   }
   return points;
+}
+
+export function readingPoints(readings: readonly VitalReading[], key: VitalKey): PlotPoint[] {
+  const points: PlotPoint[] = [];
+  for (const reading of readings) {
+    const value = reading[key];
+    if (value === null) continue;
+    points.push({
+      time: new Date(reading.recordedAt).getTime(),
+      avg: value,
+      min: value,
+      max: value,
+    });
+  }
+  return points;
+}
+
+// The usual time between neighbouring points, for telling a gap from the normal rhythm.
+export function typicalGap(points: readonly PlotPoint[]): number {
+  const gaps = points.slice(1).map((point, index) => point.time - points[index]!.time);
+  return gaps.toSorted((a, b) => a - b)[gaps.length >> 1] ?? 0;
 }
 
 // The normal band is always in view, so a line reads against it at a glance. The range grows

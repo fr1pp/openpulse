@@ -3,8 +3,7 @@ import { useState } from "react";
 
 import { exampleWard } from "@/lib/example-ward.ts";
 
-import { Panel } from "../ui/panel.tsx";
-import { WardList } from "../ward/ward-list.tsx";
+import { WardBoard } from "../ward/ward-board.tsx";
 
 const FEATURES = [
   {
@@ -42,24 +41,19 @@ export function Hero({ actions }: { actions: ReactNode }) {
   );
 }
 
-// The real ward list over made-up patients. It is a picture: nothing in it can be pressed.
+// The real ward over made-up patients. It is a picture: nothing in it can be pressed.
 export function ExampleWard() {
   const [now] = useState(() => Date.now());
 
   return (
-    <figure className="shadow-[0_28px_56px_-36px_color-mix(in_oklab,var(--ink)_45%,transparent)]">
+    <figure>
       <figcaption className="sr-only">
-        Five example patients, most urgent first, each with heart rate, blood pressure, oxygen
-        saturation and temperature. Readings outside the normal range are marked.
+        Five example patients sorted by urgency: one who needs someone now, two to keep an eye on
+        and two who are stable.
       </figcaption>
-      <Panel
-        title="Example ward"
-        actions={<span className="text-xs text-ink-2">Most urgent first</span>}
-      >
-        <div inert>
-          <WardList rows={exampleWard(now)} now={now} />
-        </div>
-      </Panel>
+      <div inert>
+        <WardBoard rows={exampleWard(now)} now={now} />
+      </div>
     </figure>
   );
 }

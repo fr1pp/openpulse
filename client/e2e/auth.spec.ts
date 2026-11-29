@@ -10,7 +10,7 @@ test("a clinician signs in with the form, sees the ward and signs out", async ({
 
   await expect(page.getByRole("heading", { level: 1, name: "Ward" })).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("region", { name: "Patients" }).getByRole("listitem")).toHaveCount(9);
+  await expect(page.getByRole("main").locator("li[data-status]")).toHaveCount(9);
 
   await page.getByRole("button", { name: "Account" }).click();
   await expect(page.getByText(ADMIN.email)).toBeVisible();

@@ -356,6 +356,18 @@
   }
 }
 
+/* A box that is one large link: it presses into its shadow under the pointer, like a button. */
+@utility pressable {
+  transition:
+    translate 80ms,
+    box-shadow 80ms;
+
+  &:hover {
+    translate: 4px 4px;
+    box-shadow: none;
+  }
+}
+
 @utility eyebrow {
   font-size: 0.6875rem;
   font-weight: 800;

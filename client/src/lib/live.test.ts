@@ -1,3 +1,4 @@
+import { TREND_LENGTH } from "@openpulse/shared";
 import type {
   ClinicalEvent,
   HistoryPoint,
@@ -195,13 +196,13 @@ describe("applyLiveMessage", () => {
   test("the trend keeps only the most recent readings", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData<WardEntry[]>(keys.ward, [{ patientId: 1, latest: null, trend: [] }]);
-    for (let minute = 0; minute < 40; minute++) {
+    for (let minute = 0; minute < TREND_LENGTH + 10; minute++) {
       const at = new Date(Date.UTC(2026, 6, 10, 12, minute)).toISOString();
       applyLiveMessage(queryClient, { type: "vitals", readings: [reading(1, 60 + minute, at)] });
     }
     const trend = queryClient.getQueryData<WardEntry[]>(keys.ward)![0]!.trend;
-    expect(trend).toHaveLength(30);
-    expect(trend.at(-1)!.heartRate).toBe(99);
+    expect(trend).toHaveLength(TREND_LENGTH);
+    expect(trend.at(-1)!.heartRate).toBe(60 + TREND_LENGTH + 9);
   });
 
   test("an event is added to a loaded feed, newest first, and capped", () => {

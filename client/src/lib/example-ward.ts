@@ -1,7 +1,7 @@
 import type { Patient, VitalKey, VitalReading } from "@openpulse/shared";
 import { mapVitals, roundVital, TREND_LENGTH, VITAL_KEYS } from "@openpulse/shared";
 
-import { arrangeWard, wardRows } from "./ward.ts";
+import { wardRows } from "./ward.ts";
 import type { WardRow } from "./ward.ts";
 
 interface Example {
@@ -84,11 +84,8 @@ export function exampleWard(now: number): WardRow[] {
     return { patientId: patient.id, latest: trend.at(-1) ?? null, trend };
   });
 
-  return arrangeWard(
-    wardRows(
-      EXAMPLES.map((example) => example.patient),
-      entries,
-    ),
-    { sort: "severity" },
+  return wardRows(
+    EXAMPLES.map((example) => example.patient),
+    entries,
   );
 }

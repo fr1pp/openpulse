@@ -42,11 +42,9 @@ test("ward with a critical patient", async ({ page, signIn }, testInfo) => {
   await simulator(page, "speed", { speed: 60 });
   await simulator(page, "scenario", { patientId: 6, scenarioId: "desaturation" });
   await page.goto("/dashboard");
-  const robert = page
-    .getByRole("region", { name: "Patients" })
-    .getByRole("listitem")
-    .filter({ hasText: "Robert Chen" });
-  await expect(robert).toHaveAttribute("data-status", "critical", { timeout: 40_000 });
+  await expect(
+    page.getByRole("region", { name: "Needs you now" }).getByRole("link", { name: "Robert Chen" }),
+  ).toBeVisible({ timeout: 40_000 });
   await page.screenshot({ path: `${OUT}/ward-critical-desktop.png`, fullPage: true });
   await simulator(page, "speed", { speed: 1 });
   await simulator(page, "reset");

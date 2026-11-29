@@ -1,61 +1,98 @@
-import { classifyReading, severity } from "@openpulse/shared";
+import { classifyReading } from "@openpulse/shared";
 import type { Patient, Status, WardEntry } from "@openpulse/shared";
+
+import { concerns } from "./triage.ts";
+import type { Concern } from "./triage.ts";
 
 export interface WardRow {
   patient: Patient;
   entry: WardEntry | undefined;
   status: Status;
+  // What is out of range, worst first. Empty unless the status is concerning or critical.
+  concerns: Concern[];
 }
 
-export type WardSort = "severity" | "name";
-export type WardFilter = "critical" | "concerning" | "normal";
-
-const byName = (a: Patient, b: Patient) =>
-  a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName);
+const byName = (a: WardRow, b: WardRow) =>
+  a.patient.lastName.localeCompare(b.patient.lastName) ||
+  a.patient.firstName.localeCompare(b.patient.firstName);
 
 export function wardRows(patients: readonly Patient[], ward: readonly WardEntry[]): WardRow[] {
   const entries = new Map(ward.map((entry) => [entry.patientId, entry]));
   return patients.map((patient) => {
     const entry = entries.get(patient.id);
-    return { patient, entry, status: classifyReading(entry?.latest) };
+    const latest = entry?.latest;
+    // The latest reading decides the status, so it is judged even if the trend has not caught up.
+    const readings = entry?.trend.length ? entry.trend : latest ? [latest] : [];
+    return { patient, entry, status: classifyReading(latest), concerns: concerns(readings) };
   });
 }
 
-export function countByStatus(rows: readonly WardRow[]): Record<Status, number> {
-  const counts: Record<Status, number> = { critical: 0, concerning: 0, normal: 0, unknown: 0 };
-  for (const row of rows) counts[row.status] += 1;
-  return counts;
+export function searchWard(rows: readonly WardRow[], query: string): WardRow[] {
+  const wanted = query.trim().toLowerCase();
+  if (!wanted) return [...rows];
+  return rows.filter((row) =>
+    `${row.patient.firstName} ${row.patient.lastName} ${row.patient.primaryCondition ?? ""}`
+      .toLowerCase()
+      .includes(wanted),
+  );
 }
 
-export function arrangeWard(
-  rows: readonly WardRow[],
-  options: { filter?: WardFilter; query?: string; sort: WardSort },
-): WardRow[] {
-  const query = options.query?.trim().toLowerCase();
-  return rows
-    .filter((row) => !options.filter || row.status === options.filter)
-    .filter(
-      (row) =>
-        !query ||
-        `${row.patient.firstName} ${row.patient.lastName} ${row.patient.primaryCondition ?? ""}`
-          .toLowerCase()
-          .includes(query),
-    )
-    .toSorted((a, b) =>
-      options.sort === "name"
-        ? byName(a.patient, b.patient)
-        : severity(b.status) - severity(a.status) || byName(a.patient, b.patient),
-    );
+// The ward as a queue: one list per status, each in name order so a card keeps its place.
+export function wardTiers(rows: readonly WardRow[]): Record<Status, WardRow[]> {
+  const tiers: Record<Status, WardRow[]> = {
+    critical: [],
+    concerning: [],
+    normal: [],
+    unknown: [],
+  };
+  for (const row of rows) tiers[row.status].push(row);
+  for (const tier of Object.values(tiers)) tier.sort(byName);
+  return tiers;
 }
 
-export function wardSummary(counts: Record<Status, number>): string {
-  const total = counts.critical + counts.concerning + counts.normal + counts.unknown;
-  if (total === 0) return "No patients on the ward yet";
-  if (counts.critical > 0) {
-    return `${counts.critical} ${counts.critical === 1 ? "patient needs" : "patients need"} attention now`;
+export interface WardSummary {
+  status: Status;
+  lead: string;
+  rest: string;
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// The ward in a sentence. `lead` is the part that matters most and takes the status's colour.
+export function wardSummary(tiers: Record<Status, readonly unknown[]>): WardSummary {
+  const critical = tiers.critical.length;
+  const concerning = tiers.concerning.length;
+  const stable = tiers.normal.length;
+  const waiting = tiers.unknown.length;
+  const tail = [stable > 0 && `${stable} stable`, waiting > 0 && `${waiting} with no readings yet`]
+    .filter(Boolean)
+    .join(", ");
+
+  if (critical > 0) {
+    const watch = concerning > 0 && `${count(concerning, "other", "others")} to keep an eye on`;
+    return {
+      status: "critical",
+      lead: `${count(critical, "patient needs", "patients need")} you now`,
+      rest: [watch, tail].filter(Boolean).join(", "),
+    };
   }
-  if (counts.concerning > 0) {
-    return `${counts.concerning} ${counts.concerning === 1 ? "patient is" : "patients are"} worth a closer look`;
+  if (concerning > 0) {
+    return {
+      status: "concerning",
+      lead: `${count(concerning, "patient", "patients")} to keep an eye on`,
+      rest: tail,
+    };
   }
-  return total === 1 ? "The patient is stable" : `All ${total} patients are stable`;
+  if (stable > 0) {
+    return {
+      status: "normal",
+      lead: stable === 1 ? "The patient is stable" : `All ${stable} patients are stable`,
+      rest: waiting > 0 ? `${waiting} with no readings yet` : "",
+    };
+  }
+  return {
+    status: "unknown",
+    lead: waiting > 0 ? "No readings yet" : "No patients on the ward yet",
+    rest: "",
+  };
 }

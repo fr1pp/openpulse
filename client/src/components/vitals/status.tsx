@@ -33,6 +33,27 @@ const WASH: Record<Status, string> = {
   unknown: "bg-sunken",
 };
 
+// The bare icon, for sitting on a surface that already carries the status's fill.
+export function StatusGlyph({ status, className }: { status: Status; className?: string }) {
+  const Icon = ICON[status];
+  return <Icon aria-hidden="true" className={cx("shrink-0 stroke-[2.4]", className)} />;
+}
+
+// A phrase picked out of a sentence in its status's fill.
+export function StatusMark({ status, children }: { status: Status; children: ReactNode }) {
+  return (
+    <mark
+      data-status={status}
+      className={cx(
+        "rounded-box border-2 border-edge box-decoration-clone px-2 py-0.5 font-extrabold",
+        STATUS_FILL[status],
+      )}
+    >
+      {children}
+    </mark>
+  );
+}
+
 const SIZE = {
   sm: "size-5 [&>svg]:size-3",
   md: "size-6 [&>svg]:size-3.5",

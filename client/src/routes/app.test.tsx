@@ -10,6 +10,7 @@ import {
   member,
   patients,
   patientUser,
+  reading,
   scenarios,
   simulator,
   ward,
@@ -158,11 +159,11 @@ describe("clinician sign-in", () => {
 describe("access rules", () => {
   test("a signed-out visitor to the ward is sent to sign in, and back afterwards", async () => {
     mockApi(signedOut);
-    const { router } = renderApp("/dashboard?status=critical");
+    const { router } = renderApp("/dashboard?q=asthma");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/login");
-    expect(router.state.location.search).toEqual({ redirect: "/dashboard?status=critical" });
+    expect(router.state.location.search).toEqual({ redirect: "/dashboard?q=asthma" });
   });
 
   test("a patient can't open the clinician pages", async () => {
@@ -221,46 +222,92 @@ describe("access rules", () => {
 });
 
 describe("ward", () => {
-  const rowNames = () =>
-    within(screen.getByRole("region", { name: "Patients" }))
+  const tier = (name: string) => screen.queryByRole("region", { name });
+  const namesIn = (name: string) =>
+    within(screen.getByRole("region", { name }))
       .getAllByRole("listitem")
       .map((row) => within(row).getByRole("link").textContent);
 
-  test("lists patients most urgent first, with the summary to match", async () => {
+  test("sorts patients into tiers by urgency, with the summary to match", async () => {
     clinicianApi();
     renderApp("/dashboard");
 
     await screen.findByRole("link", { name: "Marcus Williams" });
-    expect(rowNames()).toEqual(["Marcus Williams", "Priya Sharma", "Liam Torres"]);
-    expect(screen.getByText(/1 patient needs attention now/)).toBeTruthy();
-
-    const marcus = screen.getByRole("link", { name: "Marcus Williams" }).closest("li")!;
-    expect(marcus.getAttribute("data-status")).toBe("critical");
-    expect(within(marcus).getByText("88")).toBeTruthy();
-    expect(within(marcus).getByText("critical")).toBeTruthy();
+    expect(namesIn("Needs you now")).toEqual(["Marcus Williams"]);
+    expect(namesIn("Keep an eye on")).toEqual(["Priya Sharma"]);
+    expect(namesIn("Stable")).toEqual(["Liam Torres"]);
+    expect(screen.getByText("1 patient needs you now").getAttribute("data-status")).toBe(
+      "critical",
+    );
+    expect(screen.getByText(/1 other to keep an eye on, 1 stable\./)).toBeTruthy();
   });
 
-  test("the status filter narrows the list and is kept in the address", async () => {
+  test("a card says what is wrong in words, and what is still in range", async () => {
+    clinicianApi();
+    renderApp("/dashboard");
+
+    const marcus = (await screen.findByRole("link", { name: "Marcus Williams" })).closest("li")!;
+    expect(marcus.getAttribute("data-status")).toBe("critical");
+    expect(within(marcus).getByText("Oxygen saturation", { selector: "p" })).toBeTruthy();
+    expect(within(marcus).getByText("88")).toBeTruthy();
+    expect(within(marcus).getByText(/^Critical just now/)).toBeTruthy();
+    expect(within(marcus).getByText("In range: HR 72 · BP 120/80 · Temp 36.6")).toBeTruthy();
+
+    const priya = screen.getByRole("link", { name: "Priya Sharma" }).closest("li")!;
+    expect(within(priya).getByText("148/80")).toBeTruthy();
+    expect(within(priya).getByText(/^High just now/)).toBeTruthy();
+  });
+
+  test("a second problem is listed under the first", async () => {
+    clinicianApi(admin, {
+      "GET /vitals/ward": () => [
+        { patientId: 2, latest: reading(2, { spo2: 88, heartRate: 108 }), trend: [] },
+      ],
+    });
+    renderApp("/dashboard");
+
+    const marcus = (await screen.findByRole("link", { name: "Marcus Williams" })).closest("li")!;
+    expect(within(marcus).getByText("HR 108").getAttribute("data-status")).toBe("concerning");
+    expect(within(marcus).getByText("fast just now")).toBeTruthy();
+    expect(namesIn("No readings yet")).toEqual(["Priya Sharma", "Liam Torres"]);
+  });
+
+  test("an empty tier is left out", async () => {
+    clinicianApi(admin, {
+      "GET /vitals/ward": () =>
+        ward.map((entry) => ({ ...entry, latest: reading(entry.patientId) })),
+    });
+    renderApp("/dashboard");
+
+    await screen.findByRole("link", { name: "Marcus Williams" });
+    expect(tier("Needs you now")).toBeNull();
+    expect(tier("Keep an eye on")).toBeNull();
+    expect(namesIn("Stable")).toHaveLength(3);
+    expect(screen.getByText("All 3 patients are stable")).toBeTruthy();
+  });
+
+  test("the search narrows the ward and is kept in the address", async () => {
     clinicianApi();
     const { router } = renderApp("/dashboard");
     const user = userEvent.setup();
     await screen.findByRole("link", { name: "Marcus Williams" });
 
-    await user.click(screen.getByRole("radio", { name: "Concerning 1" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search patients" }), "hyper");
 
-    expect(rowNames()).toEqual(["Priya Sharma"]);
-    await waitFor(() => expect(router.state.location.search).toEqual({ status: "concerning" }));
+    expect(namesIn("Keep an eye on")).toEqual(["Priya Sharma"]);
+    expect(tier("Needs you now")).toBeNull();
+    await waitFor(() => expect(router.state.location.search).toEqual({ q: "hyper" }));
   });
 
-  test("the address restores the filter, search and sort", async () => {
+  test("the address restores the search", async () => {
     clinicianApi();
-    renderApp("/dashboard?q=ar&sort=name");
+    renderApp("/dashboard?q=asthma");
 
     await screen.findByRole("link", { name: "Marcus Williams" });
     expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search patients" }).value).toBe(
-      "ar",
+      "asthma",
     );
-    expect(rowNames()).toEqual(["Priya Sharma", "Marcus Williams"]);
+    expect(screen.queryByRole("link", { name: "Priya Sharma" })).toBeNull();
   });
 
   test("a search with no match offers a way back", async () => {
@@ -273,32 +320,25 @@ describe("ward", () => {
     expect(screen.getByText("No patients match")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Show all patients" }));
-    expect(rowNames()).toHaveLength(3);
+    expect(screen.getAllByRole("link", { name: /Williams|Sharma|Torres/ })).toHaveLength(3);
   });
 
-  test("an agent can find the ward's controls and filter it", async () => {
+  test("an agent can find every patient and search the ward", async () => {
     clinicianApi();
     renderApp("/dashboard");
     await screen.findByRole("link", { name: "Marcus Williams" });
 
     const labels = expectEveryComponentNamed();
-    for (const label of [
-      "Filter by status",
-      "Search patients",
-      "Sort patients",
-      "Marcus Williams",
-    ]) {
+    for (const label of ["Search patients", "Marcus Williams", "Priya Sharma", "Liam Torres"]) {
       expect(labels, `${label} is missing from the snapshot`).toContain(label);
     }
 
     const result = await agent.act({
-      steps: [
-        { ref: "Search patients", action: "setValue", args: ["asthma"] },
-        { ref: "Sort patients", action: "setValue", args: ["Name"] },
-      ],
+      steps: [{ ref: "Search patients", action: "setValue", args: ["asthma"] }],
     });
     expect(result.ok, result.error?.message).toBe(true);
-    await waitFor(() => expect(rowNames()).toEqual(["Marcus Williams"]));
+    await waitFor(() => expect(namesIn("Needs you now")).toEqual(["Marcus Williams"]));
+    expect(tier("Stable")).toBeNull();
   });
 });
 

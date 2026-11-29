@@ -3,10 +3,11 @@ import { expect, simulator, test } from "./fixtures.ts";
 test.describe("ward and patient pages", () => {
   test.beforeEach(async ({ signIn }) => signIn("admin"));
 
-  test("the ward filters by status and searches by name", async ({ page }) => {
+  test("the ward sorts patients into tiers and searches by name or condition", async ({ page }) => {
     await page.goto("/dashboard");
-    const rows = page.getByRole("region", { name: "Patients" }).getByRole("listitem");
+    const rows = page.getByRole("main").locator("li[data-status]");
     await expect(rows).toHaveCount(9);
+    await expect(page.getByRole("region", { name: "Stable" })).toBeVisible();
 
     await page.getByRole("searchbox", { name: "Search patients" }).fill("sickle");
     await expect(rows).toHaveCount(1);
@@ -153,17 +154,15 @@ test.describe("simulator", () => {
 
     await page.getByRole("link", { name: "Ward" }).click();
     const robert = page
-      .getByRole("region", { name: "Patients" })
+      .getByRole("region", { name: "Needs you now" })
       .getByRole("listitem")
       .filter({ hasText: "Robert Chen" });
-    await expect(robert).toHaveAttribute("data-status", "critical", { timeout: 40_000 });
-    await expect(
-      page
-        .getByRole("list", { name: "Ward events" })
-        .getByText(/SpO₂ \d+% is critical/)
-        .first(),
-    ).toBeVisible();
-    await expect(page.getByText(/need(s)? attention now/)).toBeVisible();
+    await expect(robert).toBeVisible({ timeout: 40_000 });
+    await expect(robert).toHaveAttribute("data-status", "critical");
+    await expect(robert.getByText("Oxygen saturation", { exact: true })).toBeVisible();
+    await expect(robert.getByText(/^Critical (just now|for \d+ s)/)).toBeVisible();
+    await expect(robert.locator("svg path[stroke]")).toBeVisible();
+    await expect(page.getByText(/need(s)? you now/)).toBeVisible();
   });
 
   test("pausing stops new readings and the switch shows it", async ({ page }) => {

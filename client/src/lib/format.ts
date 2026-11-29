@@ -12,6 +12,16 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return `${Math.floor(elapsed / DAY)}d ago`;
 }
 
+// A length of time in words: "40 s", "18 min", "2 h 34 min".
+export function duration(ms: number): string {
+  const elapsed = Math.max(0, ms);
+  if (elapsed < MINUTE) return `${Math.floor(elapsed / SECOND)} s`;
+  const hours = Math.floor(elapsed / HOUR);
+  const minutes = Math.floor((elapsed % HOUR) / MINUTE);
+  if (hours === 0) return `${minutes} min`;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
+}
+
 const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const clockWithSeconds = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",

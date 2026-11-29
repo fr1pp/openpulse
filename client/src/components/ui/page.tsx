@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format.ts";
@@ -28,10 +29,12 @@ interface PageHeaderProps {
   eyebrow?: ReactNode;
   badge?: ReactNode;
   description?: ReactNode;
+  // The page's main point in a sentence, set larger than a description.
+  lede?: ReactNode;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, eyebrow, badge, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, eyebrow, badge, description, lede, actions }: PageHeaderProps) {
   return (
     <header className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
       <div className="min-w-0">
@@ -41,6 +44,7 @@ export function PageHeader({ title, eyebrow, badge, description, actions }: Page
           {badge}
         </div>
         {description && <div className="mt-1 max-w-prose text-ink-2">{description}</div>}
+        {lede && <p className="mt-2.5 text-lg leading-loose text-pretty">{lede}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -55,6 +59,31 @@ export function PageHeaderSkeleton({ eyebrow }: { eyebrow?: ReactNode }) {
       <Skeleton className="h-8 w-56" />
       <Skeleton className="mt-2 h-5 w-80 max-w-full" />
     </div>
+  );
+}
+
+// A titled stretch of a page, under a ruled heading.
+export function Section({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="@container">
+      <h2
+        id={titleId}
+        className="mb-4 flex items-center gap-3 text-sm tracking-wider uppercase after:h-0.5 after:flex-1 after:bg-edge"
+      >
+        {icon}
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 

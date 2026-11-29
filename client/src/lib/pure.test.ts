@@ -15,9 +15,10 @@ import {
   yTicks,
 } from "./chart.ts";
 import type { PlotPoint } from "./chart.ts";
-import { initials, relativeTime } from "./format.ts";
+import { duration, initials, relativeTime } from "./format.ts";
 import { safeRedirect } from "./guards.ts";
-import { arrangeWard, countByStatus, wardRows, wardSummary } from "./ward.ts";
+import { calmSummary, concerns, concernSummary } from "./triage.ts";
+import { searchWard, wardRows, wardSummary, wardTiers } from "./ward.ts";
 
 const point = (time: number, avg: number, spread = 0): PlotPoint => ({
   time,
@@ -198,40 +199,164 @@ describe("ward", () => {
 
   test("each patient is judged on their latest reading", () => {
     expect(rows.map((row) => row.status)).toEqual(["normal", "critical", "concerning", "unknown"]);
-    expect(countByStatus(rows)).toEqual({ critical: 1, concerning: 1, normal: 1, unknown: 1 });
-  });
-
-  test("the most urgent patient comes first, and names break ties", () => {
-    const names = arrangeWard(rows, { sort: "severity" }).map((row) => row.patient.lastName);
-    expect(names).toEqual(["Williams", "Okafor", "Sharma", "Arrival"]);
-    expect(arrangeWard(rows, { sort: "name" }).map((row) => row.patient.lastName)).toEqual([
-      "Arrival",
-      "Okafor",
-      "Sharma",
-      "Williams",
+    expect(rows.map((row) => row.concerns.map((concern) => concern.measure))).toEqual([
+      [],
+      ["spo2"],
+      ["spo2"],
+      [],
     ]);
   });
 
-  test("filter and search narrow the list", () => {
-    expect(arrangeWard(rows, { sort: "name", filter: "critical" })).toHaveLength(1);
-    expect(
-      arrangeWard(rows, { sort: "name", query: " ASTH " }).map((row) => row.patient.firstName),
-    ).toEqual(["Marcus"]);
-    expect(arrangeWard(rows, { sort: "name", query: "nobody" })).toEqual([]);
+  test("the ward is a queue: one tier per status, each in name order", () => {
+    const more = wardRows(
+      [...patients, patient(5, "Zed", "Abbott")],
+      [...ward, { patientId: 5, latest: reading(5, 91), trend: [] }],
+    );
+    const tiers = wardTiers(more);
+    const names = (status: keyof typeof tiers) => tiers[status].map((row) => row.patient.lastName);
+    expect(names("critical")).toEqual(["Williams"]);
+    expect(names("concerning")).toEqual(["Abbott", "Okafor"]);
+    expect(names("normal")).toEqual(["Sharma"]);
+    expect(names("unknown")).toEqual(["Arrival"]);
   });
 
-  test("the summary leads with the worst status", () => {
-    expect(wardSummary({ critical: 1, concerning: 2, normal: 3, unknown: 0 })).toBe(
-      "1 patient needs attention now",
+  test("search matches a name or a condition, whatever the case", () => {
+    expect(searchWard(rows, " ASTH ").map((row) => row.patient.firstName)).toEqual(["Marcus"]);
+    expect(searchWard(rows, "priya")).toHaveLength(1);
+    expect(searchWard(rows, "nobody")).toEqual([]);
+    expect(searchWard(rows, "  ")).toHaveLength(4);
+  });
+
+  test("the summary leads with the worst tier", () => {
+    const tiers = (critical: number, concerning: number, normal: number, unknown = 0) => ({
+      critical: Array(critical).fill(0),
+      concerning: Array(concerning).fill(0),
+      normal: Array(normal).fill(0),
+      unknown: Array(unknown).fill(0),
+    });
+    expect(wardSummary(tiers(1, 2, 3))).toEqual({
+      status: "critical",
+      lead: "1 patient needs you now",
+      rest: "2 others to keep an eye on, 3 stable",
+    });
+    expect(wardSummary(tiers(2, 1, 0))).toMatchObject({
+      lead: "2 patients need you now",
+      rest: "1 other to keep an eye on",
+    });
+    expect(wardSummary(tiers(0, 2, 3, 1))).toEqual({
+      status: "concerning",
+      lead: "2 patients to keep an eye on",
+      rest: "3 stable, 1 with no readings yet",
+    });
+    expect(wardSummary(tiers(0, 0, 3))).toMatchObject({
+      status: "normal",
+      lead: "All 3 patients are stable",
+    });
+    expect(wardSummary(tiers(0, 0, 0))).toMatchObject({
+      status: "unknown",
+      lead: "No patients on the ward yet",
+    });
+  });
+});
+
+describe("triage", () => {
+  const MIN = 60_000;
+  const now = Date.UTC(2026, 6, 10, 12);
+  // One reading every two minutes, the last of them at `now`.
+  const series = (values: Array<Partial<VitalReading>>): VitalReading[] =>
+    values.map((value, index) => ({
+      patientId: 1,
+      heartRate: 72,
+      bpSystolic: 120,
+      bpDiastolic: 80,
+      spo2: 98,
+      temperature: 36.6,
+      isAnomaly: false,
+      recordedAt: new Date(now - (values.length - 1 - index) * 2 * MIN).toISOString(),
+      ...value,
+    }));
+  const spo2 = (...values: number[]) => series(values.map((value) => ({ spo2: value })));
+
+  test("a length of time reads in the largest units that fit", () => {
+    expect(duration(40_000)).toBe("40 s");
+    expect(duration(18 * MIN)).toBe("18 min");
+    expect(duration(120 * MIN)).toBe("2 h");
+    expect(duration(154 * MIN)).toBe("2 h 34 min");
+  });
+
+  test("a concern runs from where the vital left its range, and knows when it turned critical", () => {
+    const [concern] = concerns(spo2(98, 97, 94, 93, 91, 89, 88, 87));
+    expect(concern).toMatchObject({
+      measure: "spo2",
+      key: "spo2",
+      level: "critical",
+      side: "low",
+      word: "low",
+      value: 87,
+      threshold: 95,
+      since: now - 10 * MIN,
+      criticalSince: now - 4 * MIN,
+      open: false,
+      heading: "worsening",
+    });
+    expect(concernSummary(concern!, now)).toBe(
+      "Critical for 4 min · low for 10 min · still falling",
     );
-    expect(wardSummary({ critical: 0, concerning: 2, normal: 3, unknown: 0 })).toBe(
-      "2 patients are worth a closer look",
+  });
+
+  test("a reading back in range ends the run, so an old dip is not counted", () => {
+    const [concern] = concerns(spo2(93, 93, 97, 94, 94, 94, 94, 94, 94));
+    expect(concern?.since).toBe(now - 10 * MIN);
+    expect(concernSummary(concern!, now)).toBe("Low for 10 min · holding steady");
+  });
+
+  test("a run that reaches the first reading is at least that long", () => {
+    const [concern] = concerns(spo2(93, 93, 93, 93));
+    expect(concern?.open).toBe(true);
+    expect(concernSummary(concern!, now)).toBe("Low for over 6 min · holding steady");
+  });
+
+  test("a vital heading back towards its range is said to be", () => {
+    const high = series([150, 150, 150, 150, 150, 143].map((bpSystolic) => ({ bpSystolic })));
+    expect(concernSummary(concerns(high)[0]!, now)).toBe("High for over 10 min · coming down");
+    expect(concernSummary(concerns(spo2(98, 90, 90, 90, 90, 90, 93))[0]!, now)).toBe(
+      "Low for 10 min · recovering",
     );
-    expect(wardSummary({ critical: 0, concerning: 0, normal: 3, unknown: 0 })).toBe(
-      "All 3 patients are stable",
+  });
+
+  test("a single reading out of range has only just happened", () => {
+    expect(concernSummary(concerns(spo2(98, 98, 88))[0]!, now)).toBe(
+      "Critical just now · still falling",
     );
-    expect(wardSummary({ critical: 0, concerning: 0, normal: 0, unknown: 0 })).toBe(
-      "No patients on the ward yet",
+  });
+
+  test("blood pressure is judged on whichever of its two numbers is further out", () => {
+    const [concern] = concerns(series([{}, { bpSystolic: 145, bpDiastolic: 104 }]));
+    expect(concern).toMatchObject({
+      measure: "bloodPressure",
+      key: "bpDiastolic",
+      level: "critical",
+    });
+  });
+
+  test("several concerns come worst first, and a slow or fast heart is named as such", () => {
+    const found = concerns(
+      series([{}, { heartRate: 108, spo2: 88 }, { heartRate: 110, spo2: 87 }]),
     );
+    expect(found.map((concern) => [concern.measure, concern.word])).toEqual([
+      ["spo2", "low"],
+      ["heartRate", "fast"],
+    ]);
+    expect(concerns(series([{ heartRate: 55 }]))[0]?.word).toBe("slow");
+  });
+
+  test("with nothing out of range there are no concerns, and the calm is described", () => {
+    expect(concerns(spo2(98, 97, 98))).toEqual([]);
+    expect(concerns([])).toEqual([]);
+    expect(calmSummary(spo2(98, 97, 98, 98), now)).toBe("In range for the last 6 min");
+    expect(calmSummary(spo2(98, 93, 93, 97, 98, 98), now)).toBe(
+      "Oxygen saturation settled 4 min ago",
+    );
+    expect(calmSummary(spo2(98), now)).toBe("All four in range");
   });
 });
