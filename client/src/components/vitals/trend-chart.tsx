@@ -12,7 +12,7 @@ import {
   yDomain,
   yTicks,
 } from "@/lib/chart.ts";
-import { clockTime, duration } from "@/lib/format.ts";
+import { clockTime, dayLabel, duration } from "@/lib/format.ts";
 import type { Concern } from "@/lib/triage.ts";
 import { useWidth } from "@/lib/use-width.ts";
 
@@ -35,10 +35,19 @@ interface TrendChartProps {
   concern?: Concern;
   // Names the crossings on the plot. Left off where the chart is too small to hold the words.
   labels?: boolean;
+  // Said under the plot in place of the vital's clinical name.
+  caption?: string;
 }
 
 // A patient's recent readings for one vital, as a picture beside the words that describe it.
-export function TrendChart({ vital, readings, height, concern, labels = false }: TrendChartProps) {
+export function TrendChart({
+  vital,
+  readings,
+  height,
+  concern,
+  labels = false,
+  caption,
+}: TrendChartProps) {
   const [ref, width] = useWidth<HTMLElement>();
   const points = readingPoints(readings, vital);
   const first = points[0];
@@ -107,7 +116,7 @@ export function TrendChart({ vital, readings, height, concern, labels = false }:
                   textAnchor="middle"
                   className={AXIS_TEXT}
                 >
-                  {clockTime(tick)}
+                  {end - start > 36 * 3_600_000 ? dayLabel(tick) : clockTime(tick)}
                 </text>
               ))}
 
@@ -170,8 +179,8 @@ export function TrendChart({ vital, readings, height, concern, labels = false }:
         )}
       </div>
       <figcaption className="mt-1 text-xs text-ink-2">
-        {chartName(vital)}
-        {first && last && last.time > first.time && `, last ${duration(last.time - first.time)}`}
+        {caption ??
+          `${chartName(vital)}${first && last && last.time > first.time ? `, last ${duration(last.time - first.time)}` : ""}`}
       </figcaption>
     </figure>
   );

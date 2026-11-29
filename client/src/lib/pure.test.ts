@@ -17,6 +17,7 @@ import {
 import type { PlotPoint } from "./chart.ts";
 import { duration, initials, relativeTime } from "./format.ts";
 import { safeRedirect } from "./guards.ts";
+import { plainState, plainVerdict, usualRange } from "./plain.ts";
 import {
   calmSummary,
   concerns,
@@ -289,6 +290,7 @@ describe("triage", () => {
     expect(duration(18 * MIN)).toBe("18 min");
     expect(duration(120 * MIN)).toBe("2 h");
     expect(duration(154 * MIN)).toBe("2 h 34 min");
+    expect(duration(7 * 24 * 60 * MIN + 28 * MIN)).toBe("7 days");
   });
 
   test("a concern runs from where the vital left its range, and knows when it turned critical", () => {
@@ -416,5 +418,44 @@ describe("triage", () => {
     expect(readings[0]?.temperature).toBeNull();
     expect(concerns(readings)[0]).toMatchObject({ level: "critical", since: now - 2 * MIN });
     expect(historyReadings([bucket(2, 97)], null)).toHaveLength(1);
+  });
+
+  test("the portal puts a concern in plain words", () => {
+    const low = spo2(98, 93, 93);
+    const verdict = plainVerdict(low.at(-1)!, concerns(low), now);
+    expect(plainState(concerns(low)[0]!)).toBe("A little low");
+    expect(verdict.status).toBe("concerning");
+    expect(verdict.title).toBe("Your oxygen is a little low");
+    expect(verdict.body).toMatch(
+      /^It has been below your usual range since \d{1,2}:\d{2}.*\. Your care team can see this too\. If you feel unwell, call them\. In an emergency call 999\.$/,
+    );
+
+    const worse = series([
+      { spo2: 88, heartRate: 108 },
+      { spo2: 88, heartRate: 108, bpSystolic: 150 },
+    ]);
+    const urgent = plainVerdict(worse.at(-1)!, concerns(worse), now);
+    expect(urgent.title).toBe("Your oxygen is too low");
+    expect(urgent.body).toBe(
+      "It has been below your usual range for more than 2 min. Your heartbeat and blood pressure are outside the usual range too. Tell your care team now. In an emergency call 999.",
+    );
+  });
+
+  test("the portal says when all is well, and when it has nothing yet", () => {
+    const calm = spo2(98, 98);
+    expect(plainVerdict(calm.at(-1)!, concerns(calm), now)).toMatchObject({
+      status: "normal",
+      title: "Everything is in your usual range",
+    });
+    expect(plainVerdict(null, [], now)).toMatchObject({
+      status: "unknown",
+      title: "Waiting for your first reading",
+    });
+  });
+
+  test("a usual range is given in the measure's own numbers", () => {
+    expect(usualRange("heartRate")).toBe("60–100");
+    expect(usualRange("spo2")).toBe("95 or above");
+    expect(usualRange("bloodPressure")).toBe("90–140 over 60–90");
   });
 });

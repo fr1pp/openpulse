@@ -337,7 +337,16 @@
       }
       @media (width < 40rem) {
         & :is(th, td):not(:first-child, :last-child) {
-          padding-inline: 0.375rem;
+          padding-inline: 0.25rem;
+        }
+        & :is(th, td):first-child {
+          padding-inline: 0.75rem 0.25rem;
+        }
+        & :is(th, td):last-child {
+          padding-inline: 0.25rem 0.75rem;
+        }
+        & thead th {
+          letter-spacing: 0;
         }
       }
     }

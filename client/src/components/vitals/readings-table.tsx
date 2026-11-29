@@ -1,5 +1,5 @@
 import { classify, formatVital, MEASURE_INFO, MEASURES, RANGES, worst } from "@openpulse/shared";
-import type { HistoryPoint, TimeRange } from "@openpulse/shared";
+import type { HistoryPoint, Measure, TimeRange } from "@openpulse/shared";
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -8,10 +8,18 @@ import {
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
 
-import { clockTime, shortDateAndTime } from "@/lib/format.ts";
+import { rowTime } from "@/lib/format.ts";
 
 import { DataTable, Td, Th } from "../ui/table.tsx";
 import { StatusIcon } from "./status.tsx";
+
+// Plain column names short enough for five columns on a phone.
+const BRIEF: Record<Measure, string> = {
+  heartRate: "Heart",
+  bloodPressure: "Pressure",
+  spo2: "Oxygen",
+  temperature: "Temp",
+};
 
 function period(seconds: number): string {
   const minutes = seconds / 60;
@@ -40,9 +48,16 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
                   <Th scope="col">Time</Th>
                   {MEASURES.map((measure) => (
                     <Th key={measure} scope="col" align="end">
-                      {audience === "patient"
-                        ? MEASURE_INFO[measure].plainLabel
-                        : MEASURE_INFO[measure].shortLabel}{" "}
+                      {audience === "patient" ? (
+                        <>
+                          <span className="max-sm:sr-only">{MEASURE_INFO[measure].plainLabel}</span>
+                          <span aria-hidden="true" className="sm:hidden">
+                            {BRIEF[measure]}
+                          </span>
+                        </>
+                      ) : (
+                        MEASURE_INFO[measure].shortLabel
+                      )}{" "}
                       <span className="font-normal tracking-normal normal-case max-sm:hidden">
                         {MEASURE_INFO[measure].unit}
                       </span>
@@ -54,9 +69,7 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
                 {rows.map((point) => (
                   <tr key={point.at}>
                     <th scope="row" className="font-normal whitespace-nowrap">
-                      {range === "1h" || range === "6h"
-                        ? clockTime(point.at)
-                        : shortDateAndTime(point.at)}
+                      {rowTime(point.at, range)}
                     </th>
                     {MEASURES.map((measure) => {
                       const { keys } = MEASURE_INFO[measure];

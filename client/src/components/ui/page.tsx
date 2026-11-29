@@ -7,6 +7,7 @@ import { Skeleton } from "./feedback.tsx";
 
 const WIDTH = {
   wide: "max-w-page",
+  reading: "max-w-4xl",
   form: "max-w-form",
 } as const;
 
@@ -87,8 +88,8 @@ export function Section({
   );
 }
 
-export function Stack({ children }: { children: ReactNode }) {
-  return <div className="grid min-w-0 gap-4">{children}</div>;
+export function Stack({ gap, children }: { gap?: "loose"; children: ReactNode }) {
+  return <div className={cx("grid min-w-0", gap === "loose" ? "gap-7" : "gap-4")}>{children}</div>;
 }
 
 // The page's main column with a narrower one beside it, which stays in view on a wide screen.

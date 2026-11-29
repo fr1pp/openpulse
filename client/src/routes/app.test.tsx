@@ -659,29 +659,96 @@ describe("patient portal", () => {
     ]);
   });
 
-  test("the portal speaks plainly and scopes every panel with one range", async () => {
-    const calls = mockApi({
+  test("the portal says the worst news first, in plain words", async () => {
+    mockApi({
       "GET /auth/me": () => patientUser,
-      "GET /vitals/1/latest": () => ward[1]!.latest,
+      "GET /vitals/1/latest": () => reading(1, { spo2: 88, heartRate: 108 }),
       "GET /vitals/1/history": () => [],
     });
     renderApp("/portal");
+
+    const title = await screen.findByRole("heading", { level: 2, name: "Your oxygen is too low" });
+    const verdict = title.closest("output")!;
+    expect(verdict.getAttribute("data-status")).toBe("critical");
+    expect(within(verdict).getByText(/^It has been below your usual range since \d/)).toBeTruthy();
+    expect(
+      within(verdict).getByText(
+        /Your heartbeat is outside the usual range too\. Tell your care team now\. In an emergency call 999\.$/,
+      ),
+    ).toBeTruthy();
+    expect(within(verdict).getByText(/^Last checked /)).toBeTruthy();
+  });
+
+  test("each reading is a card with its number, a plain word for it and its usual range", async () => {
+    mockApi({
+      "GET /auth/me": () => patientUser,
+      "GET /vitals/1/latest": () => reading(1, { bpSystolic: 148 }),
+      "GET /vitals/1/history": () => [],
+    });
+    renderApp("/portal");
+
+    const card = (name: string) => screen.getByRole("heading", { level: 3, name }).closest("li")!;
+    await screen.findByRole("heading", { level: 2, name: "Your blood pressure is a little high" });
+    await waitFor(() => expect(within(card("Blood pressure")).getByText("148/80")).toBeTruthy());
+    expect(within(card("Blood pressure")).getByText("A little high")).toBeTruthy();
+    expect(
+      await within(card("Blood pressure")).findByText("Top number · Usual range 90–140 over 60–90"),
+    ).toBeTruthy();
+    expect(within(card("Heartbeat")).getByText("In your usual range")).toBeTruthy();
+    expect(within(card("Oxygen")).getByText("Usual range 95 or above")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Temperature" })).toBeTruthy();
+  });
+
+  test("with nothing out of range the portal says so, and a longer period refetches", async () => {
+    const calls = mockApi({
+      "GET /auth/me": () => patientUser,
+      "GET /vitals/1/latest": () => reading(1),
+      "GET /vitals/1/history": () => [],
+    });
+    const { router } = renderApp("/portal");
     const user = userEvent.setup();
 
-    expect(await screen.findByRole("heading", { level: 3, name: "Heartbeat" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 3, name: "Oxygen" })).toBeTruthy();
-    expect(await screen.findByText("Outside the safe range. Tell your care team")).toBeTruthy();
     expect(
-      screen.getByText(/ (is|are) outside the safe range\. Tell your care team now\.$/),
+      await screen.findByRole("heading", { level: 2, name: "Everything is in your usual range" }),
     ).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Last 6 hours" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
 
-    await user.click(screen.getByRole("radio", { name: "Last 24 hours" }));
+    await user.click(screen.getByRole("radio", { name: "Last 7 days" }));
     await waitFor(() =>
       expect(calls.filter((call) => call.key === "GET /vitals/1/history")).toHaveLength(2),
     );
-
-    await user.click(screen.getByRole("radio", { name: "Table" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ range: "7d" }));
     expect(await screen.findByRole("region", { name: "Readings table" })).toBeTruthy();
+  });
+
+  test("before a first reading the portal says it is waiting", async () => {
+    mockApi({
+      "GET /auth/me": () => patientUser,
+      "GET /vitals/1/latest": () => null,
+      "GET /vitals/1/history": () => [],
+    });
+    renderApp("/portal");
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Waiting for your first reading" }),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Waiting for a reading")).toHaveLength(4);
+  });
+
+  test("an agent can find the period control on the portal", async () => {
+    mockApi({
+      "GET /auth/me": () => patientUser,
+      "GET /vitals/1/latest": () => reading(1),
+      "GET /vitals/1/history": () => [],
+    });
+    renderApp("/portal");
+    await screen.findByRole("heading", { level: 3, name: "Heartbeat" });
+
+    expect(expectEveryComponentNamed()).toContain("Show");
+    const result = await agent.act({ steps: [{ ref: "Show", action: "setValue", args: ["7d"] }] });
+    expect(result.ok, result.error?.message).toBe(true);
   });
 
   test("the table has one row per period with all four measures, and marks what is out of range", async () => {
@@ -701,7 +768,7 @@ describe("patient portal", () => {
         },
       ],
     });
-    renderApp("/portal?range=1d&view=table");
+    renderApp("/portal?range=1d");
 
     const table = await screen.findByRole("region", { name: "Readings table" });
     const [heads, row] = await within(table).findAllByRole("row");

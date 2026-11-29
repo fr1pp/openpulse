@@ -123,3 +123,30 @@ export function StatusNote({ status, children }: { status: Status; children: Rea
     </output>
   );
 }
+
+// The one thing a page has to say, as a headline beside its status.
+export function StatusHero({
+  status,
+  title,
+  footer,
+  children,
+}: {
+  status: Status;
+  title: string;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <output
+      data-status={status}
+      className="flex flex-col items-start gap-x-6 gap-y-4 box p-inset sm:flex-row sm:items-center sm:p-7"
+    >
+      <StatusIcon status={status} size="xl" />
+      <div>
+        <h2 className="text-2xl text-balance sm:text-3xl">{title}</h2>
+        <p className="mt-2 max-w-prose text-base text-pretty sm:text-lg">{children}</p>
+        {footer && <p className="mt-2 text-sm text-ink-2">{footer}</p>}
+      </div>
+    </output>
+  );
+}

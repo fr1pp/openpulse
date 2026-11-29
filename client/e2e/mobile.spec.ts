@@ -57,3 +57,18 @@ test("on a phone a dialog opens as a sheet and still submits", async ({ page, si
   await sheet.getByRole("button", { name: "Save changes" }).tap();
   await expect(sheet).toHaveCount(0);
 });
+
+test("on a phone the portal's table fits its card at every period", async ({ page, signIn }) => {
+  await signIn("patient");
+  for (const range of ["6h", "1d", "7d"]) {
+    await page.goto(`/portal?range=${range}`);
+    const table = page.getByRole("region", { name: "Readings table" }).getByRole("table");
+    await expect(table.getByRole("row").nth(1)).toBeVisible();
+    const report = await table.evaluate((element) => ({
+      overflow: element.scrollWidth - element.parentElement!.clientWidth,
+      heights: [...element.querySelectorAll("tbody tr")].map((row) => row.clientHeight),
+    }));
+    expect(report.overflow, `table runs past its card at ${range}`).toBeLessThanOrEqual(0);
+    expect(Math.max(...report.heights), `a row wraps at ${range}`).toBeLessThan(44);
+  }
+});

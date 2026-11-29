@@ -1,13 +1,6 @@
 import { isTimeRange, MEASURES } from "@openpulse/shared";
 import type { Measure, TimeRange } from "@openpulse/shared";
 
-export type PanelView = "chart" | "table";
-
-export interface BoardSearch {
-  range?: TimeRange;
-  view?: PanelView;
-}
-
 export interface MonitorSearch {
   range?: TimeRange;
   measure?: Measure;
@@ -21,9 +14,10 @@ export function validateMonitorSearch(search: Record<string, unknown>): MonitorS
   };
 }
 
-export function validateBoardSearch(search: Record<string, unknown>): BoardSearch {
-  return {
-    ...(isTimeRange(search.range) && { range: search.range }),
-    ...(search.view === "table" && { view: "table" as const }),
-  };
+export interface RangeSearch {
+  range?: TimeRange;
+}
+
+export function validateRangeSearch(search: Record<string, unknown>): RangeSearch {
+  return { ...(isTimeRange(search.range) && { range: search.range }) };
 }
