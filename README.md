@@ -2,7 +2,7 @@
 
 Remote patient monitoring with live vital signs: a ward view for clinicians that sorts itself by clinical urgency, and a plain-language portal for patients.
 
-![The ward, with one patient critical](assets/screenshots/ward-critical-desktop-light.png)
+![The ward, with one patient critical](assets/screenshots/ward-critical-desktop.png)
 
 ## Project context
 
@@ -35,7 +35,7 @@ It is not a medical device. Every patient and reading is simulated.
 - **Patient portal.** Patients sign in with their code or by scanning their card, and see their own readings in plain words.
 - **Simulator.** Drives the demo ward. Pause it, speed it up to 60×, and run a clinical scenario (bradycardia, fever spike, desaturation, hypertensive crisis) on any patient.
 
-Status is never shown by colour alone: each level has its own icon and label. Light and dark themes follow the device or the menu.
+Status is never shown by colour alone: each level has its own icon and label.
 
 ## Architecture
 
@@ -125,19 +125,19 @@ A database created by the previous version is upgraded in place: patients and cl
 
 - **`shared` and `server`** run under `bun test`: threshold boundaries, schemas, the simulator's maths and scenarios with a seeded random source, database migrations, every route's access rules, and the WebSocket against a real server.
 - **`client`** runs under Vitest in jsdom: chart maths, the reconnecting socket, the cache bridge, and the whole app rendered at a route against a mocked API. These include ui-sdk agent tests, which check that every control has a name and that an assistant can operate the forms, and is refused the destructive actions until a person agrees.
-- **Browser tests** run in Playwright against the real server with the built client, on desktop and phone sizes: sign-in for both roles, the ward, charts, records, a scenario arriving live over the WebSocket, and axe audits (WCAG 2.1 A and AA) of every page in both themes.
+- **Browser tests** run in Playwright against the real server with the built client, on desktop and phone sizes: sign-in for both roles, the ward, charts, records, a scenario arriving live over the WebSocket, and axe audits (WCAG 2.1 A and AA) of every page.
 
 ## Screenshots
 
-|                                                               |                                                                    |
-| ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| ![Patient page](assets/screenshots/patient-desktop-light.png) | ![Patient page, dark](assets/screenshots/patient-desktop-dark.png) |
-| ![Simulator](assets/screenshots/simulator-desktop-light.png)  | ![Records](assets/screenshots/records-desktop-light.png)           |
+|                                                         |                                                    |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| ![Patient page](assets/screenshots/patient-desktop.png) | ![Ward](assets/screenshots/ward-desktop.png)       |
+| ![Simulator](assets/screenshots/simulator-desktop.png)  | ![Records](assets/screenshots/records-desktop.png) |
 
 <p>
-  <img src="assets/screenshots/ward-mobile-light.png" alt="The ward on a phone" width="240" />
-  <img src="assets/screenshots/portal-mobile-light.png" alt="The patient portal on a phone" width="240" />
-  <img src="assets/screenshots/patient-sign-in-mobile-dark.png" alt="Patient sign-in on a phone, dark" width="240" />
+  <img src="assets/screenshots/ward-mobile.png" alt="The ward on a phone" width="240" />
+  <img src="assets/screenshots/portal-mobile.png" alt="The patient portal on a phone" width="240" />
+  <img src="assets/screenshots/patient-sign-in-mobile.png" alt="Patient sign-in on a phone" width="240" />
 </p>
 
 ## Licence

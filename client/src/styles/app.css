@@ -32,18 +32,9 @@
   --container-form: 26rem;
 }
 
-:root,
-[data-color-scheme="system"] {
-  color-scheme: light dark;
-}
-[data-color-scheme="light"] {
-  color-scheme: light;
-}
-[data-color-scheme="dark"] {
-  color-scheme: dark;
-}
-
 :root {
+  color-scheme: light;
+
   /* Three measures set every horizontal edge: the page's margin, the padding inside a box
      (its header, rows and table cells share it, so their text lines up), and the top bar. */
   --gutter: 1rem;
@@ -51,14 +42,14 @@
   --bar: 3.75rem;
 
   /* Black and white, one accent, and a tinted page. Every block has a hard edge and a hard
-     shadow, both the colour of the text, so they stay visible in the dark scheme too. */
-  --paper: light-dark(hsl(259 94% 95%), oklch(0.2 0.03 290));
-  --surface: light-dark(#fff, oklch(0.2393 0 0));
-  --sunken: light-dark(hsl(259 90% 96.5%), oklch(0.3 0.03 290));
-  --ink: light-dark(#000, oklch(0.9249 0 0));
-  --ink-2: light-dark(oklch(0.38 0 0), oklch(0.78 0 0));
+     shadow, both the colour of the text. */
+  --paper: hsl(259 94% 95%);
+  --surface: #fff;
+  --sunken: hsl(259 90% 96.5%);
+  --ink: #000;
+  --ink-2: oklch(0.38 0 0);
   --edge: var(--ink);
-  --grid: light-dark(oklch(0 0 0 / 0.16), oklch(1 0 0 / 0.18));
+  --grid: oklch(0 0 0 / 0.16);
   --main: hsl(258 100% 76%);
   --shadow: 4px 4px 0 0 var(--edge);
   --shadow-sm: 3px 3px 0 0 var(--edge);
@@ -70,7 +61,7 @@
   --critical: #ff5c5c;
   --on-fill: #000;
   /* Red that can be read as text on --surface, for field errors. */
-  --critical-ink: light-dark(oklch(0.5 0.195 27), oklch(0.78 0.14 24));
+  --critical-ink: oklch(0.5 0.195 27);
 
   --ui-background: var(--surface);
   --ui-foreground: var(--ink);
@@ -372,25 +363,15 @@
   text-transform: uppercase;
 }
 
-/* A status behind text that keeps the page's ink: paler than the fill, same hue. The dark
-   scheme mixes in less, so the quieter --ink-2 still clears 4.5:1 on it. */
+/* A status behind text that keeps the page's ink: paler than the fill, same hue. */
 @utility wash-normal {
-  background: light-dark(
-    color-mix(in oklab, var(--normal) 24%, var(--surface)),
-    color-mix(in oklab, var(--normal) 16%, var(--surface))
-  );
+  background: color-mix(in oklab, var(--normal) 24%, var(--surface));
 }
 @utility wash-concerning {
-  background: light-dark(
-    color-mix(in oklab, var(--concerning) 32%, var(--surface)),
-    color-mix(in oklab, var(--concerning) 17%, var(--surface))
-  );
+  background: color-mix(in oklab, var(--concerning) 32%, var(--surface));
 }
 @utility wash-critical {
-  background: light-dark(
-    color-mix(in oklab, var(--critical) 28%, var(--surface)),
-    color-mix(in oklab, var(--critical) 18%, var(--surface))
-  );
+  background: color-mix(in oklab, var(--critical) 28%, var(--surface));
 }
 
 @media (prefers-reduced-motion: reduce) {

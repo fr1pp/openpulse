@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { Logo } from "./brand.tsx";
 import { ConnectionBadge } from "./connection-badge.tsx";
-import { ThemeMenu, UserMenu } from "./menus.tsx";
+import { UserMenu } from "./menus.tsx";
 
 const NAV = [
   { to: "/dashboard", label: "Ward", icon: LayoutGrid },
@@ -81,7 +81,6 @@ function Session({ user }: { user: AuthUser }) {
   return (
     <>
       <ConnectionBadge />
-      <ThemeMenu />
       <UserMenu user={user} />
     </>
   );
@@ -112,15 +111,12 @@ export function PatientFrame({ user, children }: { user: AuthUser; children: Rea
   );
 }
 
-// For pages anyone can open. `actions` sit beside the theme menu.
+// For pages anyone can open. `actions` sit at the end of the top bar.
 export function PublicFrame({ actions, children }: { actions?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
-      <TopBar>
-        <ThemeMenu />
-        {actions}
-      </TopBar>
+      <TopBar>{actions}</TopBar>
       {children}
     </div>
   );
