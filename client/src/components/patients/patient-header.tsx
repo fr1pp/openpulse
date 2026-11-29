@@ -5,7 +5,7 @@ import { Button } from "@ui-sdk/react/button";
 import { ArrowLeft, ChevronLeft, ChevronRight, IdCard, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { BoardSearch } from "@/lib/board-search.ts";
+import type { MonitorSearch } from "@/lib/board-search.ts";
 import { capitalize, dateOfBirthLabel } from "@/lib/format.ts";
 import { patientsQuery } from "@/lib/queries.ts";
 
@@ -28,7 +28,7 @@ interface PatientHeaderProps {
   patientId: number;
   patient: PatientDetail | undefined;
   latest: VitalReading | null | undefined;
-  search: BoardSearch;
+  search: MonitorSearch;
   canRegenerate: boolean;
 }
 
@@ -94,8 +94,8 @@ export function PatientHeader({
   );
 }
 
-// Steps through the patients in list order, keeping the range and view that are on screen.
-function PatientPager({ patientId, search }: { patientId: number; search: BoardSearch }) {
+// Steps through the patients in list order, keeping the range and vital that are on screen.
+function PatientPager({ patientId, search }: { patientId: number; search: MonitorSearch }) {
   const { data: list = [] } = useQuery(patientsQuery);
   const position = list.findIndex((entry) => entry.id === patientId);
   if (list.length < 2 || position < 0) return null;

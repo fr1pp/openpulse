@@ -10,7 +10,7 @@ const PUBLIC_PAGES = [
 const CLINICIAN_PAGES = [
   ["ward", "/dashboard", "Ward"],
   ["patient", "/patients/4", "James O'Brien"],
-  ["patient tables", "/patients/4?view=table", "James O'Brien"],
+  ["patient, blood pressure", "/patients/4?measure=bloodPressure", "James O'Brien"],
   ["records", "/patients", "Patients"],
   ["simulator", "/simulator", "Simulator"],
 ] as const;

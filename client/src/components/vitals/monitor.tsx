@@ -1,0 +1,240 @@
+import {
+  classify,
+  classifyMeasure,
+  formatMeasure,
+  formatVital,
+  isTimeRange,
+  MEASURE_INFO,
+  MEASURES,
+  RANGES,
+  TIME_RANGES,
+  VITAL_LABEL,
+  worst,
+} from "@openpulse/shared";
+import type { HistoryPoint, Measure, TimeRange } from "@openpulse/shared";
+import { useQuery } from "@tanstack/react-query";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import { useMemo, useState } from "react";
+
+import { errorMessage } from "@/lib/api.ts";
+import type { MonitorSearch } from "@/lib/board-search.ts";
+import { nearestIndex, plotPoints } from "@/lib/chart.ts";
+import { clockTime, cx, dateAndTime, relativeTime } from "@/lib/format.ts";
+import { historyQuery, latestQuery } from "@/lib/queries.ts";
+import type { Crossing } from "@/lib/triage.ts";
+import { useNow } from "@/lib/use-now.ts";
+
+import { ErrorNote, Skeleton } from "../ui/feedback.tsx";
+import { Panel } from "../ui/panel.tsx";
+import { ReadingsTable } from "./readings-table.tsx";
+import { StatusChip, StatusIcon } from "./status.tsx";
+import { VitalChart } from "./vital-chart.tsx";
+
+export const DEFAULT_RANGE: TimeRange = "6h";
+const PLOT_HEIGHT = 340;
+const SHOWN_CROSSINGS = 6;
+
+interface PatientMonitorProps {
+  patientId: number;
+  // Band changes over the last six hours, newest first.
+  crossings: readonly Crossing[];
+  initial: MonitorSearch;
+  onChange: (search: MonitorSearch) => void;
+}
+
+// The four vitals as tabs over one large chart. The tabs always show all four numbers, at the
+// latest reading or at the time under the cursor, so nothing is hidden by looking at one.
+export function PatientMonitor({ patientId, crossings, initial, onChange }: PatientMonitorProps) {
+  const now = useNow();
+  const [range, setRange] = useState<TimeRange>(initial.range ?? DEFAULT_RANGE);
+  const [measure, setMeasure] = useState<Measure>(initial.measure ?? MEASURES[0]);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const change = (nextRange: TimeRange, nextMeasure: Measure) => {
+    setRange(nextRange);
+    setMeasure(nextMeasure);
+    setCursor(null);
+    onChange({
+      ...(nextRange !== DEFAULT_RANGE && { range: nextRange }),
+      ...(nextMeasure !== MEASURES[0] && { measure: nextMeasure }),
+    });
+  };
+  const latest = useQuery(latestQuery(patientId));
+  const history = useQuery(historyQuery(patientId, range));
+  const at = useMemo(() => pointAt(history.data ?? [], cursor), [history.data, cursor]);
+
+  const info = MEASURE_INFO[measure];
+  const split = info.keys.length > 1;
+  const earlier = crossings.length - SHOWN_CROSSINGS;
+
+  return (
+    <>
+      <Tabs
+        value={measure}
+        onValueChange={(value) => {
+          const next = MEASURES.find((each) => each === value);
+          if (next) change(range, next);
+        }}
+        className="@container gap-5"
+      >
+        <TabsList
+          aria-label="Vital sign"
+          className="grid grid-cols-2 gap-x-4 gap-y-3 border-0 @4xl:grid-cols-4"
+        >
+          {MEASURES.map((each) => {
+            const status = at
+              ? worst(MEASURE_INFO[each].keys.map((key) => classify(key, at[key]?.avg)))
+              : classifyMeasure(each, latest.data);
+            return (
+              <TabsTab
+                key={each}
+                value={each}
+                className="mb-0 h-auto flex-col items-stretch gap-1.5 box px-4 py-3 text-start text-ink transition-[translate,box-shadow] duration-75 hover:bg-sunken data-selected:translate-1 data-selected:border-edge data-selected:bg-main data-selected:text-on-fill data-selected:shadow-none"
+              >
+                <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="text-sm font-bold">{MEASURE_INFO[each].label}</span>
+                  <StatusChip status={status} />
+                </span>
+                <span className="flex flex-wrap items-baseline gap-x-1.5 text-2xl leading-none font-extrabold tracking-tight tabular-nums @xl:text-3xl">
+                  {at
+                    ? MEASURE_INFO[each].keys.map((key) => formatVital(key, at[key]?.avg)).join("/")
+                    : formatMeasure(each, latest.data)}
+                  <span className="text-sm font-bold tracking-normal">
+                    {MEASURE_INFO[each].unit}
+                  </span>
+                </span>
+              </TabsTab>
+            );
+          })}
+        </TabsList>
+
+        {MEASURES.map((each) => (
+          <TabsPanel key={each} value={each} className="p-0 text-[length:inherit]">
+            {each === measure && (
+              <div className="grid box @4xl:grid-cols-[minmax(0,1fr)_17rem]">
+                <div className="min-w-0 py-4">
+                  <header className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-inset">
+                    <div>
+                      <h2 className="text-lg">{info.label}</h2>
+                      <p data-testid="vital-readout" className="text-sm text-ink-2">
+                        {at
+                          ? `Reading at ${dateAndTime(at.at)}`
+                          : latest.data
+                            ? `Latest reading ${relativeTime(latest.data.recordedAt, now)}`
+                            : "No reading yet"}
+                      </p>
+                    </div>
+                    <SegmentedControl
+                      aria-label="Time range"
+                      value={range}
+                      onValueChange={(value) => isTimeRange(value) && change(value, measure)}
+                    >
+                      <SegmentedControlIndicator />
+                      {TIME_RANGES.map((value) => (
+                        <SegmentedControlItem
+                          key={value}
+                          value={value}
+                          aria-label={RANGES[value].description}
+                        >
+                          {RANGES[value].label}
+                        </SegmentedControlItem>
+                      ))}
+                    </SegmentedControl>
+                  </header>
+
+                  {history.error && (
+                    <div className="px-inset py-2">
+                      <ErrorNote>{errorMessage(history.error)}</ErrorNote>
+                    </div>
+                  )}
+                  {history.data === undefined ? (
+                    <div className="px-inset">
+                      <Skeleton className="h-80 w-full" />
+                    </div>
+                  ) : (
+                    <div
+                      className={cx(
+                        "pe-1.5 transition-opacity",
+                        history.isPlaceholderData && "opacity-50",
+                      )}
+                    >
+                      {info.keys.map((key, index) => (
+                        <VitalChart
+                          key={key}
+                          vital={key}
+                          points={plotPoints(history.data, key)}
+                          title={split ? VITAL_LABEL[key] : undefined}
+                          range={range}
+                          now={now}
+                          timeAxis={index === info.keys.length - 1}
+                          height={split ? PLOT_HEIGHT / 2 : PLOT_HEIGHT}
+                          cursor={cursor}
+                          onCursor={setCursor}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <aside className="border-t-2 border-edge px-inset py-4 @4xl:border-t-0 @4xl:border-l-2">
+                  <h2 className="eyebrow">What happened · last 6 hours</h2>
+                  {crossings.length === 0 ? (
+                    <p className="mt-3 text-sm text-ink-2">Nothing left its range.</p>
+                  ) : (
+                    <ol aria-label="What happened" className="mt-3 grid gap-3">
+                      {crossings.slice(0, SHOWN_CROSSINGS).map((crossing) => (
+                        <li
+                          key={crossing.id}
+                          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 text-sm"
+                        >
+                          <StatusIcon status={crossing.level} />
+                          <p>
+                            <span className="block leading-tight font-bold">{crossing.text}</span>
+                            <time
+                              dateTime={new Date(crossing.time).toISOString()}
+                              className="text-xs text-ink-2 tabular-nums"
+                            >
+                              {clockTime(crossing.time)}
+                            </time>
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  {earlier > 0 && (
+                    <p className="mt-3 text-xs text-ink-2">
+                      and {earlier} earlier {earlier === 1 ? "change" : "changes"}
+                    </p>
+                  )}
+                </aside>
+              </div>
+            )}
+          </TabsPanel>
+        ))}
+      </Tabs>
+
+      <Panel title="All readings">
+        {history.data ? (
+          <ReadingsTable history={history.data} range={range} audience="clinician" />
+        ) : (
+          <div className="p-inset">
+            <Skeleton className="h-40 w-full" />
+          </div>
+        )}
+      </Panel>
+    </>
+  );
+}
+
+function pointAt(history: readonly HistoryPoint[], cursor: number | null): HistoryPoint | null {
+  if (cursor === null || history.length === 0) return null;
+  const times = history.map((point) => {
+    const time = new Date(point.at).getTime();
+    return { time, avg: 0, min: 0, max: 0 };
+  });
+  return history[nearestIndex(times, cursor)] ?? null;
+}

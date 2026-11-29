@@ -17,7 +17,14 @@ import {
 import type { PlotPoint } from "./chart.ts";
 import { duration, initials, relativeTime } from "./format.ts";
 import { safeRedirect } from "./guards.ts";
-import { calmSummary, concerns, concernSummary } from "./triage.ts";
+import {
+  calmSummary,
+  concerns,
+  concernSentence,
+  concernSummary,
+  crossings,
+  historyReadings,
+} from "./triage.ts";
 import { searchWard, wardRows, wardSummary, wardTiers } from "./ward.ts";
 
 const point = (time: number, avg: number, spread = 0): PlotPoint => ({
@@ -358,5 +365,56 @@ describe("triage", () => {
       "Oxygen saturation settled 4 min ago",
     );
     expect(calmSummary(spo2(98), now)).toBe("All four in range");
+  });
+
+  test("a verdict sentence names the measure, and only the first says where it is heading", () => {
+    const found = concerns(
+      series([{}, {}, { spo2: 93 }, { spo2: 89 }, { spo2: 87, heartRate: 108 }]),
+    );
+    expect(found.map((concern, index) => concernSentence(concern, now, index === 0))).toEqual([
+      "Oxygen saturation has been critical for 2 min and is still falling.",
+      "Heart rate has just turned fast.",
+    ]);
+    expect(concernSentence(concerns(spo2(93, 93, 93))[0]!, now, false)).toBe(
+      "Oxygen saturation has been low for over 4 min.",
+    );
+  });
+
+  test("every band change is told once, newest first", () => {
+    const told = crossings(spo2(98, 93, 89, 92, 97)).map((crossing) => [
+      crossing.text,
+      crossing.level,
+      (now - crossing.time) / MIN,
+    ]);
+    expect(told).toEqual([
+      ["SpO₂ back in range", "normal", 0],
+      ["SpO₂ no longer critical", "concerning", 2],
+      ["SpO₂ fell below 90%", "critical", 4],
+      ["SpO₂ fell below 95%", "concerning", 6],
+    ]);
+    expect(
+      crossings(series([{}, { heartRate: 104, bpSystolic: 150 }])).map((crossing) => crossing.text),
+    ).toEqual(["Heart rate rose above 100 bpm", "Systolic rose above 140 mmHg"]);
+    expect(crossings(spo2(93, 93))).toEqual([]);
+  });
+
+  test("history reads as a run of readings that ends in the latest one", () => {
+    const stat = (avg: number) => ({ min: avg, avg, max: avg });
+    const bucket = (minutesAgo: number, spo2Avg: number, count = 1): HistoryPoint => ({
+      at: new Date(now - minutesAgo * MIN).toISOString(),
+      count,
+      heartRate: stat(72),
+      bpSystolic: stat(120),
+      bpDiastolic: stat(80),
+      spo2: stat(spo2Avg),
+      temperature: null,
+    });
+    const latest = spo2(88)[0]!;
+    const readings = historyReadings([bucket(4, 97), bucket(2, 93), bucket(0, 88)], latest);
+    expect(readings.map((reading) => reading.spo2)).toEqual([97, 93, 88]);
+    expect(readings.at(-1)).toBe(latest);
+    expect(readings[0]?.temperature).toBeNull();
+    expect(concerns(readings)[0]).toMatchObject({ level: "critical", since: now - 2 * MIN });
+    expect(historyReadings([bucket(2, 97)], null)).toHaveLength(1);
   });
 });

@@ -12,10 +12,10 @@ const PAGES = [
   { name: "ward", path: "/dashboard", as: "admin", ready: "Ward" },
   { name: "patient", path: "/patients/4", as: "admin", ready: "James O'Brien" },
   {
-    name: "patient-tables",
-    path: "/patients/4?range=1d&view=table",
+    name: "patient-blood-pressure",
+    path: "/patients/1?measure=bloodPressure&range=1d",
     as: "admin",
-    ready: "James O'Brien",
+    ready: "Priya Sharma",
   },
   { name: "records", path: "/patients", as: "admin", ready: "Patients" },
   { name: "simulator", path: "/simulator", as: "admin", ready: "Simulator" },

@@ -8,7 +8,7 @@ import {
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
 
-import { dateAndTime } from "@/lib/format.ts";
+import { clockTime, shortDateAndTime } from "@/lib/format.ts";
 
 import { DataTable, Td, Th } from "../ui/table.tsx";
 import { StatusIcon } from "./status.tsx";
@@ -31,7 +31,7 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
 
   return (
     <>
-      <ScrollArea className="h-[min(38rem,70dvh)] rounded-none border-0">
+      <ScrollArea className="h-[min(26rem,70dvh)] rounded-none border-0">
         <ScrollAreaViewport render={<section aria-label="Readings table" />} className="size-full">
           <ScrollAreaContent className="p-0">
             <DataTable caption="Readings, newest first" density="compact">
@@ -43,7 +43,7 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
                       {audience === "patient"
                         ? MEASURE_INFO[measure].plainLabel
                         : MEASURE_INFO[measure].shortLabel}{" "}
-                      <span className="font-normal tracking-normal normal-case">
+                      <span className="font-normal tracking-normal normal-case max-sm:hidden">
                         {MEASURE_INFO[measure].unit}
                       </span>
                     </Th>
@@ -54,14 +54,16 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
                 {rows.map((point) => (
                   <tr key={point.at}>
                     <th scope="row" className="font-normal whitespace-nowrap">
-                      {dateAndTime(point.at)}
+                      {range === "1h" || range === "6h"
+                        ? clockTime(point.at)
+                        : shortDateAndTime(point.at)}
                     </th>
                     {MEASURES.map((measure) => {
                       const { keys } = MEASURE_INFO[measure];
                       const level = worst(keys.map((key) => classify(key, point[key]?.avg)));
                       const flagged = level === "concerning" || level === "critical";
                       return (
-                        <Td key={measure} align="end">
+                        <Td key={measure} align="end" className="whitespace-nowrap">
                           {flagged && (
                             <>
                               <StatusIcon

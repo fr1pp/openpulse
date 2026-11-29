@@ -1,5 +1,14 @@
-import { classify, LIMITS, MEASURE_INFO, MEASURES, severity } from "@openpulse/shared";
-import type { Measure, VitalKey, VitalReading } from "@openpulse/shared";
+import {
+  classify,
+  LIMITS,
+  mapVitals,
+  MEASURE_INFO,
+  MEASURES,
+  severity,
+  VITAL_KEYS,
+  VITAL_LABEL,
+} from "@openpulse/shared";
+import type { HistoryPoint, Level, Measure, VitalKey, VitalReading } from "@openpulse/shared";
 
 import { capitalize, duration } from "./format.ts";
 
@@ -158,4 +167,100 @@ export function calmSummary(readings: readonly VitalReading[], now: number): str
   }
   const first = new Date(readings[0]!.recordedAt).getTime();
   return `In range for the last ${duration(now - first)}`;
+}
+
+// "Oxygen saturation has been critical for 18 min and is still falling."
+export function concernSentence(concern: Concern, now: number, withHeading: boolean): string {
+  const critical = concern.criticalSince !== null;
+  const state = critical ? "critical" : concern.word;
+  const since = concern.criticalSince ?? concern.since;
+  const open = concern.open && since === concern.since;
+  const label = MEASURE_INFO[concern.measure].label;
+  const told =
+    now - since < MOMENT
+      ? `${label} has just turned ${state}`
+      : `${label} has been ${state} ${lasting(since, now, open)}`;
+  return `${told}${withHeading ? ` and is ${HEADING[concern.heading][concern.side]}` : ""}.`;
+}
+
+// History as a run of readings ending in the latest one, so it can be read like a ward trend.
+export function historyReadings(
+  history: readonly HistoryPoint[],
+  latest: VitalReading | null | undefined,
+): VitalReading[] {
+  const readings = history.map((point): VitalReading => ({
+    ...mapVitals((key) => point[key]?.avg ?? null),
+    patientId: latest?.patientId ?? 0,
+    isAnomaly: false,
+    recordedAt: point.at,
+  }));
+  if (!latest) return readings;
+  const before = readings.filter((reading) => reading.recordedAt < latest.recordedAt);
+  // A last bucket less than a bucket's width behind the latest reading is an average that
+  // already includes it.
+  const [previous, last] = before
+    .slice(-2)
+    .map((reading) => new Date(reading.recordedAt).getTime());
+  const sinceLast = new Date(latest.recordedAt).getTime() - (last ?? 0);
+  if (previous !== undefined && last !== undefined && sinceLast < last - previous) before.pop();
+  return [...before, latest];
+}
+
+// A moment a vital moved from one band to another.
+export interface Crossing {
+  id: string;
+  time: number;
+  level: Level;
+  text: string;
+}
+
+// How far out a value is: 0 in range, 1 concerning, 2 critical, negative when low.
+function zone(key: VitalKey, value: number): number {
+  const side = sideOf(key, value);
+  if (!side) return 0;
+  return (classify(key, value) === "critical" ? 2 : 1) * (side === "low" ? -1 : 1);
+}
+
+function withUnit(key: VitalKey, value: number): string {
+  const measure = MEASURES.find((each) => MEASURE_INFO[each].keys.includes(key))!;
+  const { unit } = MEASURE_INFO[measure];
+  return `${value}${unit === "%" ? "" : " "}${unit}`;
+}
+
+// Every band change in the readings, newest first.
+export function crossings(readings: readonly VitalReading[]): Crossing[] {
+  const found: Crossing[] = [];
+  for (const key of VITAL_KEYS) {
+    let before: number | null = null;
+    for (const reading of readings) {
+      const value = reading[key];
+      if (value === null) continue;
+      const after = zone(key, value);
+      if (before !== null && after !== before) {
+        const limits = LIMITS[key];
+        const worse = Math.abs(after) > Math.abs(before) || Math.sign(after) !== Math.sign(before);
+        const crossed =
+          after < 0
+            ? after === -2
+              ? limits.criticalBelow
+              : limits.concerningBelow
+            : after === 2
+              ? limits.criticalAbove
+              : limits.concerningAbove;
+        found.push({
+          id: `${key}-${reading.recordedAt}`,
+          time: new Date(reading.recordedAt).getTime(),
+          level: after === 0 ? "normal" : Math.abs(after) === 2 ? "critical" : "concerning",
+          text:
+            after === 0
+              ? `${VITAL_LABEL[key]} back in range`
+              : worse && crossed !== null
+                ? `${VITAL_LABEL[key]} ${after < 0 ? "fell below" : "rose above"} ${withUnit(key, crossed)}`
+                : `${VITAL_LABEL[key]} no longer critical`,
+        });
+      }
+      before = after;
+    }
+  }
+  return found.toSorted((a, b) => b.time - a.time);
 }

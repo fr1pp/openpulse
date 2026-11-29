@@ -18,21 +18,29 @@ test.describe("ward and patient pages", () => {
     await expect(rows).toHaveCount(9);
   });
 
-  test("a patient's charts follow the time range, and tables show the same readings", async ({
+  test("a patient's chart follows the vital and the time range, above a table of the same readings", async ({
     page,
   }) => {
     await page.goto("/dashboard");
     await page.getByRole("link", { name: "James O'Brien" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "James O'Brien" })).toBeVisible();
 
-    const heartRate = page.getByRole("region", { name: "Heart rate" });
-    await expect(heartRate.locator("svg path[stroke]").first()).toBeVisible();
+    await expect(page.locator("output[data-status]")).toContainText(
+      /in range|has (been|just turned)/,
+    );
+    const chart = page.getByRole("tabpanel", { name: /^Heart rate/ });
+    await expect(chart.locator("svg path[stroke]").first()).toBeVisible();
 
     await page.getByRole("radio", { name: "Last 7 days" }).click();
     await expect(page).toHaveURL(/range=7d/);
-    await expect(heartRate.locator("svg path[stroke]").first()).toBeVisible();
+    await expect(chart.locator("svg path[stroke]").first()).toBeVisible();
 
-    await page.getByRole("radio", { name: "Table" }).click();
+    await page.getByRole("tab", { name: /^Blood pressure/ }).click();
+    await expect(page).toHaveURL(/measure=bloodPressure/);
+    const pressure = page.getByRole("tabpanel", { name: /^Blood pressure/ });
+    await expect(pressure.getByText("Systolic", { exact: true })).toBeVisible();
+    await expect(pressure.getByRole("slider")).toHaveCount(2);
+
     const table = page.getByRole("region", { name: "Readings table" });
     await expect(table.getByRole("row")).not.toHaveCount(0);
     await expect(table.getByRole("columnheader", { name: "HR bpm" })).toBeVisible();
@@ -41,34 +49,32 @@ test.describe("ward and patient pages", () => {
   // A reading from the past carries its clock time; the latest one says how long ago it was.
   const CLOCK_TIME = /\d{1,2}:\d{2}/;
 
-  test("arrow keys on a chart read out each reading, on every measure at once", async ({
-    page,
-  }) => {
+  test("arrow keys on a chart read out each reading, and every tab follows", async ({ page }) => {
     await page.goto("/patients/1");
-    const heartRate = page.getByRole("region", { name: "Heart rate" }).getByTestId("vital-readout");
-    const oxygen = page
-      .getByRole("region", { name: "Oxygen saturation" })
-      .getByTestId("vital-readout");
-    await expect(heartRate).toContainText("bpm");
-    await expect(heartRate).not.toContainText(CLOCK_TIME);
+    const readout = page.getByTestId("vital-readout");
+    await expect(readout).toContainText("Latest reading");
+    await expect(page.getByRole("tab", { name: /^Heart rate/ })).toContainText("bpm");
 
     const scrubber = page.getByRole("slider", { name: /^Heart rate reading/ });
     await scrubber.focus();
-    await page.keyboard.press("ArrowLeft");
+    for (let step = 0; step < 30; step++) await page.keyboard.press("ArrowLeft");
 
-    await expect(heartRate).toContainText(CLOCK_TIME);
-    await expect(oxygen).toContainText(CLOCK_TIME);
+    await expect(readout).toContainText(/^Reading at .*\d{1,2}:\d{2}/);
     await expect(scrubber).toHaveAttribute("aria-valuetext", /bpm, (normal|concerning|critical)$/);
+    // Each tab shows what it read at that moment, taken from the same row of the table.
+    const heartRate = (await scrubber.getAttribute("aria-valuetext"))!.match(/: (\d+) bpm/)![1]!;
+    await expect(page.getByRole("tab", { name: /^Heart rate/ })).toContainText(`${heartRate}bpm`);
 
     await page.keyboard.press("Tab");
-    await expect(heartRate).not.toContainText(CLOCK_TIME);
+    await expect(readout).toContainText("Latest reading");
   });
 
   test("hovering a chart shows the reading under the pointer", async ({ page }) => {
     await page.goto("/patients/1");
-    const panel = page.getByRole("region", { name: "Oxygen saturation" });
+    await page.getByRole("tab", { name: /^Oxygen saturation/ }).click();
+    const panel = page.getByRole("tabpanel", { name: /^Oxygen saturation/ });
     const readout = panel.getByTestId("vital-readout");
-    await expect(readout).toContainText("%");
+    await expect(readout).toContainText("Latest reading");
     await panel.locator('[data-slot="slider-control"]').hover({ position: { x: 200, y: 60 } });
     await expect(readout).toContainText(CLOCK_TIME);
   });

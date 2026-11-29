@@ -37,8 +37,13 @@ function clinicianApi(user = admin, extra: Record<string, (body: unknown) => unk
   });
 }
 
+// "more" and "closed" are the snapshot's notes about what it left out, not components.
 function visibleComponents() {
-  return agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
+  return agent
+    .snapshot()
+    .filter(
+      (entry) => !entry.offPage && entry.component !== "more" && entry.component !== "closed",
+    );
 }
 
 function expectEveryComponentNamed() {
@@ -339,6 +344,96 @@ describe("ward", () => {
     expect(result.ok, result.error?.message).toBe(true);
     await waitFor(() => expect(namesIn("Needs you now")).toEqual(["Marcus Williams"]));
     expect(tier("Stable")).toBeNull();
+  });
+});
+
+describe("patient page", () => {
+  const stat = (avg: number) => ({ min: avg, avg, max: avg });
+  const latest = reading(2, { spo2: 88 });
+  const at = (minutesAgo: number) =>
+    new Date(new Date(latest.recordedAt).getTime() - minutesAgo * 60_000).toISOString();
+  const bucket = (minutesAgo: number, spo2: number) => ({
+    at: at(minutesAgo),
+    count: 1,
+    heartRate: stat(72),
+    bpSystolic: stat(120),
+    bpDiastolic: stat(80),
+    spo2: stat(spo2),
+    temperature: stat(36.6),
+  });
+  const patientApi = () =>
+    clinicianApi(admin, {
+      "GET /patients/2": () => detail(patients[1]!),
+      "GET /vitals/2/latest": () => latest,
+      "GET /vitals/2/history": () => [bucket(30, 97), bucket(20, 93), bucket(10, 89)],
+    });
+
+  test("says what is wrong in a sentence and lists each change that led to it", async () => {
+    patientApi();
+    renderApp("/patients/2");
+
+    const verdict = await screen.findByText(
+      "Oxygen saturation has been critical for 10 min and is still falling.",
+    );
+    expect(verdict.closest("output")?.getAttribute("data-status")).toBe("critical");
+
+    const happened = within(screen.getByRole("list", { name: "What happened" }));
+    expect(happened.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^SpO₂ fell below 90%\d/),
+      expect.stringMatching(/^SpO₂ fell below 95%\d/),
+    ]);
+  });
+
+  test("each vital is a tab with its reading and status, and choosing one charts it", async () => {
+    patientApi();
+    const { router } = renderApp("/patients/2");
+    const user = userEvent.setup();
+
+    const tabs = await screen.findAllByRole("tab");
+    await waitFor(() => expect(tabs[2]!.textContent).toContain("88"));
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      "Heart rateNormal72bpm",
+      "Blood pressureNormal120/80mmHg",
+      "Oxygen saturationCritical88%",
+      "TemperatureNormal36.6°C",
+    ]);
+    expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("slider", { name: /^Heart rate reading/ })).toBeTruthy();
+
+    await user.click(tabs[1]!);
+
+    expect(await screen.findByRole("slider", { name: /^Systolic reading/ })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: /^Diastolic reading/ })).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: /^Heart rate reading/ })).toBeNull();
+    await waitFor(() => expect(router.state.location.search).toEqual({ measure: "bloodPressure" }));
+  });
+
+  test("the address restores the vital and the range, and the table lists every reading", async () => {
+    const calls = patientApi();
+    renderApp("/patients/2?measure=spo2&range=1d");
+
+    const tab = await screen.findByRole("tab", { name: /^Oxygen saturation/ });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Last 24 hours" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    await waitFor(() =>
+      expect(calls.filter((call) => call.key === "GET /vitals/2/history")).toHaveLength(2),
+    );
+
+    const table = await screen.findByRole("region", { name: "Readings table" });
+    expect(await within(table).findAllByRole("row")).toHaveLength(4);
+  });
+
+  test("an agent can find the tabs, the range and the chart", async () => {
+    patientApi();
+    renderApp("/patients/2");
+    await screen.findByRole("slider", { name: /^Heart rate reading/ });
+
+    const labels = expectEveryComponentNamed();
+    for (const label of ["Vital sign", "Time range", "Edit details"]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label);
+    }
   });
 });
 
