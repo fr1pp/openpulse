@@ -65,11 +65,13 @@ export function Message({
   children: ReactNode;
 }) {
   return (
-    <main id="main" className="mx-auto max-w-xl px-gutter py-20 text-center">
-      <p className="eyebrow">{eyebrow}</p>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance">{title}</h1>
-      <div className="mt-3 text-ink-2">{children}</div>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">{actions}</div>
+    <main id="main" className="mx-auto w-full max-w-xl px-gutter py-16 sm:py-24">
+      <div className="box p-inset sm:p-8">
+        <p className="eyebrow">{eyebrow}</p>
+        <h1 className="mt-2 text-4xl tracking-tight text-balance">{title}</h1>
+        <div className="mt-3 text-lg text-pretty">{children}</div>
+        <div className="mt-7 flex flex-wrap gap-3">{actions}</div>
+      </div>
     </main>
   );
 }

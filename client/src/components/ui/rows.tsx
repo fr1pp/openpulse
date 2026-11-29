@@ -54,6 +54,8 @@ export function RowActions({ children }: { children: ReactNode }) {
 
 export function Pill({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-semibold">{children}</span>
+    <span className="rounded-box border-2 border-edge bg-surface px-2 py-px text-xs font-bold">
+      {children}
+    </span>
   );
 }
