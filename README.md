@@ -28,14 +28,13 @@ It is not a medical device. Every patient and reading is simulated.
 
 ## What it does
 
-- **Ward.** Every patient's latest heart rate, blood pressure, oxygen saturation and temperature, each judged against clinical thresholds, with a sparkline of the last hour. The most urgent patient is first. Filter by status, search by name or condition.
-- **Events.** Threshold crossings and readings unusual for that patient arrive as they happen.
-- **Patient page.** The four measures are stacked on one time axis (1 hour to 7 days), each drawn over its normal, concerning and critical bands. Pointing at any chart, or stepping through it with the arrow keys, reads all four at that moment. A table view lists the same readings.
+- **Ward.** A triage queue. Patients fall into three tiers, and the room each gets follows how urgently they need someone: a wide card with a large chart for anyone critical, a smaller card for those to keep an eye on, and one line for each stable patient. A card says in words what is wrong, for how long and which way it is heading ("Critical for 18 min · low for 44 min · still falling"). Search by name or condition.
+- **Patient page.** A sentence gives the verdict. The four measures are tabs that always show their number and status; the chosen one is charted large (1 hour to 7 days) over its concerning and critical bands, beside a list of each threshold it crossed in the last six hours. Pointing at the chart, or stepping through it with the arrow keys, sets all four tabs to that moment. A table lists every reading.
 - **Records.** Add, edit and remove patients (admins), and hand out the access card: a 4-character code and a QR code that signs the patient in.
-- **Patient portal.** Patients sign in with their code or by scanning their card, and see their own readings in plain words.
+- **Patient portal.** Patients sign in with their code or by scanning their card. A headline gives the worst news first in everyday words, with what to do about it; each reading is a card with its number, a plain word for its state, a small chart and its usual range.
 - **Simulator.** Drives the demo ward. Pause it, speed it up to 60×, and run a clinical scenario (bradycardia, fever spike, desaturation, hypertensive crisis) on any patient.
 
-Status is never shown by colour alone: each level has its own icon and label.
+**Design.** The interface is neo-brutalist: black edges, hard shadows, flat fills and one violet accent. Red, amber and green are used for clinical status and nothing else, so a colour on screen always means something. Status is never shown by colour alone: each level has its own icon shape and label.
 
 ## Architecture
 
@@ -129,10 +128,10 @@ A database created by the previous version is upgraded in place: patients and cl
 
 ## Screenshots
 
-|                                                         |                                                    |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| ![Patient page](assets/screenshots/patient-desktop.png) | ![Ward](assets/screenshots/ward-desktop.png)       |
-| ![Simulator](assets/screenshots/simulator-desktop.png)  | ![Records](assets/screenshots/records-desktop.png) |
+|                                                         |                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| ![Patient page](assets/screenshots/patient-desktop.png) | ![Patient portal](assets/screenshots/portal-desktop.png) |
+| ![Simulator](assets/screenshots/simulator-desktop.png)  | ![Records](assets/screenshots/records-desktop.png)       |
 
 <p>
   <img src="assets/screenshots/ward-mobile.png" alt="The ward on a phone" width="240" />

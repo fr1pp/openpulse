@@ -140,7 +140,8 @@ export function concernSummary(concern: Concern, now: number): string {
   if (concern.criticalSince !== null) {
     const whole = concern.criticalSince === concern.since;
     parts.push(`Critical ${lasting(concern.criticalSince, now, whole && concern.open)}`);
-    if (!whole) parts.push(concernLength(concern, now));
+    // Two "just now"s in a row say nothing the first did not.
+    if (!whole && now - concern.since >= MOMENT) parts.push(concernLength(concern, now));
   } else {
     parts.push(capitalize(concernLength(concern, now)));
   }

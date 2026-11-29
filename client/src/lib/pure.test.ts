@@ -333,6 +333,14 @@ describe("triage", () => {
     );
   });
 
+  test("a vital that left its range and turned critical moments apart says so once", () => {
+    const fast = spo2(98, 93, 88).map((reading, index) => ({
+      ...reading,
+      recordedAt: new Date(now - (2 - index) * 2_000).toISOString(),
+    }));
+    expect(concernSummary(concerns(fast)[0]!, now)).toBe("Critical just now · still falling");
+  });
+
   test("a single reading out of range has only just happened", () => {
     expect(concernSummary(concerns(spo2(98, 98, 88))[0]!, now)).toBe(
       "Critical just now · still falling",
