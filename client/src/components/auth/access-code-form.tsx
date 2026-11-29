@@ -56,7 +56,7 @@ export function AccessCodeForm({ code, pending, onCodeChange, onSubmit }: Access
               <OTPInputSlot
                 key={index}
                 index={index}
-                className="h-16 w-full rounded-(--radius-control) border font-mono text-3xl font-bold uppercase"
+                className="h-16 w-full rounded-box border-2 font-mono text-3xl font-bold uppercase"
               />
             ))}
           </OTPInputGroup>

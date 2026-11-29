@@ -28,12 +28,12 @@ export function Sparkline({
       <path
         d={linePath(points)}
         fill="none"
-        stroke="var(--edge)"
+        stroke="var(--ink)"
         strokeWidth={1.5}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={endX} cy={endY} r={2.5} fill="var(--series)" />
+      <circle cx={endX} cy={endY} r={2.5} fill="var(--main)" stroke="var(--edge)" />
     </svg>
   );
 }

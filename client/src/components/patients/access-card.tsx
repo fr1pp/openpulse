@@ -29,7 +29,7 @@ const signInUrl = (accessCode: string) => `${location.origin}${portalSignInPath(
 
 export function AccessCard({ patient }: { patient: PatientDetail }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-(--radius-card) border border-line bg-white p-6 text-center text-black">
+    <div className="flex flex-col items-center gap-4 rounded-box border-2 border-edge bg-white p-6 text-center text-black">
       <p className="flex items-center gap-2 text-base font-bold">
         <PulseMark className="size-5" />
         openpulse

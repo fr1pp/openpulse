@@ -113,7 +113,7 @@ function WardRowItem({ row, now }: { row: WardRow; now: number }) {
               <span className="font-semibold tabular-nums">{formatMeasure(measure, latest)}</span>
               {flagged && (
                 <>
-                  <StatusIcon status={measureStatus} className="size-3.5" />
+                  <StatusIcon status={measureStatus} size="sm" />
                   <span className="sr-only">{measureStatus}</span>
                 </>
               )}

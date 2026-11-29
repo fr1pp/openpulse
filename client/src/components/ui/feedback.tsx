@@ -43,7 +43,10 @@ export function SkeletonRows({ count }: { count: number }) {
 
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-(--radius-control) px-3 py-2 text-sm wash-critical">
+    <p
+      role="alert"
+      className="rounded-box border-2 border-edge px-3 py-2 text-sm font-bold wash-critical"
+    >
       {children}
     </p>
   );

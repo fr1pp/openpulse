@@ -11,7 +11,7 @@ const LABEL: Record<LiveStatus, string> = {
 };
 
 const DOT: Record<LiveStatus, string> = {
-  idle: "bg-ink-2",
+  idle: "bg-surface",
   connecting: "bg-concerning",
   live: "bg-normal",
   reconnecting: "bg-concerning",
@@ -28,11 +28,11 @@ export function ConnectionBadge() {
         : "Readings may be out of date";
 
   return (
-    <output
-      title={detail}
-      className="me-2 inline-flex items-center gap-2 text-xs font-semibold text-ink-2"
-    >
-      <span aria-hidden="true" className={cx("size-2 rounded-full", DOT[status])} />
+    <output title={detail} className="me-2 inline-flex items-center gap-2 text-xs font-bold">
+      <span
+        aria-hidden="true"
+        className={cx("size-2.5 rounded-[2px] border border-edge", DOT[status])}
+      />
       {LABEL[status]}
       <span className="sr-only">. {detail}</span>
     </output>

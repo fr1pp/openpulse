@@ -22,15 +22,15 @@ export function Panel({ title, label, actions, fill = false, className, children
       aria-labelledby={title ? titleId : undefined}
       aria-label={title ? undefined : label}
       className={cx(
-        "@container overflow-hidden card",
+        "@container overflow-hidden box",
         fill && "flex max-h-112 flex-col xl:max-h-[calc(100dvh-var(--bar)-8.75rem)]",
         className,
       )}
     >
       {(title || actions) && (
-        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-inset py-2">
+        <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b-2 border-edge px-inset py-2">
           {title && (
-            <h2 id={titleId} className="font-semibold">
+            <h2 id={titleId} className="font-extrabold">
               {title}
             </h2>
           )}
@@ -51,7 +51,7 @@ export function ColumnHeads({ className, children }: { className?: string; child
   return (
     <div
       aria-hidden="true"
-      className={cx("min-h-10 items-center border-b border-line px-inset eyebrow", className)}
+      className={cx("min-h-10 items-center border-b-2 border-edge px-inset eyebrow", className)}
     >
       {children}
     </div>

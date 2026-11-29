@@ -66,7 +66,8 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
                             <>
                               <StatusIcon
                                 status={level}
-                                className="me-1.5 inline size-3.5 align-[-2px]"
+                                size="sm"
+                                className="me-1.5 align-middle"
                               />
                               <span className="sr-only">{level}: </span>
                             </>
@@ -90,7 +91,7 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
           <ScrollAreaThumb />
         </ScrollAreaScrollbar>
       </ScrollArea>
-      <p className="border-t border-line px-inset py-2 text-xs text-ink-2">
+      <p className="border-t-2 border-edge px-inset py-2 text-xs text-ink-2">
         Each row is the average over {period(RANGES[range].bucketSeconds)}.
       </p>
     </>

@@ -69,10 +69,7 @@ export default function QrScanner({ onScan }: QrScannerProps) {
 
   if (failed) {
     return (
-      <p
-        role="alert"
-        className="rounded-(--radius-control) px-4 py-6 text-center text-sm wash-concerning"
-      >
+      <p role="alert" className="rounded-box px-4 py-6 text-center text-sm wash-concerning">
         The camera isn't available. Type the code printed on your card instead.
       </p>
     );
@@ -84,7 +81,7 @@ export default function QrScanner({ onScan }: QrScannerProps) {
       muted
       playsInline
       aria-label="Camera view for scanning a QR code"
-      className="aspect-square w-full rounded-(--radius-control) bg-sunken object-cover"
+      className="aspect-square w-full rounded-box bg-sunken object-cover"
     />
   );
 }

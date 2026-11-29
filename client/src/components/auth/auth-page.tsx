@@ -33,12 +33,12 @@ export function AuthPage({
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight">{title}</h1>
           {description && <p className="mt-2 text-ink-2">{description}</p>}
-          <div className="mt-6 overflow-hidden card">
+          <div className="mt-6 overflow-hidden box">
             <div className="flex flex-col gap-4 p-6">
               {error && <ErrorNote>{error}</ErrorNote>}
               {children}
             </div>
-            <div className="border-t border-line bg-sunken/45 px-6 py-4">{demo}</div>
+            <div className="border-t-2 border-edge bg-sunken/45 px-6 py-4">{demo}</div>
           </div>
           <p className="mt-6 text-center text-sm text-ink-2">{footer}</p>
         </Page>

@@ -37,7 +37,7 @@ export function PageHeader({ title, eyebrow, badge, description, actions }: Page
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 eyebrow">{eyebrow}</div>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
           {badge}
         </div>
         {description && <div className="mt-1 max-w-prose text-ink-2">{description}</div>}

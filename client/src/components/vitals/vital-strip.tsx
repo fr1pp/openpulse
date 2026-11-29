@@ -82,7 +82,7 @@ export function VitalStrip({
   return (
     <section
       aria-labelledby={headingId}
-      className="grid border-b border-line last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
+      className="grid border-b-2 border-edge last:border-0 md:grid-cols-[14rem_minmax(0,1fr)]"
     >
       <header className="flex items-start justify-between gap-3 px-inset pt-3 md:flex-col md:justify-start md:gap-2 md:pe-0 md:pb-3">
         <div className="min-w-0">

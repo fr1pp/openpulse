@@ -18,11 +18,12 @@ const ICON: Record<Status, ComponentType<SVGProps<SVGSVGElement>>> = {
   unknown: CircleDashed,
 };
 
-const INK: Record<Status, string> = {
-  normal: "text-normal",
-  concerning: "text-concerning",
-  critical: "text-critical",
-  unknown: "text-unknown",
+// Flat fills that text and icons sit on in --on-fill.
+export const STATUS_FILL: Record<Status, string> = {
+  normal: "bg-normal text-on-fill",
+  concerning: "bg-concerning text-on-fill",
+  critical: "bg-critical text-on-fill",
+  unknown: "bg-surface text-ink",
 };
 
 const WASH: Record<Status, string> = {
@@ -32,10 +33,36 @@ const WASH: Record<Status, string> = {
   unknown: "bg-sunken",
 };
 
-// Each status has its own shape, so it never depends on colour alone.
-export function StatusIcon({ status, className }: { status: Status; className?: string }) {
+const SIZE = {
+  sm: "size-5 [&>svg]:size-3",
+  md: "size-6 [&>svg]:size-3.5",
+  lg: "size-9 [&>svg]:size-5",
+  xl: "size-14 [&>svg]:size-8",
+} as const;
+
+// A status as a filled tile. Each has its own icon shape, so it never depends on colour alone.
+export function StatusIcon({
+  status,
+  size = "md",
+  className,
+}: {
+  status: Status;
+  size?: keyof typeof SIZE;
+  className?: string;
+}) {
   const Icon = ICON[status];
-  return <Icon className={cx("size-4 shrink-0", INK[status], className)} />;
+  return (
+    <span
+      className={cx(
+        "inline-grid shrink-0 place-items-center rounded-box border-2 border-edge [&>svg]:stroke-[2.4]",
+        SIZE[size],
+        STATUS_FILL[status],
+        className,
+      )}
+    >
+      <Icon />
+    </span>
+  );
 }
 
 export function StatusChip({
@@ -47,16 +74,17 @@ export function StatusChip({
   label?: string;
   className?: string;
 }) {
+  const Icon = ICON[status];
   return (
     <span
       data-status={status}
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-1.5 text-xs font-semibold text-ink",
-        WASH[status],
+        "inline-flex items-center gap-1.5 rounded-box border-2 border-edge px-2 py-px text-xs font-bold",
+        STATUS_FILL[status],
         className,
       )}
     >
-      <StatusIcon status={status} className="size-3.5" />
+      <Icon className="size-3.5 shrink-0 stroke-[2.4]" />
       {label}
     </span>
   );
@@ -67,12 +95,9 @@ export function StatusNote({ status, children }: { status: Status; children: Rea
   return (
     <output
       data-status={status}
-      className={cx(
-        "flex items-start gap-3 rounded-(--radius-card) px-inset py-3 font-medium",
-        WASH[status],
-      )}
+      className={cx("flex items-center gap-3 box px-inset py-3 font-bold", WASH[status])}
     >
-      <StatusIcon status={status} className="mt-0.5 size-5" />
+      <StatusIcon status={status} size="lg" />
       <span>{children}</span>
     </output>
   );

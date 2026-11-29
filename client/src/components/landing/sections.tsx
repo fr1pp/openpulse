@@ -72,7 +72,7 @@ export function Features() {
       </h2>
       <ul className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((feature) => (
-          <li key={feature.title} className="border-t border-line pt-4">
+          <li key={feature.title} className="border-t-2 border-edge pt-4">
             <h3 className="font-semibold">{feature.title}</h3>
             <p className="mt-1.5 text-sm text-ink-2">{feature.body}</p>
           </li>
@@ -84,7 +84,7 @@ export function Features() {
 
 export function Colophon() {
   return (
-    <footer className="mt-auto border-t border-line">
+    <footer className="mt-auto border-t-2 border-edge">
       <p className="mx-auto max-w-page px-gutter py-5 text-sm text-ink-2">
         BSc (Hons) Computing honours project, Glasgow Caledonian University. Not a medical device:
         all patients and readings are simulated.

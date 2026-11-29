@@ -77,11 +77,11 @@ export function UserMenu({ user }: { user: AuthUser }) {
         }
       }}
     >
-      <MenuTrigger aria-label="Account" data-variant="ghost" className="rounded-full px-0">
+      <MenuTrigger aria-label="Account" data-variant="ghost" className="border-0 px-0">
         {/* Drawn by CSS: text inside the button would have to be part of its name (WCAG 2.5.3). */}
         <span
           data-initials={initials(user)}
-          className="grid size-8 place-items-center rounded-full bg-accent text-xs font-bold text-accent-ink before:content-[attr(data-initials)]"
+          className="grid size-8 place-items-center rounded-box border-2 border-edge bg-main text-xs font-extrabold text-on-fill before:content-[attr(data-initials)]"
         />
       </MenuTrigger>
       <MenuContent align="end" sideOffset={6} className="min-w-52">

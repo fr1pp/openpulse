@@ -14,23 +14,21 @@
   --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
-  --color-line: var(--line);
   --color-edge: var(--edge);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-series: var(--series);
+  --color-main: var(--main);
+  --color-on-fill: var(--on-fill);
   --color-normal: var(--normal);
   --color-concerning: var(--concerning);
   --color-critical: var(--critical);
-  --color-unknown: var(--ink-2);
 
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
+  --radius-box: 0.3125rem;
+  --shadow-box: var(--shadow);
+  --shadow-control: var(--shadow-sm);
 
   --spacing-gutter: var(--gutter);
   --spacing-inset: var(--inset);
   --spacing-bar: var(--bar);
-  --container-page: 90rem;
+  --container-page: 74rem;
   --container-form: 26rem;
 }
 
@@ -46,40 +44,47 @@
 }
 
 :root {
-  /* Three measures set every horizontal edge: the page's margin, the padding inside a panel
+  /* Three measures set every horizontal edge: the page's margin, the padding inside a box
      (its header, rows and table cells share it, so their text lines up), and the top bar. */
   --gutter: 1rem;
   --inset: 1rem;
-  --bar: 3.5rem;
+  --bar: 3.75rem;
 
-  --paper: light-dark(oklch(0.981 0.004 255), oklch(0.168 0.016 262));
-  --surface: light-dark(oklch(1 0 0), oklch(0.212 0.019 262));
-  --sunken: light-dark(oklch(0.953 0.007 255), oklch(0.262 0.022 262));
-  --ink: light-dark(oklch(0.235 0.032 262), oklch(0.945 0.007 255));
-  --ink-2: light-dark(oklch(0.455 0.028 262), oklch(0.755 0.017 255));
-  --line: light-dark(oklch(0.902 0.011 255), oklch(0.312 0.022 262));
-  --edge: light-dark(oklch(0.585 0.028 262), oklch(0.585 0.026 262));
-  --accent: light-dark(oklch(0.5 0.165 258), oklch(0.76 0.115 252));
-  --accent-ink: light-dark(oklch(1 0 0), oklch(0.168 0.016 262));
-  --series: light-dark(#257de0, #338ced);
+  /* Black and white, one accent, and a tinted page. Every block has a hard edge and a hard
+     shadow, both the colour of the text, so they stay visible in the dark scheme too. */
+  --paper: light-dark(hsl(259 94% 95%), oklch(0.2 0.03 290));
+  --surface: light-dark(#fff, oklch(0.2393 0 0));
+  --sunken: light-dark(hsl(259 90% 96.5%), oklch(0.3 0.03 290));
+  --ink: light-dark(#000, oklch(0.9249 0 0));
+  --ink-2: light-dark(oklch(0.38 0 0), oklch(0.78 0 0));
+  --edge: var(--ink);
+  --grid: light-dark(oklch(0 0 0 / 0.16), oklch(1 0 0 / 0.18));
+  --main: hsl(258 100% 76%);
+  --shadow: 4px 4px 0 0 var(--edge);
+  --shadow-sm: 3px 3px 0 0 var(--edge);
 
-  /* Status inks clear 4.5:1 on --surface and their own wash in both schemes. */
-  --normal: light-dark(oklch(0.46 0.125 152), oklch(0.8 0.155 152));
-  --concerning: light-dark(oklch(0.49 0.115 68), oklch(0.83 0.135 84));
-  --critical: light-dark(oklch(0.5 0.195 27), oklch(0.75 0.155 24));
+  /* Colour is spent on status and nothing else. These are fills: text on them is --on-fill,
+     which clears 4.5:1 on all three and on --main. */
+  --normal: #00d696;
+  --concerning: #facc00;
+  --critical: #ff5c5c;
+  --on-fill: #000;
+  /* Red that can be read as text on --surface, for field errors. */
+  --critical-ink: light-dark(oklch(0.5 0.195 27), oklch(0.78 0.14 24));
 
   --ui-background: var(--surface);
   --ui-foreground: var(--ink);
   --ui-muted: var(--sunken);
   --ui-muted-foreground: var(--ink-2);
-  --ui-border: var(--line);
+  --ui-border: var(--edge);
   --ui-input: var(--edge);
-  --ui-primary: var(--ink);
-  --ui-primary-foreground: var(--paper);
-  --ui-destructive: var(--critical);
-  --ui-ring: color-mix(in oklab, var(--accent) 45%, transparent);
-  --ui-ring-border: var(--accent);
-  --ui-radius: var(--radius-control);
+  --ui-primary: var(--main);
+  --ui-primary-foreground: var(--on-fill);
+  --ui-destructive: var(--critical-ink);
+  --ui-ring: var(--main);
+  --ui-ring-border: var(--edge);
+  --ui-shadow: var(--shadow);
+  --ui-radius: var(--radius-box);
   --ui-font-size: 0.875rem;
   --ui-font-sans: var(--font-sans);
   --ui-font-mono: var(--font-mono);
@@ -105,75 +110,187 @@
   body {
     min-height: 100dvh;
     font-size: 0.9375rem;
+    font-weight: 500;
     line-height: 1.5;
   }
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--main);
     outline-offset: 2px;
   }
   ::selection {
-    background: color-mix(in oklab, var(--accent) 28%, transparent);
+    background: var(--main);
+    color: var(--on-fill);
   }
 }
 
 @layer components {
+  /* A control has an edge and a hard shadow, and presses into the shadow under the pointer. */
   :is(
     [data-slot="button"],
     [data-slot="menu-trigger"],
     [data-slot="dialog-trigger"],
-    [data-slot="alert-dialog-trigger"]
-  )[data-variant="ghost"] {
-    border-color: transparent;
-    background: transparent;
+    [data-slot="dialog-close"],
+    [data-slot="alert-dialog-trigger"],
+    [data-slot="alert-dialog-close"]
+  ) {
+    height: 2.25rem;
+    border-width: 2px;
+    box-shadow: var(--shadow-sm);
+    font-weight: 700;
+    transition:
+      translate 80ms,
+      box-shadow 80ms;
 
     &:hover:not([data-disabled]) {
-      background: var(--sunken);
+      translate: 3px 3px;
+      background: var(--surface);
+      box-shadow: none;
     }
-  }
 
-  :is(
-    [data-slot="button"],
-    [data-slot="dialog-trigger"],
-    [data-slot="dialog-close"],
-    [data-slot="alert-dialog-close"]
-  )[data-size="lg"] {
-    height: 2.75rem;
-    padding-inline: 1.125rem;
-    font-size: 0.9375rem;
+    &[data-variant="solid"] {
+      border-color: var(--edge);
+
+      &:hover:not([data-disabled]) {
+        background: var(--main);
+      }
+    }
+
+    &[data-variant="destructive"] {
+      border-color: var(--edge);
+      background: var(--critical);
+      color: var(--on-fill);
+
+      &:hover:not([data-disabled]) {
+        background: var(--critical);
+      }
+    }
+
+    &[data-variant="ghost"] {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+
+      &:hover:not([data-disabled]) {
+        translate: none;
+        border-color: var(--edge);
+        background: var(--sunken);
+      }
+    }
+
+    &[data-size="lg"] {
+      height: 2.75rem;
+      padding-inline: 1.125rem;
+      font-size: 0.9375rem;
+    }
   }
 
   a[data-slot="button"] {
     text-decoration: none;
   }
 
+  [data-slot="button"][data-variant="link"] {
+    display: inline;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    box-shadow: none;
+    font-size: inherit;
+    font-weight: inherit;
+    white-space: normal;
+    text-decoration: none;
+
+    &:hover:not([data-disabled]) {
+      translate: none;
+      background: transparent;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  /* Anything typed into, or chosen from, takes the same 2px edge. */
+  :is(
+    [data-slot="input"],
+    [data-slot="input-group"],
+    [data-slot="password-input"],
+    [data-slot="date-input"],
+    [data-slot="select-trigger"],
+    [data-slot="otp-input-slot"],
+    [data-slot="segmented-control"],
+    [data-slot="switch"]
+  ) {
+    border-width: 2px;
+  }
+  [data-slot="input-group"] [data-slot="input"],
+  [data-slot="password-input"] [data-slot="input"] {
+    border-width: 0;
+  }
+  [data-slot="segmented-control"] {
+    background: var(--surface);
+  }
+  [data-slot="segmented-control-indicator"] {
+    border: 2px solid var(--edge);
+    background: var(--main);
+    box-shadow: none;
+  }
+  [data-slot="segmented-control-item"] {
+    font-weight: 700;
+
+    &:is([data-checked], [aria-checked="true"]) {
+      color: var(--on-fill);
+    }
+  }
+
+  :is(
+    [data-slot="dialog-content"],
+    [data-slot="alert-dialog-content"],
+    [data-slot="menu-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="toast"]
+  ) {
+    border-width: 2px;
+  }
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    /* A dialog sits in the markup beside its trigger, and would take that cell's alignment. */
+    text-align: start;
+
+    &::backdrop {
+      background: color-mix(in oklab, var(--paper) 70%, transparent);
+    }
+  }
+  :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+
   [data-slot="field"] {
     gap: 0.375rem;
   }
   [data-slot="field-label"] {
-    font-weight: 600;
+    font-weight: 700;
   }
   [data-slot="field"] [data-slot="date-input"] {
     width: 100%;
   }
 
-  /* The default track is the muted fill, which all but vanishes on a white card. */
-  [data-slot="slider"]:not(.scrubber) [data-slot="slider-track"] {
-    height: 0.375rem;
-    background: color-mix(in oklab, var(--edge) 38%, var(--surface));
-  }
-
-  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
-    border-radius: var(--radius-card);
-    /* A dialog sits in the markup beside its trigger, and would take that cell's alignment. */
-    text-align: start;
-
-    &::backdrop {
-      background: color-mix(in oklab, var(--ink) 40%, transparent);
+  [data-slot="slider"]:not(.scrubber) {
+    & [data-slot="slider-track"] {
+      height: 0.625rem;
+      border: 2px solid var(--edge);
+      background: var(--surface);
     }
-  }
-  :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
-    font-size: 1.125rem;
-    font-weight: 700;
+    & [data-slot="slider-thumb"] {
+      border: 2px solid var(--edge);
+      background: var(--main);
+    }
   }
 
   .data-table {
@@ -201,91 +318,79 @@
       z-index: 1;
       height: 2.5rem;
       background: var(--surface);
-      box-shadow: inset 0 -1px 0 var(--line);
+      box-shadow: inset 0 -2px 0 var(--edge);
       font-size: 0.6875rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
+      font-weight: 800;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       white-space: nowrap;
-      color: var(--ink-2);
     }
     & tbody tr {
-      height: 3rem;
-      border-bottom: 1px solid var(--line);
+      height: 3.25rem;
+      border-bottom: 2px solid var(--edge);
 
       &:last-child {
         border-bottom: 0;
       }
       &:hover {
-        background: color-mix(in oklab, var(--sunken) 55%, transparent);
+        background: var(--sunken);
       }
     }
     & tbody th {
-      font-weight: 600;
+      font-weight: 800;
     }
     &[data-density="compact"] tbody tr {
       height: 2.125rem;
-    }
-  }
-
-  [data-slot="button"][data-variant="link"] {
-    display: inline;
-    height: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 0.25rem;
-    background: transparent;
-    font-size: inherit;
-    font-weight: inherit;
-    white-space: normal;
-    text-decoration: none;
-
-    &:hover:not([data-disabled]) {
-      background: transparent;
-      text-decoration: underline;
+      border-bottom: 1px solid var(--grid);
     }
   }
 }
 
-@utility card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+/* The block everything is built from. */
+@utility box {
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-box);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-/* One line of a list inside a panel. A status on it shows as a coloured edge. */
+/* One line of a list inside a box. */
 @utility row {
   position: relative;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--edge);
   padding-inline: var(--inset);
 
   &:last-child {
     border-bottom: 0;
   }
-  &[data-status="critical"] {
-    box-shadow: inset 3px 0 0 var(--critical);
-  }
-  &[data-status="concerning"] {
-    box-shadow: inset 3px 0 0 var(--concerning);
-  }
 }
 
 @utility eyebrow {
   font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-2);
 }
 
+/* A status behind text that keeps the page's ink: paler than the fill, same hue. The dark
+   scheme mixes in less, so the quieter --ink-2 still clears 4.5:1 on it. */
 @utility wash-normal {
-  background: color-mix(in oklab, var(--normal) 9%, var(--surface));
+  background: light-dark(
+    color-mix(in oklab, var(--normal) 24%, var(--surface)),
+    color-mix(in oklab, var(--normal) 16%, var(--surface))
+  );
 }
 @utility wash-concerning {
-  background: color-mix(in oklab, var(--concerning) 13%, var(--surface));
+  background: light-dark(
+    color-mix(in oklab, var(--concerning) 32%, var(--surface)),
+    color-mix(in oklab, var(--concerning) 17%, var(--surface))
+  );
 }
 @utility wash-critical {
-  background: color-mix(in oklab, var(--critical) 12%, var(--surface));
+  background: light-dark(
+    color-mix(in oklab, var(--critical) 28%, var(--surface)),
+    color-mix(in oklab, var(--critical) 18%, var(--surface))
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -336,7 +441,7 @@
     background: transparent;
 
     &:has(:focus-visible) {
-      outline: 2px solid var(--accent);
+      outline: 3px solid var(--main);
       outline-offset: 3px;
     }
   }

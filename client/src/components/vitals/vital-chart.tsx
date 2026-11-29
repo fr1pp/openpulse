@@ -30,7 +30,8 @@ const UNIT: Record<VitalKey, string> = {
   temperature: MEASURE_INFO.temperature.unit,
 };
 
-const BAND_OPACITY = { normal: 0.06, concerning: 0.1, critical: 0.1 } as const;
+// The normal band is left clear: only readings outside it sit on colour.
+const BAND_OPACITY = { normal: 0, concerning: 0.3, critical: 0.32 } as const;
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -151,7 +152,7 @@ export function VitalChart({
                   x2={MARGIN.left + plotWidth}
                   y1={y(tick)}
                   y2={y(tick)}
-                  stroke="var(--line)"
+                  stroke="var(--grid)"
                 />
                 {labelled.has(tick) && (
                   <text
@@ -185,6 +186,16 @@ export function VitalChart({
               },
             )}
 
+            <rect
+              x={MARGIN.left}
+              y={MARGIN.top}
+              width={plotWidth}
+              height={plotHeight}
+              fill="none"
+              stroke="var(--edge)"
+              strokeWidth={2}
+            />
+
             <g clipPath={`url(#${clipId})`}>
               {hasEnvelope &&
                 runs.map((run) => (
@@ -194,8 +205,8 @@ export function VitalChart({
                       run.map((point) => [x(point.time), y(point.max)] as const),
                       run.map((point) => [x(point.time), y(point.min)] as const),
                     )}
-                    fill="var(--series)"
-                    opacity={0.14}
+                    fill="var(--ink)"
+                    opacity={0.12}
                   />
                 ))}
               {runs.map((run) => (
@@ -203,8 +214,8 @@ export function VitalChart({
                   key={run[0]!.time}
                   d={linePath(run.map((point) => [x(point.time), y(point.avg)] as const))}
                   fill="none"
-                  stroke="var(--series)"
-                  strokeWidth={2}
+                  stroke="var(--ink)"
+                  strokeWidth={2.5}
                   strokeLinejoin="round"
                   strokeLinecap="round"
                 />
@@ -224,9 +235,9 @@ export function VitalChart({
               <circle
                 cx={x((current ?? last)!.time)}
                 cy={y((current ?? last)!.avg)}
-                r={4.5}
-                fill="var(--series)"
-                stroke="var(--surface)"
+                r={5}
+                fill="var(--main)"
+                stroke="var(--edge)"
                 strokeWidth={2}
               />
             )}

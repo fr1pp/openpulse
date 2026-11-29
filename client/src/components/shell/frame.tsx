@@ -18,7 +18,7 @@ function SkipLink() {
   return (
     <a
       href="#main"
-      className="sr-only rounded-(--radius-control) bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+      className="sr-only rounded-box bg-surface px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
     >
       Skip to content
     </a>
@@ -28,7 +28,7 @@ function SkipLink() {
 // The same bar tops every page: the logo, where you can go, and who you are.
 function TopBar({ nav, children }: { nav?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+    <header className="sticky top-0 z-30 border-b-2 border-edge bg-surface">
       <div className="mx-auto flex h-bar max-w-page items-center gap-6 px-gutter">
         <Logo />
         {nav}
@@ -46,7 +46,7 @@ function TopNav() {
           key={item.to}
           data-variant="ghost"
           render={<Link to={item.to} />}
-          className="gap-2 text-ink-2 aria-[current=page]:bg-sunken aria-[current=page]:font-bold aria-[current=page]:text-ink"
+          className="gap-2 aria-[current=page]:border-edge aria-[current=page]:bg-main aria-[current=page]:text-on-fill"
         >
           <item.icon />
           {item.label}
@@ -60,14 +60,14 @@ function TabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t-2 border-edge bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {NAV.map((item) => (
         <Button
           key={item.to}
           data-variant="ghost"
           render={<Link to={item.to} />}
-          className="h-14 flex-col gap-0.5 rounded-none text-xs aria-[current=page]:font-bold aria-[current=page]:text-accent"
+          className="h-14 flex-col gap-0.5 rounded-none text-xs aria-[current=page]:bg-main aria-[current=page]:text-on-fill"
         >
           <item.icon />
           {item.label}
