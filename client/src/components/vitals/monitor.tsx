@@ -1,6 +1,5 @@
 import {
   classify,
-  classifyMeasure,
   formatMeasure,
   formatVital,
   isTimeRange,
@@ -11,7 +10,7 @@ import {
   VITAL_LABEL,
   worst,
 } from "@openpulse/shared";
-import type { HistoryPoint, Measure, TimeRange } from "@openpulse/shared";
+import type { HistoryPoint, Measure, Status, TimeRange } from "@openpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   SegmentedControl,
@@ -41,6 +40,8 @@ const SHOWN_CROSSINGS = 6;
 
 interface PatientMonitorProps {
   patientId: number;
+  // Each vital's settled status now.
+  levels: Record<Measure, Status>;
   // Band changes over the last six hours, newest first.
   crossings: readonly Crossing[];
   initial: MonitorSearch;
@@ -49,7 +50,13 @@ interface PatientMonitorProps {
 
 // The four vitals as tabs over one large chart. The tabs always show all four numbers, at the
 // latest reading or at the time under the cursor, so nothing is hidden by looking at one.
-export function PatientMonitor({ patientId, crossings, initial, onChange }: PatientMonitorProps) {
+export function PatientMonitor({
+  patientId,
+  levels,
+  crossings,
+  initial,
+  onChange,
+}: PatientMonitorProps) {
   const now = useNow();
   const [range, setRange] = useState<TimeRange>(initial.range ?? DEFAULT_RANGE);
   const [measure, setMeasure] = useState<Measure>(initial.measure ?? MEASURES[0]);
@@ -88,12 +95,12 @@ export function PatientMonitor({ patientId, crossings, initial, onChange }: Pati
           {MEASURES.map((each) => {
             const status = at
               ? worst(MEASURE_INFO[each].keys.map((key) => classify(key, at[key]?.avg)))
-              : classifyMeasure(each, latest.data);
+              : levels[each];
             return (
               <TabsTab
                 key={each}
                 value={each}
-                className="mb-0 h-auto flex-col items-stretch gap-1.5 box px-4 py-3 text-start text-ink transition-[translate,box-shadow] duration-75 hover:bg-sunken data-selected:translate-1 data-selected:border-edge data-selected:bg-main data-selected:text-on-fill data-selected:shadow-none"
+                className="mb-0 h-auto flex-col items-stretch gap-1.5 box px-4 py-3 text-start text-ink hover:bg-sunken active:translate-1 active:shadow-none data-selected:translate-1 data-selected:border-edge data-selected:bg-main data-selected:text-on-fill data-selected:shadow-none"
               >
                 <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="text-sm font-bold">{MEASURE_INFO[each].label}</span>
@@ -183,7 +190,7 @@ export function PatientMonitor({ patientId, crossings, initial, onChange }: Pati
                 <aside className="border-t-2 border-edge px-inset py-4 @4xl:border-t-0 @4xl:border-l-2">
                   <h2 className="eyebrow">What happened · last 6 hours</h2>
                   {crossings.length === 0 ? (
-                    <p className="mt-3 text-sm text-ink-2">Nothing left its range.</p>
+                    <p className="mt-3 text-sm text-ink-2">No changes in the last 6 hours.</p>
                   ) : (
                     <ol aria-label="What happened" className="mt-3 grid gap-3">
                       {crossings.slice(0, SHOWN_CROSSINGS).map((crossing) => (

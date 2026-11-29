@@ -1,5 +1,5 @@
-import { ageInYears, classifyReading, fullName } from "@openpulse/shared";
-import type { PatientDetail, VitalReading } from "@openpulse/shared";
+import { ageInYears, fullName } from "@openpulse/shared";
+import type { PatientDetail, Status } from "@openpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowLeft, ChevronLeft, ChevronRight, IdCard, Pencil } from "lucide-react";
@@ -27,7 +27,7 @@ export function BackToWard() {
 interface PatientHeaderProps {
   patientId: number;
   patient: PatientDetail | undefined;
-  latest: VitalReading | null | undefined;
+  status: Status;
   search: MonitorSearch;
   canRegenerate: boolean;
 }
@@ -35,7 +35,7 @@ interface PatientHeaderProps {
 export function PatientHeader({
   patientId,
   patient,
-  latest,
+  status,
   search,
   canRegenerate,
 }: PatientHeaderProps) {
@@ -47,7 +47,7 @@ export function PatientHeader({
     <PageHeader
       eyebrow={<BackToWard />}
       title={fullName(patient)}
-      badge={<StatusChip status={classifyReading(latest)} />}
+      badge={<StatusChip status={status} />}
       description={
         <>
           <Facts

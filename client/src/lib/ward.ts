@@ -1,13 +1,15 @@
-import { classifyReading } from "@openpulse/shared";
-import type { Patient, Status, WardEntry } from "@openpulse/shared";
+import { worst } from "@openpulse/shared";
+import type { Measure, Patient, Status, WardEntry } from "@openpulse/shared";
 
-import { concerns } from "./triage.ts";
+import { concerns, measureLevels } from "./triage.ts";
 import type { Concern } from "./triage.ts";
 
 export interface WardRow {
   patient: Patient;
   entry: WardEntry | undefined;
+  // Settled statuses: a value hovering on a threshold does not flip them with every reading.
   status: Status;
+  levels: Record<Measure, Status>;
   // What is out of range, worst first. Empty unless the status is concerning or critical.
   concerns: Concern[];
 }
@@ -21,9 +23,15 @@ export function wardRows(patients: readonly Patient[], ward: readonly WardEntry[
   return patients.map((patient) => {
     const entry = entries.get(patient.id);
     const latest = entry?.latest;
-    // The latest reading decides the status, so it is judged even if the trend has not caught up.
     const readings = entry?.trend.length ? entry.trend : latest ? [latest] : [];
-    return { patient, entry, status: classifyReading(latest), concerns: concerns(readings) };
+    const levels = measureLevels(readings);
+    return {
+      patient,
+      entry,
+      status: worst(Object.values(levels)),
+      levels,
+      concerns: concerns(readings),
+    };
   });
 }
 

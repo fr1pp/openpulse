@@ -11,6 +11,7 @@ import {
   segments,
   spacedLabels,
   timeTicks,
+  timeWindow,
   yDomain,
   yTicks,
 } from "./chart.ts";
@@ -25,6 +26,7 @@ import {
   concernSummary,
   crossings,
   historyReadings,
+  measureLevels,
 } from "./triage.ts";
 import { searchWard, wardRows, wardSummary, wardTiers } from "./ward.ts";
 
@@ -36,6 +38,27 @@ const point = (time: number, avg: number, spread = 0): PlotPoint => ({
 });
 
 describe("chart maths", () => {
+  test("a chart's window ends on the newest reading, unless that reading is overdue", () => {
+    const now = Date.UTC(2026, 6, 10, 12);
+    const fresh = [point(now - 10 * 60_000, 70), point(now - 90_000, 72)];
+    expect(timeWindow(fresh, "1h", now)).toMatchObject({
+      start: now - 90_000 - 3_600_000,
+      end: now - 90_000,
+    });
+    const stale = [point(now - 20 * 60_000, 70)];
+    expect(timeWindow(stale, "1h", now)).toMatchObject({ start: now - 3_600_000, end: now });
+    expect(timeWindow([], "6h", now).end).toBe(now);
+  });
+
+  test("one missed reading doesn't break the line on the shortest range, a real silence does", () => {
+    const now = Date.UTC(2026, 6, 10, 12);
+    const minutes = (...ago: number[]) => ago.map((each) => point(now - each * 60_000, 70));
+    const { maxGap } = timeWindow([], "1h", now);
+    expect(segments(minutes(12, 10, 6, 4, 2), maxGap)).toHaveLength(1);
+    expect(segments(minutes(30, 28, 12, 10), maxGap)).toHaveLength(2);
+    expect(timeWindow([], "7d", now).maxGap).toBe(3.5 * 3_600_000);
+  });
+
   test("scale maps a domain onto a range, either way up", () => {
     expect(scale([0, 10], [0, 100])(2.5)).toBe(25);
     expect(scale([40, 140], [200, 0])(140)).toBe(0);
@@ -313,10 +336,38 @@ describe("triage", () => {
     );
   });
 
-  test("a reading back in range ends the run, so an old dip is not counted", () => {
-    const [concern] = concerns(spo2(93, 93, 97, 94, 94, 94, 94, 94, 94));
-    expect(concern?.since).toBe(now - 10 * MIN);
-    expect(concernSummary(concern!, now)).toBe("Low for 10 min · holding steady");
+  test("three readings clear of the threshold end a run, so an old dip is not counted", () => {
+    const [concern] = concerns(spo2(93, 93, 97, 97, 98, 94, 94, 94));
+    expect(concern?.since).toBe(now - 4 * MIN);
+    expect(concernSummary(concern!, now)).toBe("Low for 4 min · still falling");
+  });
+
+  test("a value hovering on its threshold is one long concern, not a new one each time", () => {
+    const hovering = spo2(98, 94, 94, 95, 94, 96, 95, 94, 95);
+    const [concern] = concerns(hovering);
+    expect(concern).toMatchObject({ level: "concerning", since: now - 14 * MIN, value: 95 });
+    expect(measureLevels(hovering).spo2).toBe("concerning");
+    expect(crossings(hovering).map((crossing) => crossing.text)).toEqual(["SpO₂ fell below 95%"]);
+  });
+
+  test("single readings over a threshold are blips, and flag nothing", () => {
+    const blips = spo2(98, 94, 96, 94, 96, 94, 96);
+    expect(concerns(blips)).toEqual([]);
+    expect(crossings(blips)).toEqual([]);
+    expect(calmSummary(blips, now)).toBe("In range for the last 12 min");
+  });
+
+  test("a patient is stable again once three readings in a row are clear of the threshold", () => {
+    const settled = spo2(98, 94, 94, 97, 97, 98);
+    expect(concerns(settled)).toEqual([]);
+    expect(measureLevels(settled)).toEqual({
+      heartRate: "normal",
+      bloodPressure: "normal",
+      spo2: "normal",
+      temperature: "normal",
+    });
+    expect(calmSummary(settled, now)).toBe("Oxygen saturation settled 4 min ago");
+    expect(measureLevels([]).spo2).toBe("unknown");
   });
 
   test("a run that reaches the first reading is at least that long", () => {
@@ -356,6 +407,18 @@ describe("triage", () => {
     });
   });
 
+  test("when both blood pressure numbers are out, the one out longest speaks for it", () => {
+    const [concern] = concerns(
+      series([
+        { bpDiastolic: 94 },
+        { bpDiastolic: 94 },
+        { bpSystolic: 146, bpDiastolic: 94 },
+        { bpSystolic: 146, bpDiastolic: 94 },
+      ]),
+    );
+    expect(concern).toMatchObject({ key: "bpDiastolic", since: now - 6 * MIN, open: true });
+  });
+
   test("several concerns come worst first, and a slow or fast heart is named as such", () => {
     const found = concerns(
       series([{}, { heartRate: 108, spo2: 88 }, { heartRate: 110, spo2: 87 }]),
@@ -379,11 +442,11 @@ describe("triage", () => {
 
   test("a verdict sentence names the measure, and only the first says where it is heading", () => {
     const found = concerns(
-      series([{}, {}, { spo2: 93 }, { spo2: 89 }, { spo2: 87, heartRate: 108 }]),
+      series([{}, {}, { spo2: 93 }, { spo2: 89, heartRate: 108 }, { spo2: 87, heartRate: 108 }]),
     );
     expect(found.map((concern, index) => concernSentence(concern, now, index === 0))).toEqual([
       "Oxygen saturation has been critical for 2 min and is still falling.",
-      "Heart rate has just turned fast.",
+      "Heart rate has been fast for 2 min.",
     ]);
     expect(concernSentence(concerns(spo2(93, 93, 93))[0]!, now, false)).toBe(
       "Oxygen saturation has been low for over 4 min.",
@@ -391,19 +454,21 @@ describe("triage", () => {
   });
 
   test("every band change is told once, newest first", () => {
-    const told = crossings(spo2(98, 93, 89, 92, 97)).map((crossing) => [
+    const told = crossings(spo2(98, 93, 89, 92, 92, 93, 97, 97, 98)).map((crossing) => [
       crossing.text,
       crossing.level,
       (now - crossing.time) / MIN,
     ]);
     expect(told).toEqual([
-      ["SpO₂ back in range", "normal", 0],
-      ["SpO₂ no longer critical", "concerning", 2],
-      ["SpO₂ fell below 90%", "critical", 4],
-      ["SpO₂ fell below 95%", "concerning", 6],
+      ["SpO₂ back in range", "normal", 4],
+      ["SpO₂ no longer critical", "concerning", 10],
+      ["SpO₂ fell below 90%", "critical", 12],
+      ["SpO₂ fell below 95%", "concerning", 14],
     ]);
     expect(
-      crossings(series([{}, { heartRate: 104, bpSystolic: 150 }])).map((crossing) => crossing.text),
+      crossings(
+        series([{}, { heartRate: 104, bpSystolic: 150 }, { heartRate: 104, bpSystolic: 150 }]),
+      ).map((crossing) => crossing.text),
     ).toEqual(["Heart rate rose above 100 bpm", "Systolic rose above 140 mmHg"]);
     expect(crossings(spo2(93, 93))).toEqual([]);
   });
@@ -439,7 +504,7 @@ describe("triage", () => {
     );
 
     const worse = series([
-      { spo2: 88, heartRate: 108 },
+      { spo2: 88, heartRate: 108, bpSystolic: 150 },
       { spo2: 88, heartRate: 108, bpSystolic: 150 },
     ]);
     const urgent = plainVerdict(worse.at(-1)!, concerns(worse), now);

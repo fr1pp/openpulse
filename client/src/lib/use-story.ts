@@ -1,16 +1,18 @@
-import { classifyReading } from "@openpulse/shared";
-import type { Status, VitalReading } from "@openpulse/shared";
+import { worst } from "@openpulse/shared";
+import type { Measure, Status, VitalReading } from "@openpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { historyQuery, latestQuery } from "./queries.ts";
-import { concerns, crossings, historyReadings } from "./triage.ts";
+import { concerns, crossings, historyReadings, measureLevels } from "./triage.ts";
 import type { Concern, Crossing } from "./triage.ts";
 
 export interface PatientStory {
   loading: boolean;
   latest: VitalReading | null;
+  // Settled statuses: a value hovering on a threshold does not flip them with every reading.
   status: Status;
+  levels: Record<Measure, Status>;
   readings: VitalReading[];
   concerns: Concern[];
   crossings: Crossing[];
@@ -24,10 +26,12 @@ export function usePatientStory(patientId: number): PatientStory {
 
   return useMemo(() => {
     const readings = historyReadings(history.data ?? [], latest.data);
+    const levels = measureLevels(readings);
     return {
       loading: latest.isPending || history.isPending,
       latest: latest.data ?? null,
-      status: classifyReading(latest.data),
+      status: worst(Object.values(levels)),
+      levels,
       readings,
       concerns: concerns(readings),
       crossings: crossings(readings),

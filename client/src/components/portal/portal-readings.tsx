@@ -1,11 +1,4 @@
-import {
-  classifyMeasure,
-  formatMeasure,
-  isTimeRange,
-  MEASURE_INFO,
-  MEASURES,
-  RANGES,
-} from "@openpulse/shared";
+import { formatMeasure, isTimeRange, MEASURE_INFO, MEASURES, RANGES } from "@openpulse/shared";
 import type { Status, TimeRange } from "@openpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -94,7 +87,7 @@ export function PortalReadings({ patientId, story, initial, onChange }: PortalRe
         <ul className="grid gap-5 @2xl:grid-cols-2">
           {MEASURES.map((measure) => {
             const info = MEASURE_INFO[measure];
-            const status = classifyMeasure(measure, story.latest);
+            const status = story.levels[measure];
             const concern = story.concerns.find((each) => each.measure === measure);
             const key = concern?.key ?? info.keys[0]!;
             const part =

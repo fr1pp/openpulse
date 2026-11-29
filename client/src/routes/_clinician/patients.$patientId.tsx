@@ -32,7 +32,6 @@ function PatientPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { user } = Route.useRouteContext();
   const patient = useQuery(patientQuery(patientId));
-  const latest = useQuery(latestQuery(patientId));
   const story = usePatientStory(patientId);
 
   if (patient.error) {
@@ -55,7 +54,7 @@ function PatientPage() {
       <PatientHeader
         patientId={patientId}
         patient={patient.data}
-        latest={latest.data}
+        status={story.status}
         search={search}
         canRegenerate={user.isAdmin}
       />
@@ -64,6 +63,7 @@ function PatientPage() {
         <PatientMonitor
           key={patientId}
           patientId={patientId}
+          levels={story.levels}
           crossings={story.crossings}
           initial={search}
           onChange={(selection) => void navigate({ replace: true, search: selection })}

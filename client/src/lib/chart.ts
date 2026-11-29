@@ -1,5 +1,5 @@
-import { LIMITS } from "@openpulse/shared";
-import type { HistoryPoint, VitalKey, VitalReading } from "@openpulse/shared";
+import { LIMITS, RANGES, SAMPLE_MINUTES } from "@openpulse/shared";
+import type { HistoryPoint, TimeRange, VitalKey, VitalReading } from "@openpulse/shared";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -44,6 +44,22 @@ export function readingPoints(readings: readonly VitalReading[], key: VitalKey):
     });
   }
   return points;
+}
+
+// The stretch of time a chart of `range` covers, and how long a silence has to be before the
+// line breaks for it. A monitor reports every few minutes, so the newest point is always a
+// little behind the clock: the window ends on it, unless it is overdue. A short range has
+// buckets narrower than the gap between two readings, so one missed reading is not a silence.
+export function timeWindow(
+  points: readonly PlotPoint[],
+  range: TimeRange,
+  now: number,
+): { start: number; end: number; maxGap: number } {
+  const { seconds, bucketSeconds } = RANGES[range];
+  const maxGap = Math.max(bucketSeconds, SAMPLE_MINUTES * 60) * 1000 * 3.5;
+  const last = points.at(-1);
+  const end = last && now - last.time < maxGap ? last.time : now;
+  return { start: end - seconds * 1000, end, maxGap };
 }
 
 // The usual time between neighbouring points, for telling a gap from the normal rhythm.

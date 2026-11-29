@@ -1,5 +1,5 @@
 import { formatMeasureWithUnit, MEASURES } from "@openpulse/shared";
-import type { Scenario, SimulatedPatient } from "@openpulse/shared";
+import type { Scenario, SimulatedPatient, Status } from "@openpulse/shared";
 import { Button } from "@ui-sdk/react/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { ChevronDown, Users } from "lucide-react";
@@ -13,9 +13,13 @@ import { StatusChip } from "../vitals/status.tsx";
 export function SimulatedPatients({
   patients,
   scenarios,
+  statuses,
 }: {
   patients: readonly SimulatedPatient[];
   scenarios: readonly Scenario[];
+  // The status the ward shows for each patient, which settles out a value hovering on a
+  // threshold. The numbers on this page are the simulator's latest output all the same.
+  statuses: ReadonlyMap<number, Status>;
 }) {
   if (patients.length === 0) {
     return (
@@ -28,7 +32,12 @@ export function SimulatedPatients({
   return (
     <Rows>
       {patients.map((patient) => (
-        <SimulatedPatientRow key={patient.patientId} patient={patient} scenarios={scenarios} />
+        <SimulatedPatientRow
+          key={patient.patientId}
+          patient={patient}
+          scenarios={scenarios}
+          status={statuses.get(patient.patientId) ?? patient.level}
+        />
       ))}
     </Rows>
   );
@@ -37,9 +46,11 @@ export function SimulatedPatients({
 function SimulatedPatientRow({
   patient,
   scenarios,
+  status,
 }: {
   patient: SimulatedPatient;
   scenarios: readonly Scenario[];
+  status: Status;
 }) {
   const run = useSimulatorRun();
 
@@ -49,7 +60,7 @@ function SimulatedPatientRow({
         title={
           <>
             {patient.name}
-            <StatusChip status={patient.level} />
+            <StatusChip status={status} />
             {patient.isAnomaly && <StatusChip status="concerning" label="Unusual for them" />}
             {patient.scenario && (
               <Pill>

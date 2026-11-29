@@ -9,6 +9,7 @@ import { Columns, Page, PageHeader } from "@/components/ui/page.tsx";
 import { Panel } from "@/components/ui/panel.tsx";
 import { errorMessage } from "@/lib/api.ts";
 import { eventsQuery, scenariosQuery, simulatorQuery } from "@/lib/queries.ts";
+import { useWardStatuses } from "@/lib/use-ward-statuses.ts";
 
 export const Route = createFileRoute("/_clinician/simulator")({
   loader: ({ context }) => {
@@ -23,6 +24,7 @@ function SimulatorPage() {
   const status = useQuery(simulatorQuery);
   const scenarios = useQuery(scenariosQuery);
   const events = useQuery(eventsQuery);
+  const statuses = useWardStatuses();
 
   return (
     <Page>
@@ -43,7 +45,11 @@ function SimulatorPage() {
         <SimulatorControls simulator={status.data} />
         <Panel title="Patients">
           {status.data ? (
-            <SimulatedPatients patients={status.data.patients} scenarios={scenarios.data ?? []} />
+            <SimulatedPatients
+              patients={status.data.patients}
+              scenarios={scenarios.data ?? []}
+              statuses={statuses}
+            />
           ) : (
             <SkeletonRows count={4} />
           )}

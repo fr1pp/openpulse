@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { classify, classifyMeasure, SAMPLE_MINUTES } from "@openpulse/shared";
+import { classify, classifyMeasure, RECOVERY_READINGS, SAMPLE_MINUTES } from "@openpulse/shared";
 import type {
   ClinicalEvent,
   Measure,
@@ -10,7 +10,7 @@ import type {
   VitalReading,
 } from "@openpulse/shared";
 
-import { RECOVERY_READINGS, SimulatorEngine } from "./engine.ts";
+import { SimulatorEngine } from "./engine.ts";
 import { DEFAULT_BASELINE, meansOf, seededRandom } from "./model.ts";
 import type { Random } from "./model.ts";
 import { SCENARIOS } from "./scenarios.ts";

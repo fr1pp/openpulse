@@ -134,9 +134,11 @@
     border-width: 2px;
     box-shadow: var(--shadow-sm);
     font-weight: 700;
+    /* The last part is ui-sdk's own: it holds a pending button's dimming long enough to see. */
     transition:
       translate 80ms,
-      box-shadow 80ms;
+      box-shadow 80ms,
+      filter 0s linear 0.3s;
 
     &:hover:not([data-disabled]) {
       translate: 3px 3px;
@@ -183,6 +185,15 @@
 
   a[data-slot="button"] {
     text-decoration: none;
+  }
+
+  /* Named in full, because ui-sdk delays every button's transition for its pending state and
+     a tab has to answer the press at once. */
+  [data-slot="tabs-tab"] {
+    transition:
+      translate 60ms,
+      box-shadow 60ms,
+      filter 0s linear 0.3s;
   }
 
   [data-slot="button"][data-variant="link"] {

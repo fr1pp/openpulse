@@ -1,11 +1,4 @@
-import {
-  ageInYears,
-  classifyMeasure,
-  formatMeasure,
-  fullName,
-  MEASURE_INFO,
-  MEASURES,
-} from "@openpulse/shared";
+import { ageInYears, formatMeasure, fullName, MEASURE_INFO, MEASURES } from "@openpulse/shared";
 import type { Patient, Status } from "@openpulse/shared";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
@@ -95,7 +88,7 @@ function PatientCard({ row, now, lead = false }: { row: WardRow; now: number; le
   const { patient, entry, status } = row;
   const [main, ...others] = row.concerns;
   const latest = entry?.latest;
-  const inRange = MEASURES.filter((measure) => classifyMeasure(measure, latest) === "normal");
+  const inRange = MEASURES.filter((measure) => row.levels[measure] === "normal");
 
   return (
     <li

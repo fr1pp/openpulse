@@ -1,14 +1,22 @@
 import {
-  classify,
   LIMITS,
   mapVitals,
   MEASURE_INFO,
   MEASURES,
+  settledZones,
   severity,
-  VITAL_KEYS,
   VITAL_LABEL,
+  worst,
 } from "@openpulse/shared";
-import type { HistoryPoint, Level, Measure, VitalKey, VitalReading } from "@openpulse/shared";
+import type {
+  HistoryPoint,
+  Level,
+  Measure,
+  Status,
+  VitalKey,
+  VitalReading,
+  Zone,
+} from "@openpulse/shared";
 
 import { capitalize, duration } from "./format.ts";
 
@@ -49,33 +57,58 @@ export interface Concern {
   heading: "worsening" | "improving" | "steady";
 }
 
-function sideOf(key: VitalKey, value: number): Side | null {
-  const { concerningBelow, concerningAbove } = LIMITS[key];
-  if (concerningBelow !== null && value < concerningBelow) return "low";
-  if (concerningAbove !== null && value > concerningAbove) return "high";
-  return null;
+// Each vital's zone at every reading, with threshold-hopping settled out of it.
+type Zones = Record<VitalKey, Array<Zone | null>>;
+
+function zonesOf(readings: readonly VitalReading[]): Zones {
+  return mapVitals((key) =>
+    settledZones(
+      key,
+      readings.map((reading) => reading[key]),
+    ),
+  );
+}
+
+const levelOf = (zone: Zone): Level =>
+  zone === 0 ? "normal" : Math.abs(zone) === 2 ? "critical" : "concerning";
+
+// Each measure's settled status at the latest reading.
+export function measureLevels(readings: readonly VitalReading[]): Record<Measure, Status> {
+  const zones = zonesOf(readings);
+  const level = (measure: Measure) =>
+    worst(
+      MEASURE_INFO[measure].keys.map((key) => {
+        const zone = zones[key].at(-1);
+        return zone === null || zone === undefined ? "unknown" : levelOf(zone);
+      }),
+    );
+  return {
+    heartRate: level("heartRate"),
+    bloodPressure: level("bloodPressure"),
+    spo2: level("spo2"),
+    temperature: level("temperature"),
+  };
 }
 
 function concernFor(
   measure: Measure,
   key: VitalKey,
   readings: readonly VitalReading[],
+  zones: ReadonlyArray<Zone | null>,
 ): Concern | null {
-  const latest = readings.at(-1);
-  const value = latest?.[key];
-  if (!latest || value === null || value === undefined) return null;
-  const side = sideOf(key, value);
-  const level = classify(key, value);
-  if (!side || (level !== "concerning" && level !== "critical")) return null;
+  const zone = zones.at(-1);
+  const value = readings.findLast((reading) => reading[key] !== null)?.[key];
+  if (!zone || value === null || value === undefined) return null;
+  const side: Side = zone < 0 ? "low" : "high";
 
-  let start = readings.length - 1;
-  let criticalStart: number | null = level === "critical" ? start : null;
-  let stillCritical = level === "critical";
-  for (let index = readings.length - 2; index >= 0; index -= 1) {
-    const earlier = readings[index]![key];
-    if (earlier === null || sideOf(key, earlier) !== side) break;
+  let start = zones.length - 1;
+  let criticalStart: number | null = Math.abs(zone) === 2 ? start : null;
+  let stillCritical = criticalStart !== null;
+  for (let index = zones.length - 2; index >= 0; index -= 1) {
+    const earlier = zones[index];
+    if (!earlier || Math.sign(earlier) !== Math.sign(zone)) break;
     start = index;
-    stillCritical &&= classify(key, earlier) === "critical";
+    stillCritical &&= Math.abs(earlier) === 2;
     if (stillCritical) criticalStart = index;
   }
 
@@ -91,7 +124,7 @@ function concernFor(
   return {
     measure,
     key,
-    level,
+    level: Math.abs(zone) === 2 ? "critical" : "concerning",
     side,
     word: WORD[key][side],
     value,
@@ -103,14 +136,16 @@ function concernFor(
   };
 }
 
-// Every measure out of range in the latest reading: the most severe first, then the longest.
+// Every measure taken to be out of range now: the most severe first, then the longest.
 export function concerns(readings: readonly VitalReading[]): Concern[] {
+  const zones = zonesOf(readings);
   const found: Concern[] = [];
   for (const measure of MEASURES) {
     const perKey = MEASURE_INFO[measure].keys
-      .map((key) => concernFor(measure, key, readings))
+      .map((key) => concernFor(measure, key, readings, zones[key]))
       .filter((concern) => concern !== null)
-      .toSorted((a, b) => severity(b.level) - severity(a.level));
+      // Of blood pressure's two numbers, the worse one speaks for it, then the one out longest.
+      .toSorted((a, b) => severity(b.level) - severity(a.level) || a.since - b.since);
     if (perKey[0]) found.push(perKey[0]);
   }
   return found.toSorted((a, b) => severity(b.level) - severity(a.level) || a.since - b.since);
@@ -152,13 +187,10 @@ export function concernSummary(concern: Concern, now: number): string {
 // What to say about a patient with nothing out of range: when they last settled, if they did.
 export function calmSummary(readings: readonly VitalReading[], now: number): string {
   if (readings.length < 2) return "All four in range";
+  const zones = zonesOf(readings);
   for (let index = readings.length - 2; index >= 0; index -= 1) {
-    const reading = readings[index]!;
     const measure = MEASURES.find((each) =>
-      MEASURE_INFO[each].keys.some((key) => {
-        const value = reading[key];
-        return value !== null && sideOf(key, value) !== null;
-      }),
+      MEASURE_INFO[each].keys.some((key) => Boolean(zones[key][index])),
     );
     if (measure) {
       const settledAt = new Date(readings[index + 1]!.recordedAt).getTime();
@@ -215,28 +247,32 @@ export interface Crossing {
   text: string;
 }
 
-// How far out a value is: 0 in range, 1 concerning, 2 critical, negative when low.
-function zone(key: VitalKey, value: number): number {
-  const side = sideOf(key, value);
-  if (!side) return 0;
-  return (classify(key, value) === "critical" ? 2 : 1) * (side === "low" ? -1 : 1);
-}
-
 function withUnit(key: VitalKey, value: number): string {
   const measure = MEASURES.find((each) => MEASURE_INFO[each].keys.includes(key))!;
   const { unit } = MEASURE_INFO[measure];
   return `${value}${unit === "%" ? "" : " "}${unit}`;
 }
 
-// Every band change in the readings, newest first.
+// Every settled band change in the readings, newest first. Blood pressure changes band as one
+// measure, on whichever of its two numbers is further out, so the pair is not told twice.
 export function crossings(readings: readonly VitalReading[]): Crossing[] {
+  const zones = zonesOf(readings);
   const found: Crossing[] = [];
-  for (const key of VITAL_KEYS) {
-    let before: number | null = null;
-    for (const reading of readings) {
-      const value = reading[key];
-      if (value === null) continue;
-      const after = zone(key, value);
+  for (const measure of MEASURES) {
+    const { keys, label } = MEASURE_INFO[measure];
+    const name = (key: VitalKey) => (keys.length > 1 ? label : VITAL_LABEL[key]);
+    let before: Zone | null = null;
+    readings.forEach((reading, index) => {
+      let key = keys[0]!;
+      let after: Zone | null = null;
+      for (const each of keys) {
+        const zone = zones[each][index] ?? null;
+        if (zone !== null && (after === null || Math.abs(zone) > Math.abs(after))) {
+          after = zone;
+          key = each;
+        }
+      }
+      if (after === null) return;
       if (before !== null && after !== before) {
         const limits = LIMITS[key];
         const worse = Math.abs(after) > Math.abs(before) || Math.sign(after) !== Math.sign(before);
@@ -249,19 +285,19 @@ export function crossings(readings: readonly VitalReading[]): Crossing[] {
               ? limits.criticalAbove
               : limits.concerningAbove;
         found.push({
-          id: `${key}-${reading.recordedAt}`,
+          id: `${measure}-${reading.recordedAt}`,
           time: new Date(reading.recordedAt).getTime(),
-          level: after === 0 ? "normal" : Math.abs(after) === 2 ? "critical" : "concerning",
+          level: levelOf(after),
           text:
             after === 0
-              ? `${VITAL_LABEL[key]} back in range`
+              ? `${name(key)} back in range`
               : worse && crossed !== null
                 ? `${VITAL_LABEL[key]} ${after < 0 ? "fell below" : "rose above"} ${withUnit(key, crossed)}`
-                : `${VITAL_LABEL[key]} no longer critical`,
+                : `${name(key)} no longer critical`,
         });
       }
       before = after;
-    }
+    });
   }
   return found.toSorted((a, b) => b.time - a.time);
 }

@@ -4,6 +4,7 @@ import {
   formatMeasureWithUnit,
   MEASURE_INFO,
   MEASURES,
+  RECOVERY_READINGS,
   SAMPLE_MINUTES,
   severity,
   SPEED_MAX,
@@ -25,9 +26,6 @@ import { baselineFor, initialLatent, isAnomalous, meansOf, observe, stepLatent }
 import type { Baseline, Random, Vitals } from "./model.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import type { ScenarioDefinition } from "./scenarios.ts";
-
-/** A measure has to read normal this many times in a row before it is reported as recovered. */
-export const RECOVERY_READINGS = 3;
 
 export interface EngineOptions {
   onReadings: (readings: VitalReading[]) => void;

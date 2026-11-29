@@ -7,6 +7,7 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
+import { memo } from "react";
 
 import { rowTime } from "@/lib/format.ts";
 
@@ -34,7 +35,13 @@ interface ReadingsTableProps {
 }
 
 // The same readings as the charts, as rows: every value is reachable without a pointer.
-export function ReadingsTable({ history, range, audience }: ReadingsTableProps) {
+// Memoised, because its hundreds of cells would otherwise be rebuilt on every tab press and
+// every move of the chart's cursor.
+export const ReadingsTable = memo(function ReadingsTable({
+  history,
+  range,
+  audience,
+}: ReadingsTableProps) {
   const rows = history.toReversed();
 
   return (
@@ -111,4 +118,4 @@ export function ReadingsTable({ history, range, audience }: ReadingsTableProps) 
       </p>
     </>
   );
-}
+});

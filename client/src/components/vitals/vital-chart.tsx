@@ -12,6 +12,7 @@ import {
   segments,
   spacedLabels,
   timeTicks,
+  timeWindow,
   yDomain,
   yTicks,
 } from "@/lib/chart.ts";
@@ -65,15 +66,15 @@ export function VitalChart({
 
   const domain = yDomain(vital, points);
 
-  const start = now - info.seconds * 1000;
+  const { start, end, maxGap } = timeWindow(points, range, now);
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const plotHeight = height - MARGIN.top - (timeAxis ? MARGIN.bottom : BARE_BOTTOM);
-  const x = scale([start, now], [MARGIN.left, MARGIN.left + plotWidth]);
+  const x = scale([start, end], [MARGIN.left, MARGIN.left + plotWidth]);
   const y = scale(domain, [MARGIN.top + plotHeight, MARGIN.top]);
 
   const ticks = yTicks(vital, domain);
   const labelled = spacedLabels(ticks, y, 14);
-  const runs = segments(points, info.bucketSeconds * 1000 * 3.5);
+  const runs = segments(points, maxGap);
   const hasEnvelope = points.some((point) => point.max !== point.min);
   const last = points.at(-1);
   const active = cursor === null ? -1 : nearestIndex(points, cursor);
@@ -81,7 +82,7 @@ export function VitalChart({
 
   // The scrubber counts buckets across the whole range, so its thumb sits where the time is.
   const bucket = info.bucketSeconds * 1000;
-  const steps = Math.round((now - start) / bucket);
+  const steps = Math.round((end - start) / bucket);
   const stepOf = (time: number) =>
     Math.max(0, Math.min(steps, Math.round((time - start) / bucket)));
   const describe = (point: PlotPoint) =>
@@ -100,7 +101,7 @@ export function VitalChart({
   const onHover = (event: PointerEvent<HTMLElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - bounds.left) / Math.max(1, bounds.width);
-    onCursor(points[nearestIndex(points, start + ratio * (now - start))]?.time ?? null);
+    onCursor(points[nearestIndex(points, start + ratio * (end - start))]?.time ?? null);
   };
 
   return (
@@ -142,7 +143,7 @@ export function VitalChart({
               </g>
             ))}
 
-            {(timeAxis ? timeTicks(start, now, Math.max(2, Math.floor(plotWidth / 110))) : []).map(
+            {(timeAxis ? timeTicks(start, end, Math.max(2, Math.floor(plotWidth / 110))) : []).map(
               (tick) => {
                 // A label centred on a tick at the right edge would run off the card.
                 const atEdge = x(tick) > MARGIN.left + plotWidth - 28;
