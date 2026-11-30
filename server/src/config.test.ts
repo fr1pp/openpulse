@@ -18,7 +18,7 @@ describe("loadConfig", () => {
   test("reads the environment", () => {
     const config = loadConfig({
       PORT: "8080",
-      DB_PATH: "/data/openpulse.db",
+      DB_PATH: "/srv/openpulse.db",
       JWT_SECRET: "from-env",
       CLIENT_DIST: "/srv/client",
       HISTORY_DAYS: "3",
@@ -26,7 +26,7 @@ describe("loadConfig", () => {
     });
     expect(config).toEqual({
       port: 8080,
-      dbPath: "/data/openpulse.db",
+      dbPath: "/srv/openpulse.db",
       production: true,
       jwtSecret: "from-env",
       clientDist: "/srv/client",

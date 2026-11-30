@@ -60,7 +60,3 @@ fmt-check:
 
 # Everything CI would run, short of the browser tests
 check: fmt-check lint typecheck test
-
-# Build the production image
-docker-build:
-    docker build -t openpulse .
