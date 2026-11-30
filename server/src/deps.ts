@@ -1,6 +1,7 @@
 import { fullName } from "@openpulse/shared";
+import type { Context } from "hono";
 
-import type { Config } from "./config.ts";
+import type { SessionConfig } from "./auth.ts";
 import type { ClinicianStore } from "./db/clinicians.ts";
 import type { PatientStore } from "./db/patients.ts";
 import type { VitalStore } from "./db/vitals.ts";
@@ -11,7 +12,7 @@ import type { SimulatorEngine } from "./simulator/engine.ts";
 import type { Vitals } from "./simulator/model.ts";
 
 export interface AppDeps {
-  config: Config;
+  config: SessionConfig;
   patients: PatientStore;
   clinicians: ClinicianStore;
   vitals: VitalStore;
@@ -19,6 +20,12 @@ export interface AppDeps {
   events: EventLog;
   hub: LiveHub;
   limiter?: FailureLimiter;
+  /** Checks a password against a stored bcrypt hash. */
+  verifyPassword: (password: string, hash: string) => Promise<boolean>;
+  /** Off where the host compresses responses itself, as Cloudflare does. */
+  compress?: boolean;
+  /** Answers every request the API doesn't; without it those are 404s. */
+  serveClient?: (c: Context) => Promise<Response>;
 }
 
 export function syncSimulator(

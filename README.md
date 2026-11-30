@@ -26,7 +26,7 @@ Built as an honours project. Not a medical device: all patients and readings are
 
 ## Architecture
 
-A Bun workspace. One process serves the API, the WebSocket and the built client.
+A Bun workspace. Locally, one process serves the API, the WebSocket and the built client. The live demo runs the same server code on Cloudflare: see [Deployment](#deployment).
 
 | Package  | What it is                                           | Built with                                                    |
 | -------- | ---------------------------------------------------- | ------------------------------------------------------------- |
@@ -63,6 +63,26 @@ Run `just` to list the rest.
 | `CLIENT_DIST`  | `client/dist`    | Built client to serve                                                          |
 | `HISTORY_DAYS` | `7`              | Days of readings to keep                                                       |
 | `NODE_ENV`     |                  | `production` requires HTTPS for session cookies                                |
+
+## Deployment
+
+The live demo runs on Cloudflare Workers. The built client is served as static assets, and the API, the WebSocket and the simulator run in one SQLite-backed Durable Object (`server/worker/index.ts`), which an alarm wakes for each reading.
+
+```bash
+just dev-worker   # the Worker on http://localhost:5173, with its own local database
+just deploy       # build the client and the Worker, then deploy both
+```
+
+You need the [`cf` CLI](https://developers.cloudflare.com/cf/) signed in, and a `JWT_SECRET` secret on the Worker. Locally the secret comes from `client/.dev.vars`:
+
+```bash
+echo "JWT_SECRET=dev-secret" > client/.dev.vars
+```
+
+Two things differ from the Bun server, both to stay inside the Workers Free plan's daily storage writes:
+
+- A new ward starts with three days of history, not seven. The rest builds up as it runs.
+- The simulator drops back to 1× when no clinician is connected.
 
 ## Licence
 

@@ -1,4 +1,7 @@
-import type { Database } from "bun:sqlite";
+import { z } from "zod";
+
+import { countOf } from "./sql.ts";
+import type { Sql, SqlRow } from "./sql.ts";
 
 export interface Clinician {
   id: number;
@@ -9,14 +12,18 @@ export interface Clinician {
   isAdmin: boolean;
 }
 
-interface ClinicianRow {
-  id: number;
-  email: string;
-  password_hash: string;
-  first_name: string;
-  last_name: string;
-  role: string;
-}
+const clinicianRow = z.object({
+  id: z.number(),
+  email: z.string(),
+  password_hash: z.string(),
+  first_name: z.string(),
+  last_name: z.string(),
+  role: z.string(),
+});
+type ClinicianRow = z.infer<typeof clinicianRow>;
+
+const clinicianOf = (row: SqlRow | null): Clinician | null =>
+  row ? toClinician(clinicianRow.parse(row)) : null;
 
 const COLUMNS = "id, email, password_hash, first_name, last_name, role";
 
@@ -33,31 +40,22 @@ function toClinician(row: ClinicianRow): Clinician {
 
 export type NewClinician = Omit<Clinician, "id">;
 
-export function createClinicianStore(db: Database) {
-  const byId = db.query<ClinicianRow, [number]>(
-    `SELECT ${COLUMNS} FROM clinicians WHERE id = ? AND is_active = 1`,
-  );
-  const byEmail = db.query<ClinicianRow, [string]>(
-    `SELECT ${COLUMNS} FROM clinicians WHERE email = ? COLLATE NOCASE AND is_active = 1`,
-  );
-  const insert = db.query<unknown, [string, string, string, string, string]>(
-    `INSERT INTO clinicians (email, password_hash, first_name, last_name, role)
-     VALUES (?, ?, ?, ?, ?)`,
-  );
-  const count = db.query<{ count: number }, []>("SELECT COUNT(*) AS count FROM clinicians");
-
+export function createClinicianStore(sql: Sql) {
   return {
-    get(id: number): Clinician | null {
-      const row = byId.get(id);
-      return row ? toClinician(row) : null;
-    },
-    getByEmail(email: string): Clinician | null {
-      const row = byEmail.get(email);
-      return row ? toClinician(row) : null;
-    },
-    count: (): number => count.get()?.count ?? 0,
+    get: (id: number): Clinician | null =>
+      clinicianOf(sql.get(`SELECT ${COLUMNS} FROM clinicians WHERE id = ? AND is_active = 1`, id)),
+    getByEmail: (email: string): Clinician | null =>
+      clinicianOf(
+        sql.get(
+          `SELECT ${COLUMNS} FROM clinicians WHERE email = ? COLLATE NOCASE AND is_active = 1`,
+          email,
+        ),
+      ),
+    count: (): number => countOf(sql.get("SELECT COUNT(*) AS count FROM clinicians")),
     create(clinician: NewClinician): void {
-      insert.run(
+      sql.run(
+        `INSERT INTO clinicians (email, password_hash, first_name, last_name, role)
+         VALUES (?, ?, ?, ?, ?)`,
         clinician.email,
         clinician.passwordHash,
         clinician.firstName,

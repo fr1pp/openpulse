@@ -12,7 +12,11 @@ import { createFailureLimiter } from "../rate-limit.ts";
 // from revealing which emails have accounts.
 const DECOY_HASH = "$2b$12$SPzxgOy7SKBajzkpqAODc.G6gQAaawNg3b1os4a4YIRQhreyoqAgm";
 
-type Env = AuthEnv & { Bindings: { server?: Bun.Server<unknown> } | undefined };
+interface AddressSource {
+  requestIP(request: Request): { address: string } | null;
+}
+
+type Env = AuthEnv & { Bindings: { server?: AddressSource } | undefined };
 
 function clientIp(c: Context<Env>): string {
   const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
@@ -30,7 +34,7 @@ export function authRoutes(deps: AppDeps, auth: Auth) {
       if (limiter.blocked(ip)) return tooMany(c);
       const { email, password } = await readBody(c, loginSchema);
       const clinician = deps.clinicians.getByEmail(email);
-      const valid = await Bun.password.verify(password, clinician?.passwordHash ?? DECOY_HASH);
+      const valid = await deps.verifyPassword(password, clinician?.passwordHash ?? DECOY_HASH);
       if (!clinician || !valid) {
         limiter.fail(ip);
         return c.json({ error: "Incorrect email or password" }, 401);

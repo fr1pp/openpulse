@@ -4,13 +4,18 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { sign, verify } from "hono/jwt";
 
-import type { Config } from "./config.ts";
 import type { Clinician, ClinicianStore } from "./db/clinicians.ts";
 import type { PatientStore } from "./db/patients.ts";
 
 export const SESSION_COOKIE = "token";
 
 const SESSION_SECONDS = { clinician: 24 * 60 * 60, patient: 8 * 60 * 60 } as const;
+
+export interface SessionConfig {
+  jwtSecret: string;
+  /** Session cookies are only sent over HTTPS. */
+  production: boolean;
+}
 
 export type AuthEnv = { Variables: { user: AuthUser } };
 
@@ -42,7 +47,7 @@ const unauthenticated = (c: Context) => c.json({ error: "Sign in to continue" },
 const forbidden = (c: Context) => c.json({ error: "You don't have access to that" }, 403);
 
 export function createAuth(
-  config: Pick<Config, "jwtSecret" | "production">,
+  config: SessionConfig,
   stores: { clinicians: ClinicianStore; patients: PatientStore },
 ) {
   const cookieOptions = {

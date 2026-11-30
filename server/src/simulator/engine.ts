@@ -61,6 +61,21 @@ interface PatientState {
   watch: Record<Measure, MeasureWatch>;
 }
 
+/** Everything the engine holds in memory, as plain JSON, so a host that restarts can carry on. */
+export interface EngineSnapshot {
+  running: boolean;
+  speed: number;
+  startedAt: number;
+  simulatedMinutes: number;
+  eventCount: number;
+  patients: Array<{
+    id: number;
+    latent: Vitals;
+    scenario: { id: ScenarioId; endsAtMinute: number } | null;
+    watch: Record<Measure, MeasureWatch>;
+  }>;
+}
+
 // A simulated reading always has every vital, so there is always something to judge.
 function known(status: Status): Level {
   return status === "unknown" ? "normal" : status;
@@ -76,7 +91,7 @@ export class SimulatorEngine {
   private readonly random: Random;
   private readonly now: () => number;
   private readonly setTimer: (callback: () => void, delayMs: number) => () => void;
-  private readonly startedAt: number;
+  private startedAt: number;
   private simulatedMinutes = 0;
   private speed = SPEED_MIN;
   private running = false;
@@ -239,6 +254,47 @@ export class SimulatorEngine {
       simulatedTime: new Date(this.startedAt + this.simulatedMinutes * 60_000).toISOString(),
       patients: [...this.patients.values()].map((patient) => this.describe(patient)),
     };
+  }
+
+  snapshot(): EngineSnapshot {
+    return {
+      running: this.running,
+      speed: this.speed,
+      startedAt: this.startedAt,
+      simulatedMinutes: this.simulatedMinutes,
+      eventCount: this.eventCount,
+      patients: [...this.patients.values()].map((patient) => ({
+        id: patient.id,
+        latent: { ...patient.latent },
+        scenario: patient.scenario
+          ? { id: patient.scenario.definition.id, endsAtMinute: patient.scenario.endsAtMinute }
+          : null,
+        watch: structuredClone(patient.watch),
+      })),
+    };
+  }
+
+  /**
+   * Puts back what `snapshot()` took, for the patients already synced. The engine is left
+   * stopped and nothing is published: call `start()` if the snapshot was running.
+   */
+  restore(snapshot: EngineSnapshot): void {
+    this.stop();
+    this.speed = snapshot.speed;
+    this.startedAt = snapshot.startedAt;
+    this.simulatedMinutes = snapshot.simulatedMinutes;
+    this.eventCount = snapshot.eventCount;
+    for (const saved of snapshot.patients) {
+      const patient = this.patients.get(saved.id);
+      if (!patient) continue;
+      patient.latent = { ...saved.latent };
+      patient.values = observe(patient.latent, patient.baseline);
+      patient.isAnomaly = isAnomalous(patient.values, patient.baseline);
+      patient.scenario = saved.scenario
+        ? { definition: SCENARIOS[saved.scenario.id], endsAtMinute: saved.scenario.endsAtMinute }
+        : null;
+      patient.watch = structuredClone(saved.watch);
+    }
   }
 
   has(patientId: number): boolean {

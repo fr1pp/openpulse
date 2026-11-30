@@ -1,7 +1,7 @@
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { createClinicianStore } from "./db/clinicians.ts";
-import { openDatabase } from "./db/database.ts";
+import { bunSql, openDatabase } from "./db/database.ts";
 import { createPatientStore } from "./db/patients.ts";
 import { seed } from "./db/seed.ts";
 import { createVitalStore } from "./db/vitals.ts";
@@ -12,14 +12,16 @@ import { log } from "./log.ts";
 import { startServer } from "./server.ts";
 import { backfill } from "./simulator/backfill.ts";
 import { SimulatorEngine } from "./simulator/engine.ts";
+import { createStaticHandler } from "./static.ts";
 
 const PRUNE_INTERVAL_MS = 6 * 60 * 60_000;
 
 const config = loadConfig();
 const db = openDatabase(config.dbPath);
-const patients = createPatientStore(db);
-const clinicians = createClinicianStore(db);
-const vitals = createVitalStore(db);
+const sql = bunSql(db);
+const patients = createPatientStore(sql);
+const clinicians = createClinicianStore(sql);
+const vitals = createVitalStore(sql);
 const events = createEventLog();
 const hub = createLiveHub();
 
@@ -59,7 +61,18 @@ log(
 );
 syncSimulator({ patients, engine }, filled.latent);
 
-const { app, auth } = createApp({ config, patients, clinicians, vitals, engine, events, hub });
+const { app, auth } = createApp({
+  config,
+  patients,
+  clinicians,
+  vitals,
+  engine,
+  events,
+  hub,
+  verifyPassword: (password, hash) => Bun.password.verify(password, hash),
+  compress: true,
+  serveClient: createStaticHandler(config.clientDist) ?? undefined,
+});
 const server = startServer({ app, auth, hub, port: config.port });
 engine.start();
 const pruneTimer = setInterval(prune, PRUNE_INTERVAL_MS);

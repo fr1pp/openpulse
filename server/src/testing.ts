@@ -3,7 +3,7 @@ import type { ClinicalEvent, SimulatorStatus, VitalReading } from "@openpulse/sh
 import { createApp } from "./app.ts";
 import type { Config } from "./config.ts";
 import { createClinicianStore } from "./db/clinicians.ts";
-import { openDatabase } from "./db/database.ts";
+import { bunSql, openDatabase } from "./db/database.ts";
 import { createPatientStore } from "./db/patients.ts";
 import { seed } from "./db/seed.ts";
 import { createVitalStore } from "./db/vitals.ts";
@@ -13,6 +13,7 @@ import { createLiveHub } from "./live.ts";
 import type { FailureLimiter } from "./rate-limit.ts";
 import { SimulatorEngine } from "./simulator/engine.ts";
 import { seededRandom } from "./simulator/model.ts";
+import { createStaticHandler } from "./static.ts";
 
 export const ADMIN = { email: "admin@openpulse.dev", password: "password123" };
 export const NURSE = { email: "nurse@openpulse.dev", password: "password123" };
@@ -38,9 +39,10 @@ export function createTestServer(
 ) {
   const config = { ...testConfig, ...options.config };
   const db = openDatabase(":memory:");
-  const patients = createPatientStore(db);
-  const clinicians = createClinicianStore(db);
-  const vitals = createVitalStore(db);
+  const sql = bunSql(db);
+  const patients = createPatientStore(sql);
+  const clinicians = createClinicianStore(sql);
+  const vitals = createVitalStore(sql);
   seed({ clinicians, patients });
   const events = createEventLog();
   const hub = createLiveHub();
@@ -79,6 +81,9 @@ export function createTestServer(
     events,
     hub,
     limiter: options.limiter,
+    verifyPassword: (password, hash) => Bun.password.verify(password, hash),
+    compress: true,
+    serveClient: createStaticHandler(config.clientDist) ?? undefined,
   });
 
   async function send(

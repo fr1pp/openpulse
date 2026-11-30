@@ -44,6 +44,12 @@
         "react/rules-of-hooks": "off",
         "import/no-named-as-default": "off"
       }
+    },
+    {
+      "files": ["server/src/log.ts"],
+      "rules": {
+        "no-console": "off"
+      }
     }
   ],
   "ignorePatterns": ["dist", "coverage", "*.gen.ts", "playwright-report", "test-results"],

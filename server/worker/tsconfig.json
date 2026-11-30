@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["index.ts", "../../client/.cloudflare/types/index.d.ts"]
+}

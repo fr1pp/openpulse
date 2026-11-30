@@ -20,6 +20,16 @@ build:
 start: build
     NODE_ENV=production bun server/src/index.ts
 
+# Run the Cloudflare Worker locally, with its own database under client/.cloudflare
+[working-directory('client')]
+dev-worker:
+    bunx cf dev --mode cloudflare
+
+# Build the client and the Worker, then deploy both to Cloudflare
+[working-directory('client')]
+deploy *args:
+    bunx cf deploy --mode cloudflare {{ args }}
+
 # Run unit and component tests
 test:
     bun test --parallel shared server
@@ -40,11 +50,13 @@ e2e-install:
 screenshots: build
     SCREENSHOTS=1 bunx playwright test screenshots
 
-# Type-check every workspace
+# Type-check every workspace, and the Worker against the Cloudflare runtime's types
 typecheck:
     bunx tsc -p shared/tsconfig.json
     bunx tsc -p server/tsconfig.json
     bunx tsc -p client/tsconfig.json
+    cd client && bunx cf workers types --mode cloudflare > /dev/null
+    bunx tsc -p server/worker/tsconfig.json
 
 # Lint with oxlint
 lint:

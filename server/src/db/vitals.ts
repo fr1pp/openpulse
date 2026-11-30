@@ -1,5 +1,3 @@
-import type { Database } from "bun:sqlite";
-
 import { mapVitals, RANGES, TREND_LENGTH, VITAL_KEYS } from "@openpulse/shared";
 import type {
   HistoryPoint,
@@ -9,6 +7,10 @@ import type {
   VitalReading,
   WardEntry,
 } from "@openpulse/shared";
+import { z } from "zod";
+
+import { countOf } from "./sql.ts";
+import type { Sql } from "./sql.ts";
 
 const COLUMN: Record<VitalKey, string> = {
   heartRate: "heart_rate",
@@ -18,16 +20,18 @@ const COLUMN: Record<VitalKey, string> = {
   temperature: "temperature",
 };
 
-interface ReadingRow {
-  patient_id: number;
-  heart_rate: number | null;
-  bp_systolic: number | null;
-  bp_diastolic: number | null;
-  spo2: number | null;
-  temperature: number | null;
-  is_anomaly: number;
-  recorded_at: number;
-}
+const readingShape = {
+  patient_id: z.number(),
+  heart_rate: z.number().nullable(),
+  bp_systolic: z.number().nullable(),
+  bp_diastolic: z.number().nullable(),
+  spo2: z.number().nullable(),
+  temperature: z.number().nullable(),
+  is_anomaly: z.number(),
+  recorded_at: z.number(),
+};
+const readingRow = z.object(readingShape);
+type ReadingRow = z.infer<typeof readingRow>;
 
 const READING_COLUMNS =
   "patient_id, heart_rate, bp_systolic, bp_diastolic, spo2, temperature, is_anomaly, recorded_at";
@@ -45,7 +49,11 @@ function toReading(row: ReadingRow): VitalReading {
   };
 }
 
-type BucketRow = { bucket: number; count: number } & Record<string, number | null>;
+// Besides these two, a bucket has a min, avg and max column for each vital.
+const bucketRow = z
+  .object({ bucket: z.number(), count: z.number() })
+  .catchall(z.number().nullable());
+type BucketRow = z.infer<typeof bucketRow>;
 
 const STAT_COLUMNS = VITAL_KEYS.map((key) => {
   const column = COLUMN[key];
@@ -70,86 +78,82 @@ function toPoint(row: BucketRow): HistoryPoint {
 }
 
 // The ward query is a LEFT JOIN: a patient with no readings comes back as one row of nulls.
-type WardRow = { ward_patient_id: number } & { [K in keyof ReadingRow]: ReadingRow[K] | null };
+const wardRow = z.object({
+  ward_patient_id: z.number(),
+  ...readingShape,
+  patient_id: z.number().nullable(),
+  is_anomaly: z.number().nullable(),
+  recorded_at: z.number().nullable(),
+});
+type WardRow = z.infer<typeof wardRow>;
 
 function hasReading(row: WardRow): row is WardRow & ReadingRow {
   return row.patient_id !== null;
 }
 
-export function createVitalStore(db: Database) {
-  const insert = db.query<
-    unknown,
-    [
-      number,
-      number | null,
-      number | null,
-      number | null,
-      number | null,
-      number | null,
-      number,
-      number,
-    ]
-  >(`INSERT INTO vital_readings (${READING_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
-
-  const insertMany = db.transaction((readings: readonly VitalReading[]) => {
-    for (const reading of readings) {
-      insert.run(
-        reading.patientId,
-        reading.heartRate,
-        reading.bpSystolic,
-        reading.bpDiastolic,
-        reading.spo2,
-        reading.temperature,
-        reading.isAnomaly ? 1 : 0,
-        new Date(reading.recordedAt).getTime(),
-      );
-    }
-  });
-
-  const latest = db.query<ReadingRow, [number]>(
-    `SELECT ${READING_COLUMNS} FROM vital_readings
-     WHERE patient_id = ? ORDER BY recorded_at DESC, id DESC LIMIT 1`,
-  );
-
-  const history = db.query<BucketRow, [number, number, number, number, number]>(
-    `SELECT (recorded_at / ?) * ? AS bucket, COUNT(*) AS count, ${STAT_COLUMNS}
-     FROM vital_readings
-     WHERE patient_id = ? AND recorded_at >= ? AND recorded_at <= ?
-     GROUP BY bucket ORDER BY bucket`,
-  );
+export function createVitalStore(sql: Sql) {
+  const INSERT = `INSERT INTO vital_readings (${READING_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
 
   // A per-patient LIMIT walks the (patient_id, recorded_at) index from its end.
   // ROW_NUMBER() would rank every stored reading before discarding all but the newest few.
-  const ward = db.query<WardRow, [number]>(
-    `SELECT p.id AS ward_patient_id, ${READING_COLUMNS.split(", ")
-      .map((column) => `v.${column}`)
-      .join(", ")}
+  const WARD = `SELECT p.id AS ward_patient_id, ${READING_COLUMNS.split(", ")
+    .map((column) => `v.${column}`)
+    .join(", ")}
      FROM patients p
      LEFT JOIN vital_readings v ON v.id IN (
        SELECT id FROM vital_readings
        WHERE patient_id = p.id ORDER BY recorded_at DESC, id DESC LIMIT ?
      )
      WHERE p.is_active = 1
-     ORDER BY p.id, v.recorded_at, v.id`,
-  );
-
-  const prune = db.query<unknown, [number]>("DELETE FROM vital_readings WHERE recorded_at < ?");
-  const count = db.query<{ count: number }, []>("SELECT COUNT(*) AS count FROM vital_readings");
+     ORDER BY p.id, v.recorded_at, v.id`;
 
   return {
-    insertMany: (readings: readonly VitalReading[]): void => insertMany(readings),
+    insertMany(readings: readonly VitalReading[]): void {
+      sql.transaction(() => {
+        for (const reading of readings) {
+          sql.run(
+            INSERT,
+            reading.patientId,
+            reading.heartRate,
+            reading.bpSystolic,
+            reading.bpDiastolic,
+            reading.spo2,
+            reading.temperature,
+            reading.isAnomaly ? 1 : 0,
+            new Date(reading.recordedAt).getTime(),
+          );
+        }
+      });
+    },
     latest(patientId: number): VitalReading | null {
-      const row = latest.get(patientId);
-      return row ? toReading(row) : null;
+      const row = sql.get(
+        `SELECT ${READING_COLUMNS} FROM vital_readings
+         WHERE patient_id = ? ORDER BY recorded_at DESC, id DESC LIMIT 1`,
+        patientId,
+      );
+      return row ? toReading(readingRow.parse(row)) : null;
     },
     history(patientId: number, range: TimeRange, now: number = Date.now()): HistoryPoint[] {
       const { seconds, bucketSeconds } = RANGES[range];
       const width = bucketSeconds * 1000;
-      return history.all(width, width, patientId, now - seconds * 1000, now).map(toPoint);
+      return sql
+        .all(
+          `SELECT (recorded_at / ?) * ? AS bucket, COUNT(*) AS count, ${STAT_COLUMNS}
+           FROM vital_readings
+           WHERE patient_id = ? AND recorded_at >= ? AND recorded_at <= ?
+           GROUP BY bucket ORDER BY bucket`,
+          width,
+          width,
+          patientId,
+          now - seconds * 1000,
+          now,
+        )
+        .map((row) => toPoint(bucketRow.parse(row)));
     },
     ward(trendLength: number = TREND_LENGTH): WardEntry[] {
       const entries = new Map<number, WardEntry>();
-      for (const row of ward.all(trendLength)) {
+      for (const raw of sql.all(WARD, trendLength)) {
+        const row = wardRow.parse(raw);
         let entry = entries.get(row.ward_patient_id);
         if (!entry) {
           entry = { patientId: row.ward_patient_id, latest: null, trend: [] };
@@ -162,8 +166,9 @@ export function createVitalStore(db: Database) {
       }
       return [...entries.values()];
     },
-    prune: (olderThan: number): number => prune.run(olderThan).changes,
-    count: (): number => count.get()?.count ?? 0,
+    prune: (olderThan: number): number =>
+      sql.run("DELETE FROM vital_readings WHERE recorded_at < ?", olderThan),
+    count: (): number => countOf(sql.get("SELECT COUNT(*) AS count FROM vital_readings")),
   };
 }
 

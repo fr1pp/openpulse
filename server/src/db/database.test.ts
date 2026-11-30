@@ -4,16 +4,16 @@ import { describe, expect, test } from "bun:test";
 import type { VitalReading } from "@openpulse/shared";
 
 import { createClinicianStore } from "./clinicians.ts";
-import { migrate, openDatabase } from "./database.ts";
+import { bunSql, migrate, openDatabase } from "./database.ts";
 import { createPatientStore } from "./patients.ts";
 import { seed } from "./seed.ts";
 import { createVitalStore } from "./vitals.ts";
 
 function fresh() {
   const db = openDatabase(":memory:");
-  const patients = createPatientStore(db);
-  const clinicians = createClinicianStore(db);
-  const vitals = createVitalStore(db);
+  const patients = createPatientStore(bunSql(db));
+  const clinicians = createClinicianStore(bunSql(db));
+  const vitals = createVitalStore(bunSql(db));
   seed({ clinicians, patients });
   return { db, patients, clinicians, vitals };
 }
@@ -107,9 +107,9 @@ describe("migrate", () => {
 
     migrate(db);
 
-    const patients = createPatientStore(db);
-    const clinicians = createClinicianStore(db);
-    const vitals = createVitalStore(db);
+    const patients = createPatientStore(bunSql(db));
+    const clinicians = createClinicianStore(bunSql(db));
+    const vitals = createVitalStore(bunSql(db));
     expect(patients.getByAccessCode("PS32")).toMatchObject({
       firstName: "Priya",
       gender: "female",

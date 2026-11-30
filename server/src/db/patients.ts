@@ -1,5 +1,3 @@
-import type { Database } from "bun:sqlite";
-
 import { GENDERS } from "@openpulse/shared";
 import type {
   Gender,
@@ -8,17 +6,25 @@ import type {
   PatientInput,
   PatientUpdate,
 } from "@openpulse/shared";
+import { z } from "zod";
 
-interface PatientRow {
-  id: number;
-  first_name: string;
-  last_name: string;
-  date_of_birth: string;
-  gender: string;
-  access_code: string;
-  primary_condition: string | null;
-  notes: string | null;
-}
+import { countOf } from "./sql.ts";
+import type { Sql, SqlRow } from "./sql.ts";
+
+const patientRow = z.object({
+  id: z.number(),
+  first_name: z.string(),
+  last_name: z.string(),
+  date_of_birth: z.string(),
+  gender: z.string(),
+  access_code: z.string(),
+  primary_condition: z.string().nullable(),
+  notes: z.string().nullable(),
+});
+type PatientRow = z.infer<typeof patientRow>;
+
+const detailOf = (row: SqlRow | null): PatientDetail | null =>
+  row ? toDetail(patientRow.parse(row)) : null;
 
 const COLUMNS =
   "id, first_name, last_name, date_of_birth, gender, access_code, primary_condition, notes";
@@ -55,81 +61,71 @@ const UPDATABLE = [
 
 export type NewPatient = PatientInput & { accessCode: string; notes?: string | null };
 
-export function createPatientStore(db: Database) {
-  const list = db.query<PatientRow, []>(
-    `SELECT ${COLUMNS} FROM patients WHERE is_active = 1 ORDER BY last_name, first_name, id`,
-  );
-  const byId = db.query<PatientRow, [number]>(
-    `SELECT ${COLUMNS} FROM patients WHERE id = ? AND is_active = 1`,
-  );
-  const byCode = db.query<PatientRow, [string]>(
-    `SELECT ${COLUMNS} FROM patients WHERE access_code = ? AND is_active = 1`,
-  );
-  const codeTaken = db.query<{ id: number }, [string]>(
-    "SELECT id FROM patients WHERE access_code = ?",
-  );
-  const insert = db.query<
-    PatientRow,
-    [string, string, string, string, string, string | null, string | null]
-  >(
-    `INSERT INTO patients
-       (first_name, last_name, date_of_birth, gender, access_code, primary_condition, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     RETURNING ${COLUMNS}`,
-  );
-  const deactivate = db.query<{ id: number }, [number]>(
-    `UPDATE patients SET is_active = 0, updated_at = CURRENT_TIMESTAMP
-     WHERE id = ? AND is_active = 1 RETURNING id`,
-  );
-  const setCode = db.query<PatientRow, [string, number]>(
-    `UPDATE patients SET access_code = ?, updated_at = CURRENT_TIMESTAMP
-     WHERE id = ? AND is_active = 1 RETURNING ${COLUMNS}`,
-  );
-  const count = db.query<{ count: number }, []>("SELECT COUNT(*) AS count FROM patients");
+const active = (where: string) =>
+  `SELECT ${COLUMNS} FROM patients WHERE ${where} AND is_active = 1`;
 
+export function createPatientStore(sql: Sql) {
   return {
-    list: (): Patient[] => list.all().map(toPatient),
-    get(id: number): PatientDetail | null {
-      const row = byId.get(id);
-      return row ? toDetail(row) : null;
-    },
-    getByAccessCode(code: string): PatientDetail | null {
-      const row = byCode.get(code);
-      return row ? toDetail(row) : null;
-    },
-    accessCodeTaken: (code: string): boolean => codeTaken.get(code) !== null,
-    count: (): number => count.get()?.count ?? 0,
+    list: (): Patient[] =>
+      sql
+        .all(
+          `SELECT ${COLUMNS} FROM patients WHERE is_active = 1 ORDER BY last_name, first_name, id`,
+        )
+        .map((row) => toPatient(patientRow.parse(row))),
+    get: (id: number): PatientDetail | null => detailOf(sql.get(active("id = ?"), id)),
+    getByAccessCode: (code: string): PatientDetail | null =>
+      detailOf(sql.get(active("access_code = ?"), code)),
+    accessCodeTaken: (code: string): boolean =>
+      sql.get("SELECT id FROM patients WHERE access_code = ?", code) !== null,
+    count: (): number => countOf(sql.get("SELECT COUNT(*) AS count FROM patients")),
     create(patient: NewPatient): PatientDetail {
-      const row = insert.get(
-        patient.firstName,
-        patient.lastName,
-        patient.dateOfBirth,
-        patient.gender,
-        patient.accessCode,
-        patient.primaryCondition,
-        patient.notes ?? null,
+      const created = detailOf(
+        sql.get(
+          `INSERT INTO patients
+             (first_name, last_name, date_of_birth, gender, access_code, primary_condition, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           RETURNING ${COLUMNS}`,
+          patient.firstName,
+          patient.lastName,
+          patient.dateOfBirth,
+          patient.gender,
+          patient.accessCode,
+          patient.primaryCondition,
+          patient.notes ?? null,
+        ),
       );
-      if (!row) throw new Error("Patient insert returned no row");
-      return toDetail(row);
+      if (!created) throw new Error("Patient insert returned no row");
+      return created;
     },
     update(id: number, changes: PatientUpdate): PatientDetail | null {
       const changed = UPDATABLE.filter(([key]) => changes[key] !== undefined);
       if (changed.length === 0) return this.get(id);
       const assignments = changed.map(([, column]) => `${column} = ?`).join(", ");
       const values = changed.map(([key]) => changes[key] ?? null);
-      const row = db
-        .query<PatientRow, Array<string | number | null>>(
+      return detailOf(
+        sql.get(
           `UPDATE patients SET ${assignments}, updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND is_active = 1 RETURNING ${COLUMNS}`,
-        )
-        .get(...values, id);
-      return row ? toDetail(row) : null;
+          ...values,
+          id,
+        ),
+      );
     },
-    remove: (id: number): boolean => deactivate.get(id) !== null,
-    setAccessCode(id: number, code: string): PatientDetail | null {
-      const row = setCode.get(code, id);
-      return row ? toDetail(row) : null;
-    },
+    remove: (id: number): boolean =>
+      sql.get(
+        `UPDATE patients SET is_active = 0, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND is_active = 1 RETURNING id`,
+        id,
+      ) !== null,
+    setAccessCode: (id: number, code: string): PatientDetail | null =>
+      detailOf(
+        sql.get(
+          `UPDATE patients SET access_code = ?, updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND is_active = 1 RETURNING ${COLUMNS}`,
+          code,
+          id,
+        ),
+      ),
   };
 }
 

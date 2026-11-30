@@ -1,3 +1,4 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -5,7 +6,9 @@ import { defineConfig } from "vite";
 
 const server = process.env.OPENPULSE_SERVER ?? "http://localhost:3001";
 
-export default defineConfig({
+// `--mode cloudflare` also builds the Worker in cloudflare.config.ts; every other mode is the
+// plain client that the Bun server serves.
+export default defineConfig(({ mode }) => ({
   plugins: [
     // The router plugin has to run before React's so it sees the route files first.
     tanstackRouter({
@@ -16,6 +19,7 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    mode === "cloudflare" && cloudflare(),
   ],
   resolve: { tsconfigPaths: true },
   build: {
@@ -39,4 +43,4 @@ export default defineConfig({
       "/api": { target: server, ws: true },
     },
   },
-});
+}));

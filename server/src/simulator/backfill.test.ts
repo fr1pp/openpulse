@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { createClinicianStore } from "../db/clinicians.ts";
-import { openDatabase } from "../db/database.ts";
+import { bunSql, openDatabase } from "../db/database.ts";
 import { createPatientStore } from "../db/patients.ts";
 import { seed } from "../db/seed.ts";
 import { createVitalStore } from "../db/vitals.ts";
@@ -14,9 +14,9 @@ const now = new Date("2026-07-10T12:00:00Z").getTime();
 
 function fresh() {
   const db = openDatabase(":memory:");
-  const patients = createPatientStore(db);
-  seed({ clinicians: createClinicianStore(db), patients });
-  return { db, vitals: createVitalStore(db) };
+  const patients = createPatientStore(bunSql(db));
+  seed({ clinicians: createClinicianStore(bunSql(db)), patients });
+  return { db, vitals: createVitalStore(bunSql(db)) };
 }
 
 const times = (db: ReturnType<typeof fresh>["db"], patientId: number) =>

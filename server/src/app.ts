@@ -12,14 +12,13 @@ import { authRoutes } from "./routes/auth.ts";
 import { patientRoutes } from "./routes/patients.ts";
 import { simulatorRoutes } from "./routes/simulator.ts";
 import { vitalRoutes } from "./routes/vitals.ts";
-import { createStaticHandler } from "./static.ts";
 
 export function createApp(deps: AppDeps) {
   const auth = createAuth(deps.config, deps);
   const app = new Hono();
 
   app.use(secureHeaders());
-  app.use(compress());
+  if (deps.compress) app.use(compress());
   // A form on another origin can post text/plain or nothing at all without a preflight.
   app.use("/api/*", csrf({ origin: (origin, c) => sameHost(origin, c.req.url) }));
 
@@ -31,8 +30,7 @@ export function createApp(deps: AppDeps) {
   app.get("/api/events", auth.requireClinician, (c) => c.json(deps.events.list()));
   app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 
-  const serveClient = createStaticHandler(deps.config.clientDist);
-  if (serveClient) app.get("*", serveClient);
+  if (deps.serveClient) app.get("*", deps.serveClient);
 
   app.notFound((c) => c.json({ error: "Not found" }, 404));
   app.onError((error, c) => {

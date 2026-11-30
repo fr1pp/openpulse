@@ -379,3 +379,88 @@ test("event ids are unique", () => {
   expect(h.events.length).toBeGreaterThan(4);
   expect(new Set(h.events.map((event) => event.id)).size).toBe(h.events.length);
 });
+
+describe("snapshot and restore", () => {
+  const roster = [
+    { id: 1, name: "Ada Lovelace" },
+    { id: 2, name: "Alan Turing" },
+  ];
+
+  test("a restored engine carries on exactly where the first one was", () => {
+    const first = harness({ seed: 3 });
+    first.engine.syncPatients(roster);
+    first.engine.start();
+    first.engine.setSpeed(10);
+    first.engine.applyScenario(2, "desaturation");
+    first.fire();
+    first.fire();
+    const snapshot = structuredClone(first.engine.snapshot());
+
+    const second = harness({ seed: 9 });
+    second.engine.syncPatients(roster);
+    second.engine.restore(snapshot);
+
+    expect(second.engine.snapshot()).toEqual({ ...snapshot, running: false });
+    const { running: _running, ...restored } = second.engine.status();
+    const { running: _wasRunning, ...original } = first.engine.status();
+    expect(restored).toEqual(original);
+  });
+
+  test("restoring schedules nothing until the engine is started", () => {
+    const first = harness();
+    first.engine.syncPatients(roster);
+    first.engine.start();
+    const snapshot = first.engine.snapshot();
+    expect(snapshot.running).toBe(true);
+
+    const second = harness();
+    second.engine.syncPatients(roster);
+    second.engine.restore(snapshot);
+    expect(second.timers).toHaveLength(0);
+    expect(second.engine.status().running).toBe(false);
+    expect(second.statuses).toHaveLength(0);
+
+    second.engine.start();
+    expect(second.timers).toHaveLength(1);
+  });
+
+  test("a scenario keeps its remaining time and still ends", () => {
+    const first = harness();
+    first.engine.syncPatients(roster);
+    first.engine.applyScenario(1, "feverSpike");
+    first.engine.tick();
+    const remaining = first.engine.status().patients[0]?.scenario?.remainingMinutes;
+
+    const second = harness();
+    second.engine.syncPatients(roster);
+    second.engine.restore(first.engine.snapshot());
+    expect(second.engine.status().patients[0]?.scenario?.remainingMinutes).toBe(remaining);
+
+    const ticks = SCENARIOS.feverSpike.durationMinutes / SAMPLE_MINUTES + 1;
+    for (let tick = 0; tick < ticks; tick++) second.engine.tick();
+    expect(second.eventsOfType("scenario_ended")).toHaveLength(1);
+  });
+
+  test("a patient who has since been removed is skipped", () => {
+    const first = harness();
+    first.engine.syncPatients(roster);
+    const snapshot = first.engine.snapshot();
+
+    const second = harness();
+    second.engine.syncPatients([{ id: 2, name: "Alan Turing" }]);
+    second.engine.restore(snapshot);
+    expect(second.engine.status().patients.map((patient) => patient.patientId)).toEqual([2]);
+  });
+
+  test("event ids don't repeat after a restore", () => {
+    const first = harness();
+    first.engine.syncPatients(roster);
+    first.engine.applyScenario(1, "bradycardia");
+
+    const second = harness();
+    second.engine.syncPatients(roster);
+    second.engine.restore(first.engine.snapshot());
+    second.engine.applyScenario(2, "bradycardia");
+    expect(second.events[0]?.id).not.toBe(first.events[0]?.id);
+  });
+});
