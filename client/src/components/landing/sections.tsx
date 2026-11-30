@@ -96,8 +96,7 @@ export function Colophon() {
   return (
     <footer className="mt-auto border-t-2 border-edge bg-surface">
       <p className="mx-auto max-w-page px-gutter py-5 text-sm">
-        BSc (Hons) Computing honours project, Glasgow Caledonian University. Not a medical device:
-        all patients and readings are simulated.
+        Built as an honours project. Not a medical device: all patients and readings are simulated.
       </p>
     </footer>
   );
