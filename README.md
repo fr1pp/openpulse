@@ -8,7 +8,7 @@ Built as an honours project. Not a medical device: all patients and readings are
 
 ## Live demo
 
-**https://openpulse.fripp.xyz**
+**https://openpulse.site**
 
 | Role      | Sign in with                          |
 | --------- | ------------------------------------- |
