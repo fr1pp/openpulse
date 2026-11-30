@@ -492,6 +492,7 @@ describe("patient records", () => {
       }),
     );
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /patients/2")).toBe(true));
+    expect(await screen.findByText("Marcus Williams removed")).toBeTruthy();
   });
 
   test("an agent needs the person's say-so before it removes a patient", async () => {
@@ -512,6 +513,7 @@ describe("patient records", () => {
     const result = await agent.act(remove);
     expect(result.ok, result.error?.message).toBe(true);
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /patients/3")).toBe(true));
+    expect(await screen.findByText("Liam Torres removed")).toBeTruthy();
   });
 
   test("the access card shows the code and offers a new one only to admins", async () => {

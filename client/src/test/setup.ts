@@ -1,5 +1,8 @@
-import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { OverlayHost } from "@ui-sdk/react/overlays";
+import { toast } from "@ui-sdk/react/toast";
+import { createElement } from "react";
+import { afterEach, beforeEach } from "vitest";
 
 declare global {
   var __UI_SDK_STRICT__: boolean | undefined;
@@ -42,4 +45,11 @@ globalThis.WebSocket = class extends EventTarget {
   send() {}
 } as unknown as typeof WebSocket;
 
-afterEach(cleanup);
+// A second after a toast opens, ui-sdk checks that a host is mounted. A test is often over by
+// then, so a host stands in between tests. During one, only what the test renders counts.
+beforeEach(cleanup);
+afterEach(() => {
+  cleanup();
+  toast.dismiss();
+  render(createElement(OverlayHost));
+});

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
+import { OverlayHost } from "@ui-sdk/react/overlays";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
 
@@ -45,7 +46,12 @@ export function renderWithQuery(ui: ReactElement) {
   const queryClient = testQueryClient();
   return {
     queryClient,
-    ...render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>),
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        {ui}
+        <OverlayHost />
+      </QueryClientProvider>,
+    ),
   };
 }
 
