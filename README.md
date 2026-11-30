@@ -1,6 +1,6 @@
 # openpulse
 
-Remote patient monitoring with live vital signs: a ward that sorts itself by clinical urgency, and a plain-language portal for patients.
+A proof of concept exploring neo-brutalist design in remote patient monitoring: who needs attention, why, and for how long, at a glance.
 
 Built as an honours project. Not a medical device: all patients and readings are simulated.
 
@@ -23,8 +23,6 @@ Built as an honours project. Not a medical device: all patients and readings are
 - **Records.** Add, edit and remove patients, and hand out access cards with a code and a QR code.
 - **Patient portal.** Patients sign in with their card and see their own readings in everyday words.
 - **Simulator.** Pause the demo ward, speed it up to 60×, or run a clinical scenario on any patient.
-
-Red, amber and green mean clinical status and nothing else, and each status has its own icon and label.
 
 ## Architecture
 
