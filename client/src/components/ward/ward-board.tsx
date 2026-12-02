@@ -3,6 +3,7 @@ import type { Patient, Status } from "@openpulse/shared";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowRight } from "lucide-react";
+import { Fragment } from "react";
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/format.ts";
@@ -54,15 +55,17 @@ export function WardBoard({ rows, now }: { rows: readonly WardRow[]; now: number
           ))}
         </ul>
       ))}
-      {(["normal", "unknown"] as const).map((status) =>
-        tier(status, (quiet) => (
-          <ul key={status} className="overflow-hidden box">
-            {quiet.map((row) => (
-              <PatientLine key={row.patient.id} row={row} now={now} />
-            ))}
-          </ul>
-        )),
-      )}
+      {(["normal", "unknown"] as const).map((status) => (
+        <Fragment key={status}>
+          {tier(status, (quiet) => (
+            <ul className="overflow-hidden box">
+              {quiet.map((row) => (
+                <PatientLine key={row.patient.id} row={row} now={now} />
+              ))}
+            </ul>
+          ))}
+        </Fragment>
+      ))}
     </div>
   );
 }
