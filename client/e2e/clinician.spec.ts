@@ -181,3 +181,20 @@ test.describe("simulator", () => {
     expect((await (await page.request.get("/api/simulator")).json()).running).toBe(false);
   });
 });
+
+test("moving over a chart doesn't move the page under the pointer", async ({ page, signIn }) => {
+  await signIn("admin");
+  for (const width of [540, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto("/patients/2");
+    const control = page.locator("[data-slot=slider-control]").first();
+    await control.scrollIntoViewIfNeeded();
+    const box = (await control.boundingBox())!;
+    const tops = new Set<number>();
+    for (let step = 0; step <= 20; step += 1) {
+      await page.mouse.move(box.x + (box.width * step) / 20, box.y + 4);
+      tops.add(Math.round((await control.boundingBox())!.y));
+    }
+    expect([...tops], `the chart moved at ${width}px`).toHaveLength(1);
+  }
+});

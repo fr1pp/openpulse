@@ -127,9 +127,9 @@ export function PatientMonitor({
               >
                 <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="text-sm font-bold">{MEASURE_INFO[each].label}</span>
-                  <StatusChip status={status} />
+                  <StatusChip status={status} steady />
                 </span>
-                <span className="flex flex-wrap items-baseline gap-x-1.5 text-2xl leading-none font-extrabold tracking-tight tabular-nums @xl:text-3xl">
+                <span className="flex flex-col gap-1 text-xl leading-none font-extrabold tracking-tight whitespace-nowrap tabular-nums @xs:flex-row @xs:items-baseline @xs:gap-x-1.5 @md:text-2xl @xl:text-3xl">
                   {at
                     ? MEASURE_INFO[each].keys.map((key) => formatVital(key, at[key]?.avg)).join("/")
                     : formatMeasure(each, latest.data)}
@@ -147,33 +147,35 @@ export function PatientMonitor({
             {each === measure && (
               <div className="grid box @4xl:grid-cols-[minmax(0,1fr)_17rem]">
                 <div ref={chartRef} className="min-w-0 py-4">
-                  <header className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-inset">
-                    <div>
+                  {/* The readout has a line of its own: as it changes with the cursor it can't
+                      reflow the header and slide the chart out from under the pointer. */}
+                  <header className="mb-1 px-inset">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                       <h2 className="text-lg">{info.label}</h2>
-                      <p data-testid="vital-readout" className="text-sm text-ink-2">
-                        {at
-                          ? `Reading at ${dateAndTime(at.at)}`
-                          : latest.data
-                            ? `Latest reading ${relativeTime(latest.data.recordedAt, now)}`
-                            : "No reading yet"}
-                      </p>
+                      <SegmentedControl
+                        aria-label="Time range"
+                        value={range}
+                        onValueChange={(value) => isTimeRange(value) && change(value, measure)}
+                      >
+                        <SegmentedControlIndicator />
+                        {TIME_RANGES.map((value) => (
+                          <SegmentedControlItem
+                            key={value}
+                            value={value}
+                            aria-label={RANGES[value].description}
+                          >
+                            {RANGES[value].label}
+                          </SegmentedControlItem>
+                        ))}
+                      </SegmentedControl>
                     </div>
-                    <SegmentedControl
-                      aria-label="Time range"
-                      value={range}
-                      onValueChange={(value) => isTimeRange(value) && change(value, measure)}
-                    >
-                      <SegmentedControlIndicator />
-                      {TIME_RANGES.map((value) => (
-                        <SegmentedControlItem
-                          key={value}
-                          value={value}
-                          aria-label={RANGES[value].description}
-                        >
-                          {RANGES[value].label}
-                        </SegmentedControlItem>
-                      ))}
-                    </SegmentedControl>
+                    <p data-testid="vital-readout" className="mt-1 truncate text-sm text-ink-2">
+                      {at
+                        ? `Reading at ${dateAndTime(at.at)}`
+                        : latest.data
+                          ? `Latest reading ${relativeTime(latest.data.recordedAt, now)}`
+                          : "No reading yet"}
+                    </p>
                   </header>
 
                   {history.error && (

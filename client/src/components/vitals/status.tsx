@@ -89,13 +89,28 @@ export function StatusIcon({
 export function StatusChip({
   status,
   label = STATUS_LABEL[status],
+  steady = false,
   className,
 }: {
   status: Status;
   label?: string;
+  // Holds the width of the longest status label, so a chip that changes doesn't reflow its line.
+  steady?: boolean;
   className?: string;
 }) {
   const Icon = ICON[status];
+  // The two longest labels, drawn unseen in the same cell, set the width.
+  const text = steady ? (
+    <span
+      data-wide={STATUS_LABEL.concerning}
+      data-wider={STATUS_LABEL.unknown}
+      className="inline-grid before:invisible before:content-[attr(data-wide)] before:[grid-area:1/1] after:invisible after:content-[attr(data-wider)] after:[grid-area:1/1]"
+    >
+      <span className="[grid-area:1/1]">{label}</span>
+    </span>
+  ) : (
+    label
+  );
   return (
     <span
       data-status={status}
@@ -106,7 +121,7 @@ export function StatusChip({
       )}
     >
       <Icon className="size-3.5 shrink-0 stroke-[2.4]" />
-      {label}
+      {text}
     </span>
   );
 }

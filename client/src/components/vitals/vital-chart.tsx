@@ -104,7 +104,10 @@ export function VitalChart({
     onCursor(points[Math.max(0, Math.min(points.length - 1, index))]?.time ?? null);
   };
 
+  // Touches and drags belong to the slider. Answering them here as well gave two sources for
+  // the cursor on each move, and it flickered between neighbouring points.
   const onHover = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse" || event.buttons !== 0) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - bounds.left) / Math.max(1, bounds.width);
     onCursor(points[nearestIndex(points, start + ratio * (end - start))]?.time ?? null);
