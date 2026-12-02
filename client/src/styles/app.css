@@ -453,11 +453,16 @@
 }
 
 @media print {
+  /* A full-height body plus the card's margin runs a page over, onto a blank second page. */
+  body {
+    min-height: 0;
+  }
   #root {
     display: none;
   }
   .print-card {
     display: block;
+    break-inside: avoid;
   }
 }
 
