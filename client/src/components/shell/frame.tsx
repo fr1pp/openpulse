@@ -60,7 +60,7 @@ function TabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t-2 border-edge bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="tab-bar fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t-2 border-edge bg-surface md:hidden"
     >
       {NAV.map((item) => (
         <Button
@@ -88,7 +88,7 @@ function Session({ user }: { user: AuthUser }) {
 
 export function ClinicianFrame({ user, children }: { user: ClinicianUser; children: ReactNode }) {
   return (
-    <div className="min-h-svh pb-14 md:pb-0">
+    <div className="min-h-svh pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <SkipLink />
       <TopBar nav={<TopNav />}>
         <Session user={user} />
