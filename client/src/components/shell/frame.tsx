@@ -88,7 +88,7 @@ function Session({ user }: { user: AuthUser }) {
 
 export function ClinicianFrame({ user, children }: { user: ClinicianUser; children: ReactNode }) {
   return (
-    <div className="min-h-dvh pb-14 md:pb-0">
+    <div className="min-h-svh pb-14 md:pb-0">
       <SkipLink />
       <TopBar nav={<TopNav />}>
         <Session user={user} />
@@ -101,7 +101,7 @@ export function ClinicianFrame({ user, children }: { user: ClinicianUser; childr
 
 export function PatientFrame({ user, children }: { user: AuthUser; children: ReactNode }) {
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-svh">
       <SkipLink />
       <TopBar>
         <Session user={user} />
@@ -114,7 +114,7 @@ export function PatientFrame({ user, children }: { user: AuthUser; children: Rea
 // For pages anyone can open. `actions` sit at the end of the top bar.
 export function PublicFrame({ actions, children }: { actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-svh flex-col">
       <SkipLink />
       <TopBar>{actions}</TopBar>
       {children}

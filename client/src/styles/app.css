@@ -99,7 +99,7 @@
     color: var(--ink);
   }
   body {
-    min-height: 100dvh;
+    min-height: 100svh;
     font-size: 0.9375rem;
     font-weight: 500;
     line-height: 1.5;

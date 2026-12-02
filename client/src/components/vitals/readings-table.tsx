@@ -116,7 +116,9 @@ export const ReadingsTable = memo(function ReadingsTable({
           <Heads audience={audience} />
         </thead>
       </table>
-      <ScrollArea className="h-[min(26rem,70dvh)] rounded-none border-0">
+      {/* svh, not dvh: as Safari's toolbar slides in and out while scrolling, dvh changes every
+          frame, and a table sized from it would move everything under it mid-scroll. */}
+      <ScrollArea className="h-[min(26rem,70svh)] rounded-none border-0">
         <ScrollAreaViewport render={<section aria-label="Readings table" />} className="size-full">
           <ScrollAreaContent className="p-0">
             <DataTable ref={body} caption="Readings, newest first" density="compact">

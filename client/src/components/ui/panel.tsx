@@ -30,7 +30,7 @@ export function Panel({ title, label, actions, fill = false, className, children
       aria-label={title ? undefined : label}
       className={cx(
         "@container overflow-hidden box",
-        fill && "flex max-h-112 flex-col xl:max-h-[calc(100dvh-var(--bar)-8.75rem)]",
+        fill && "flex max-h-112 flex-col xl:max-h-[calc(100svh-var(--bar)-8.75rem)]",
         className,
       )}
     >
