@@ -169,19 +169,26 @@ export function concernLength(concern: Concern, now: number): string {
   return `${concern.word} ${lasting(concern.since, now, concern.open)}`;
 }
 
-// "Critical for 18 min · low for 44 min · still falling"
-export function concernSummary(concern: Concern, now: number): string {
-  const parts: string[] = [];
-  if (concern.criticalSince !== null) {
-    const whole = concern.criticalSince === concern.since;
-    parts.push(`Critical ${lasting(concern.criticalSince, now, whole && concern.open)}`);
-    // Two "just now"s in a row say nothing the first did not.
-    if (!whole && now - concern.since >= MOMENT) parts.push(concernLength(concern, now));
-  } else {
-    parts.push(capitalize(concernLength(concern, now)));
+export interface ConcernSummary {
+  headline: string;
+  // Only when it left the normal range well before it turned critical.
+  detail: string | null;
+}
+
+export function concernSummary(concern: Concern, now: number): ConcernSummary {
+  const heading = HEADING[concern.heading][concern.side];
+  if (concern.criticalSince === null) {
+    return { headline: `${capitalize(concernLength(concern, now))}, ${heading}`, detail: null };
   }
-  parts.push(HEADING[concern.heading][concern.side]);
-  return parts.join(" · ");
+  const whole = concern.criticalSince === concern.since;
+  const headline = `Critical ${lasting(concern.criticalSince, now, whole && concern.open)}, ${heading}`;
+  // Two "just now"s in a row say nothing the first did not.
+  if (whole || now - concern.since < MOMENT) return { headline, detail: null };
+  const side = concern.side === "low" ? "Below" : "Above";
+  return {
+    headline,
+    detail: `${side} ${withUnit(concern.key, concern.threshold)} ${lasting(concern.since, now, concern.open)}`,
+  };
 }
 
 // What to say about a patient with nothing out of range: when they last settled, if they did.

@@ -1,3 +1,10 @@
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
@@ -37,23 +44,26 @@ export function Panel({ title, label, actions, fill = false, className, children
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      {fill ? <div className="min-h-0 overflow-y-auto">{children}</div> : children}
+      {fill ? (
+        <ScrollArea className="flex min-h-0 flex-col rounded-none border-0">
+          <ScrollAreaViewport
+            aria-labelledby={title ? titleId : undefined}
+            aria-label={title ? undefined : label}
+            className="min-h-0"
+          >
+            <ScrollAreaContent className="p-0">{children}</ScrollAreaContent>
+          </ScrollAreaViewport>
+          <ScrollAreaScrollbar orientation="vertical">
+            <ScrollAreaThumb />
+          </ScrollAreaScrollbar>
+        </ScrollArea>
+      ) : (
+        children
+      )}
     </section>
   );
 }
 
 export function PanelBody({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cx("px-inset py-4", className)}>{children}</div>;
-}
-
-// The strip of column names above a list of rows.
-export function ColumnHeads({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cx("min-h-10 items-center border-b-2 border-edge px-inset eyebrow", className)}
-    >
-      {children}
-    </div>
-  );
 }

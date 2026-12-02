@@ -23,6 +23,7 @@ import { useWidth } from "@/lib/use-width.ts";
 import { Bands } from "./bands.tsx";
 
 const MARGIN = { top: 12, right: 14, bottom: 22, left: 40 };
+export const PLOT_INSET = MARGIN.left + MARGIN.right;
 // Below a plot that leaves the time axis to the one under it.
 const BARE_BOTTOM = 6;
 
@@ -38,6 +39,7 @@ interface VitalChartProps {
   vital: VitalKey;
   points: readonly PlotPoint[];
   range: TimeRange;
+  bucketSeconds: number;
   now: number;
   height: number;
   title?: string;
@@ -51,6 +53,7 @@ export function VitalChart({
   vital,
   points,
   range,
+  bucketSeconds,
   now,
   height,
   title,
@@ -66,7 +69,7 @@ export function VitalChart({
 
   const domain = yDomain(vital, points);
 
-  const { start, end, maxGap } = timeWindow(points, range, now);
+  const { start, end, maxGap } = timeWindow(points, range, now, bucketSeconds);
   const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const plotHeight = height - MARGIN.top - (timeAxis ? MARGIN.bottom : BARE_BOTTOM);
   const x = scale([start, end], [MARGIN.left, MARGIN.left + plotWidth]);
@@ -76,12 +79,15 @@ export function VitalChart({
   const labelled = spacedLabels(ticks, y, 14);
   const runs = segments(points, maxGap);
   const hasEnvelope = points.some((point) => point.max !== point.min);
+  const first = points[0];
   const last = points.at(-1);
+  // Before the first reading the plot is empty because nothing was recorded, so it says so.
+  const unrecorded = first && first.time - start > maxGap ? x(first.time) - MARGIN.left : 0;
   const active = cursor === null ? -1 : nearestIndex(points, cursor);
   const current = points[active] ?? null;
 
   // The scrubber counts buckets across the whole range, so its thumb sits where the time is.
-  const bucket = info.bucketSeconds * 1000;
+  const bucket = bucketSeconds * 1000;
   const steps = Math.round((end - start) / bucket);
   const stepOf = (time: number) =>
     Math.max(0, Math.min(steps, Math.round((time - start) / bucket)));
@@ -119,6 +125,28 @@ export function VitalChart({
             </clipPath>
 
             <Bands vital={vital} domain={domain} y={y} x={MARGIN.left} width={plotWidth} />
+            {unrecorded > 0 && (
+              <g>
+                <rect
+                  x={MARGIN.left}
+                  y={MARGIN.top}
+                  width={unrecorded}
+                  height={plotHeight}
+                  fill="var(--sunken)"
+                />
+                {unrecorded > 76 && (
+                  <text
+                    x={MARGIN.left + unrecorded / 2}
+                    y={MARGIN.top + plotHeight / 2}
+                    dy="0.32em"
+                    textAnchor="middle"
+                    className="fill-ink-2 text-[11px] font-bold"
+                  >
+                    No readings
+                  </text>
+                )}
+              </g>
+            )}
 
             {ticks.map((tick) => (
               <g key={tick}>

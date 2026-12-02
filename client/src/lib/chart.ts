@@ -1,5 +1,5 @@
-import { LIMITS, RANGES, SAMPLE_MINUTES } from "@openpulse/shared";
-import type { HistoryPoint, TimeRange, VitalKey, VitalReading } from "@openpulse/shared";
+import { LIMITS, mapVitals, RANGES, SAMPLE_MINUTES } from "@openpulse/shared";
+import type { HistoryPoint, Stat, TimeRange, VitalKey, VitalReading } from "@openpulse/shared";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -54,12 +54,52 @@ export function timeWindow(
   points: readonly PlotPoint[],
   range: TimeRange,
   now: number,
+  bucketSeconds: number = RANGES[range].bucketSeconds,
 ): { start: number; end: number; maxGap: number } {
-  const { seconds, bucketSeconds } = RANGES[range];
+  const { seconds } = RANGES[range];
   const maxGap = Math.max(bucketSeconds, SAMPLE_MINUTES * 60) * 1000 * 3.5;
   const last = points.at(-1);
   const end = last && now - last.time < maxGap ? last.time : now;
   return { start: end - seconds * 1000, end, maxGap };
+}
+
+// How many of a range's buckets to merge into one point, so that points on a plot `width`
+// pixels wide are at least `spacing` apart and the line reads as a trend, not a scribble.
+export function mergeFactor(range: TimeRange, width: number, spacing = 3): number {
+  const { seconds, bucketSeconds } = RANGES[range];
+  if (width <= 0) return 1;
+  return Math.max(1, Math.ceil(seconds / bucketSeconds / (width / spacing)));
+}
+
+// Merges history into buckets `bucketSeconds` wide, aligned to the clock so a bucket keeps its
+// readings as new ones arrive. Averages are weighted by how many readings each bucket holds.
+export function mergeHistory(
+  history: readonly HistoryPoint[],
+  bucketSeconds: number,
+): HistoryPoint[] {
+  const width = bucketSeconds * 1000;
+  const groups = new Map<number, HistoryPoint[]>();
+  for (const point of history) {
+    const start = Math.floor(new Date(point.at).getTime() / width) * width;
+    const group = groups.get(start);
+    if (group) group.push(point);
+    else groups.set(start, [point]);
+  }
+  return [...groups].map(([start, group]) => {
+    if (group.length === 1) return group[0]!;
+    const stats = mapVitals((key): Stat | null => {
+      const present = group.filter((point) => point[key] !== null);
+      if (present.length === 0) return null;
+      const weight = present.reduce((sum, point) => sum + point.count, 0);
+      return {
+        min: Math.min(...present.map((point) => point[key]!.min)),
+        avg: present.reduce((sum, point) => sum + point[key]!.avg * point.count, 0) / weight,
+        max: Math.max(...present.map((point) => point[key]!.max)),
+      };
+    });
+    const count = group.reduce((sum, point) => sum + point.count, 0);
+    return { at: new Date(start).toISOString(), count, ...stats };
+  });
 }
 
 // The usual time between neighbouring points, for telling a gap from the normal rhythm.
@@ -145,7 +185,6 @@ export function timeTicks(start: number, end: number, maxCount: number): number[
 }
 
 // Runs of points with no gap longer than `maxGap` between neighbours. A line is drawn per run,
-
 // so time the monitor was offline shows as a break instead of an invented slope.
 export function segments(points: readonly PlotPoint[], maxGap: number): PlotPoint[][] {
   const runs: PlotPoint[][] = [];

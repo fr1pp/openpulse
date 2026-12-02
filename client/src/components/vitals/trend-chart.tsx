@@ -1,4 +1,3 @@
-import { MEASURE_INFO, VITAL_LABEL } from "@openpulse/shared";
 import type { VitalKey, VitalReading } from "@openpulse/shared";
 
 import {
@@ -12,7 +11,7 @@ import {
   yDomain,
   yTicks,
 } from "@/lib/chart.ts";
-import { clockTime, dayLabel, duration } from "@/lib/format.ts";
+import { clockTime, dayLabel } from "@/lib/format.ts";
 import type { Concern } from "@/lib/triage.ts";
 import { useWidth } from "@/lib/use-width.ts";
 
@@ -20,12 +19,6 @@ import { Bands } from "./bands.tsx";
 
 const MARGIN = { top: 6, right: 8, bottom: 20, left: 34 };
 const AXIS_TEXT = "fill-ink-2 text-[11px] tabular-nums";
-
-function chartName(key: VitalKey): string {
-  if (key === "bpSystolic" || key === "bpDiastolic") return `${VITAL_LABEL[key]} pressure`;
-  const measure = key === "spo2" ? "spo2" : key === "temperature" ? "temperature" : "heartRate";
-  return MEASURE_INFO[measure].label;
-}
 
 interface TrendChartProps {
   vital: VitalKey;
@@ -35,7 +28,6 @@ interface TrendChartProps {
   concern?: Concern;
   // Names the crossings on the plot. Left off where the chart is too small to hold the words.
   labels?: boolean;
-  // Said under the plot in place of the vital's clinical name.
   caption?: string;
 }
 
@@ -178,10 +170,7 @@ export function TrendChart({
           </svg>
         )}
       </div>
-      <figcaption className="mt-1 text-xs text-ink-2">
-        {caption ??
-          `${chartName(vital)}${first && last && last.time > first.time ? `, last ${duration(last.time - first.time)}` : ""}`}
-      </figcaption>
+      {caption && <figcaption className="mt-1 text-xs text-ink-2">{caption}</figcaption>}
     </figure>
   );
 }

@@ -18,21 +18,29 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import {
+  Timeline,
+  TimelineItem,
+  TimelineMarker,
+  TimelineTime,
+  TimelineTitle,
+} from "@ui-sdk/react/timeline";
 import { useMemo, useState } from "react";
 
 import { errorMessage } from "@/lib/api.ts";
 import type { MonitorSearch } from "@/lib/board-search.ts";
-import { nearestIndex, plotPoints } from "@/lib/chart.ts";
+import { mergeFactor, mergeHistory, nearestIndex, plotPoints } from "@/lib/chart.ts";
 import { clockTime, cx, dateAndTime, relativeTime } from "@/lib/format.ts";
 import { historyQuery, latestQuery } from "@/lib/queries.ts";
 import type { Crossing } from "@/lib/triage.ts";
 import { useNow } from "@/lib/use-now.ts";
+import { useWidth } from "@/lib/use-width.ts";
 
 import { ErrorNote, Skeleton } from "../ui/feedback.tsx";
 import { Panel } from "../ui/panel.tsx";
 import { ReadingsTable } from "./readings-table.tsx";
 import { StatusChip, StatusIcon } from "./status.tsx";
-import { VitalChart } from "./vital-chart.tsx";
+import { PLOT_INSET, VitalChart } from "./vital-chart.tsx";
 
 export const DEFAULT_RANGE: TimeRange = "6h";
 const PLOT_HEIGHT = 340;
@@ -72,7 +80,14 @@ export function PatientMonitor({
   };
   const latest = useQuery(latestQuery(patientId));
   const history = useQuery(historyQuery(patientId, range));
-  const at = useMemo(() => pointAt(history.data ?? [], cursor), [history.data, cursor]);
+  const [chartRef, chartWidth] = useWidth();
+  const bucketSeconds = RANGES[range].bucketSeconds * mergeFactor(range, chartWidth - PLOT_INSET);
+  // The charts, the scrubber and the numbers on the tabs all read the merged points, so they agree.
+  const plotted = useMemo(
+    () => history.data && mergeHistory(history.data, bucketSeconds),
+    [history.data, bucketSeconds],
+  );
+  const at = useMemo(() => pointAt(plotted ?? [], cursor), [plotted, cursor]);
 
   const info = MEASURE_INFO[measure];
   const split = info.keys.length > 1;
@@ -123,7 +138,7 @@ export function PatientMonitor({
           <TabsPanel key={each} value={each} className="p-0 text-[length:inherit]">
             {each === measure && (
               <div className="grid box @4xl:grid-cols-[minmax(0,1fr)_17rem]">
-                <div className="min-w-0 py-4">
+                <div ref={chartRef} className="min-w-0 py-4">
                   <header className="mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-inset">
                     <div>
                       <h2 className="text-lg">{info.label}</h2>
@@ -158,7 +173,7 @@ export function PatientMonitor({
                       <ErrorNote>{errorMessage(history.error)}</ErrorNote>
                     </div>
                   )}
-                  {history.data === undefined ? (
+                  {plotted === undefined ? (
                     <div className="px-inset">
                       <Skeleton className="h-80 w-full" />
                     </div>
@@ -173,9 +188,10 @@ export function PatientMonitor({
                         <VitalChart
                           key={key}
                           vital={key}
-                          points={plotPoints(history.data, key)}
+                          points={plotPoints(plotted, key)}
                           title={split ? VITAL_LABEL[key] : undefined}
                           range={range}
+                          bucketSeconds={bucketSeconds}
                           now={now}
                           timeAxis={index === info.keys.length - 1}
                           height={split ? PLOT_HEIGHT / 2 : PLOT_HEIGHT}
@@ -192,25 +208,28 @@ export function PatientMonitor({
                   {crossings.length === 0 ? (
                     <p className="mt-3 text-sm text-ink-2">No changes in the last 6 hours.</p>
                   ) : (
-                    <ol aria-label="What happened" className="mt-3 grid gap-3">
+                    <Timeline aria-label="What happened" className="mt-3 grid gap-3">
                       {crossings.slice(0, SHOWN_CROSSINGS).map((crossing) => (
-                        <li
+                        <TimelineItem
                           key={crossing.id}
+                          value={crossing.id}
                           className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 text-sm"
                         >
-                          <StatusIcon status={crossing.level} />
-                          <p>
-                            <span className="block leading-tight font-bold">{crossing.text}</span>
-                            <time
-                              dateTime={new Date(crossing.time).toISOString()}
-                              className="text-xs text-ink-2 tabular-nums"
-                            >
-                              {clockTime(crossing.time)}
-                            </time>
-                          </p>
-                        </li>
+                          <TimelineMarker className="row-span-2">
+                            <StatusIcon status={crossing.level} />
+                          </TimelineMarker>
+                          <TimelineTitle className="leading-tight font-bold">
+                            {crossing.text}
+                          </TimelineTitle>
+                          <TimelineTime
+                            dateTime={new Date(crossing.time).toISOString()}
+                            className="col-start-2 text-xs text-ink-2 tabular-nums"
+                          >
+                            {clockTime(crossing.time)}
+                          </TimelineTime>
+                        </TimelineItem>
                       ))}
-                    </ol>
+                    </Timeline>
                   )}
                   {earlier > 0 && (
                     <p className="mt-3 text-xs text-ink-2">

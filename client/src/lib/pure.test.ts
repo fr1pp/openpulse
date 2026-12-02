@@ -1,3 +1,4 @@
+import { mapVitals } from "@openpulse/shared";
 import type { HistoryPoint, Patient, VitalReading, WardEntry } from "@openpulse/shared";
 import { describe, expect, test } from "vitest";
 
@@ -5,6 +6,8 @@ import { codeFromScan } from "./access-code.ts";
 import {
   areaPath,
   linePath,
+  mergeFactor,
+  mergeHistory,
   nearestIndex,
   plotPoints,
   scale,
@@ -73,6 +76,34 @@ describe("chart maths", () => {
     expect(plotPoints(history, "heartRate")).toEqual([
       { time: Date.parse("2026-07-10T12:00:00.000Z"), min: 70, avg: 72, max: 75 },
     ]);
+  });
+
+  test("a range is merged only as far as the plot's width needs", () => {
+    expect(mergeFactor("7d", 0)).toBe(1);
+    expect(mergeFactor("7d", 800)).toBe(1);
+    expect(mergeFactor("7d", 290)).toBe(2);
+    expect(mergeFactor("1h", 290)).toBe(1);
+  });
+
+  test("merged buckets weight each average by its readings and keep the extremes", () => {
+    const stat = (min: number, avg: number, max: number) => ({ min, avg, max });
+    const bucket = (at: string, count: number, heartRate: ReturnType<typeof stat> | null) =>
+      ({ at, count, ...mapVitals(() => null), heartRate }) as HistoryPoint;
+    const history = [
+      bucket("2026-07-10T12:00:00.000Z", 30, stat(60, 70, 80)),
+      bucket("2026-07-10T13:00:00.000Z", 10, stat(75, 90, 110)),
+      bucket("2026-07-10T14:00:00.000Z", 30, null),
+    ];
+    const merged = mergeHistory(history, 2 * 3600);
+    expect(merged).toHaveLength(2);
+    expect(merged[0]).toMatchObject({
+      at: "2026-07-10T12:00:00.000Z",
+      count: 40,
+      heartRate: { min: 60, avg: 75, max: 110 },
+      spo2: null,
+    });
+    expect(merged[1]).toBe(history[2]);
+    expect(mergeHistory(history, 3600)).toEqual(history);
   });
 
   test("the y domain holds the normal band and a margin around it", () => {
@@ -331,15 +362,24 @@ describe("triage", () => {
       open: false,
       heading: "worsening",
     });
-    expect(concernSummary(concern!, now)).toBe(
-      "Critical for 4 min · low for 10 min · still falling",
-    );
+    expect(concernSummary(concern!, now)).toEqual({
+      headline: "Critical for 4 min, still falling",
+      detail: "Below 95% for 10 min",
+    });
+  });
+
+  test("a critical blood pressure names the limit it first crossed, with its unit", () => {
+    const high = series([150, 150, 150, 150, 182, 184].map((bpSystolic) => ({ bpSystolic })));
+    expect(concernSummary(concerns(high)[0]!, now)).toEqual({
+      headline: "Critical for 2 min, still rising",
+      detail: "Above 140 mmHg for over 10 min",
+    });
   });
 
   test("three readings clear of the threshold end a run, so an old dip is not counted", () => {
     const [concern] = concerns(spo2(93, 93, 97, 97, 98, 94, 94, 94));
     expect(concern?.since).toBe(now - 4 * MIN);
-    expect(concernSummary(concern!, now)).toBe("Low for 4 min · still falling");
+    expect(concernSummary(concern!, now).headline).toBe("Low for 4 min, still falling");
   });
 
   test("a value hovering on its threshold is one long concern, not a new one each time", () => {
@@ -373,14 +413,19 @@ describe("triage", () => {
   test("a run that reaches the first reading is at least that long", () => {
     const [concern] = concerns(spo2(93, 93, 93, 93));
     expect(concern?.open).toBe(true);
-    expect(concernSummary(concern!, now)).toBe("Low for over 6 min · holding steady");
+    expect(concernSummary(concern!, now)).toEqual({
+      headline: "Low for over 6 min, holding steady",
+      detail: null,
+    });
   });
 
   test("a vital heading back towards its range is said to be", () => {
     const high = series([150, 150, 150, 150, 150, 143].map((bpSystolic) => ({ bpSystolic })));
-    expect(concernSummary(concerns(high)[0]!, now)).toBe("High for over 10 min · coming down");
-    expect(concernSummary(concerns(spo2(98, 90, 90, 90, 90, 90, 93))[0]!, now)).toBe(
-      "Low for 10 min · recovering",
+    expect(concernSummary(concerns(high)[0]!, now).headline).toBe(
+      "High for over 10 min, coming down",
+    );
+    expect(concernSummary(concerns(spo2(98, 90, 90, 90, 90, 90, 93))[0]!, now).headline).toBe(
+      "Low for 10 min, recovering",
     );
   });
 
@@ -389,13 +434,17 @@ describe("triage", () => {
       ...reading,
       recordedAt: new Date(now - (2 - index) * 2_000).toISOString(),
     }));
-    expect(concernSummary(concerns(fast)[0]!, now)).toBe("Critical just now · still falling");
+    expect(concernSummary(concerns(fast)[0]!, now)).toEqual({
+      headline: "Critical just now, still falling",
+      detail: null,
+    });
   });
 
   test("a single reading out of range has only just happened", () => {
-    expect(concernSummary(concerns(spo2(98, 98, 88))[0]!, now)).toBe(
-      "Critical just now · still falling",
-    );
+    expect(concernSummary(concerns(spo2(98, 98, 88))[0]!, now)).toEqual({
+      headline: "Critical just now, still falling",
+      detail: null,
+    });
   });
 
   test("blood pressure is judged on whichever of its two numbers is further out", () => {

@@ -8,6 +8,7 @@ import {
   SliderIndicator,
   SliderThumb,
   SliderTrack,
+  SliderValue,
 } from "@ui-sdk/react/slider";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { RotateCcw } from "lucide-react";
@@ -75,27 +76,29 @@ export function SimulatorControls({ simulator }: { simulator: SimulatorStatus | 
           <FieldLabel>Simulation running</FieldLabel>
         </Field>
 
-        <Field className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
-          <FieldLabel>Speed</FieldLabel>
+        <Field className="gap-y-1">
           <Slider
             min={SPEED_MIN}
             max={SPEED_MAX}
             step={1}
             largeStep={10}
             value={speed}
+            format={(value) => `${value}×`}
             disabled={!simulator}
             onValueChange={setDragSpeed}
             onValueCommit={commitSpeed}
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4"
           >
+            <FieldLabel>Speed</FieldLabel>
             <SliderControl>
               <SliderTrack>
                 <SliderIndicator />
                 <SliderThumb />
               </SliderTrack>
             </SliderControl>
+            <SliderValue className="w-8 text-right text-sm font-semibold tabular-nums" />
           </Slider>
-          <output className="w-8 text-right text-sm font-semibold tabular-nums">{speed}×</output>
-          <FieldDescription className="col-span-3">
+          <FieldDescription>
             {simulator
               ? `A new reading every ${formatSeconds(simulator.tickSeconds)}. ${
                   speed === 1

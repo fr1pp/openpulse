@@ -87,6 +87,7 @@ function about(patient: Patient): string {
 function PatientCard({ row, now, lead = false }: { row: WardRow; now: number; lead?: boolean }) {
   const { patient, entry, status } = row;
   const [main, ...others] = row.concerns;
+  const summary = main && concernSummary(main, now);
   const latest = entry?.latest;
   const inRange = MEASURES.filter((measure) => row.levels[measure] === "normal");
 
@@ -114,7 +115,7 @@ function PatientCard({ row, now, lead = false }: { row: WardRow; now: number; le
         <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
       </header>
 
-      {main && (
+      {main && summary && (
         <div
           className={cx(
             "flex flex-1 flex-col gap-4 p-inset",
@@ -135,7 +136,8 @@ function PatientCard({ row, now, lead = false }: { row: WardRow; now: number; le
                 {MEASURE_INFO[main.measure].unit}
               </span>
             </p>
-            <p className="mt-2 font-bold text-pretty">{concernSummary(main, now)}</p>
+            <p className="mt-2 font-bold text-pretty">{summary.headline}</p>
+            {summary.detail && <p className="text-sm text-ink-2">{summary.detail}</p>}
           </div>
 
           <div className={cx(lead && "@3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1")}>

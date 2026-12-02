@@ -1,18 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-// The width of an element, for drawing that has to be laid out in pixels.
+// The width of an element, for drawing that has to be laid out in pixels. The ref is a callback,
+// so it follows the element when it mounts late or is replaced.
 export function useWidth<T extends HTMLElement = HTMLDivElement>() {
-  const ref = useRef<T>(null);
+  const [element, setElement] = useState<T | null>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
-    const element = ref.current;
     if (!element) return;
-    setWidth(element.clientWidth);
+    // An observer reports the size it starts with, so this also takes the first measurement.
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setWidth(entry.contentRect.width);
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
+  }, [element]);
+  return [setElement, width] as const;
 }

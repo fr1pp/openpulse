@@ -1,7 +1,15 @@
 import type { AuthUser } from "@openpulse/shared";
 import { fullName } from "@openpulse/shared";
 import { useNavigate } from "@tanstack/react-router";
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { toast } from "@ui-sdk/react/toast";
 import { LogOut } from "lucide-react";
 
@@ -33,17 +41,17 @@ export function UserMenu({ user }: { user: AuthUser }) {
         />
       </MenuTrigger>
       <MenuContent align="end" sideOffset={6} className="min-w-52">
-        <div className="px-2 py-1.5">
-          <p className="text-sm font-semibold">{fullName(user)}</p>
-          <p className="text-xs text-ink-2">
+        <MenuGroup>
+          <MenuGroupLabel className="text-xs">
+            <span className="block text-sm font-semibold text-ink">{fullName(user)}</span>
             {user.role === "clinician" ? user.email : "Patient portal"}
-          </p>
-        </div>
-        <MenuSeparator />
-        <MenuItem value="sign-out">
-          <LogOut className="size-4" />
-          Sign out
-        </MenuItem>
+          </MenuGroupLabel>
+          <MenuSeparator />
+          <MenuItem value="sign-out">
+            <LogOut className="size-4" />
+            Sign out
+          </MenuItem>
+        </MenuGroup>
       </MenuContent>
     </Menu>
   );
