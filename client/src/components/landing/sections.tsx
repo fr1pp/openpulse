@@ -27,10 +27,7 @@ const FEATURES = [
 export function Hero({ actions }: { actions: ReactNode }) {
   return (
     <section className="max-w-4xl pt-8 pb-12 sm:pt-16 sm:pb-16">
-      <p className="inline-block rounded-box border-2 border-edge bg-surface px-2.5 py-1 eyebrow">
-        Remote patient monitoring
-      </p>
-      <h1 className="mt-5 text-5xl leading-[1.2] tracking-tight text-balance sm:text-7xl sm:leading-[1.1]">
+      <h1 className="text-5xl leading-[1.2] tracking-tight text-balance sm:text-7xl sm:leading-[1.1]">
         See who needs you{" "}
         <span className="rounded-box border-2 border-edge bg-main box-decoration-clone px-2 text-on-fill">
           first.
