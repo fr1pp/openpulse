@@ -12,6 +12,7 @@ import {
 } from "@openpulse/shared";
 import type { HistoryPoint, Measure, Status, TimeRange } from "@openpulse/shared";
 import { useQuery } from "@tanstack/react-query";
+import { bindHold } from "@ui-sdk/core";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -25,7 +26,8 @@ import {
   TimelineTime,
   TimelineTitle,
 } from "@ui-sdk/react/timeline";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { errorMessage } from "@/lib/api.ts";
 import type { MonitorSearch } from "@/lib/board-search.ts";
@@ -107,7 +109,7 @@ export function PatientMonitor({
         value={measure}
         onValueChange={(value) => {
           const next = MEASURES.find((each) => each === value);
-          if (next) change(range, next);
+          if (next && next !== measure) change(range, next);
         }}
         className="@container gap-5"
       >
@@ -120,10 +122,10 @@ export function PatientMonitor({
               ? worst(MEASURE_INFO[each].keys.map((key) => classify(key, at[key]?.avg)))
               : levels[each];
             return (
-              <TabsTab
+              <VitalTab
                 key={each}
                 value={each}
-                className="mb-0 h-auto flex-col items-stretch gap-1.5 box px-4 py-3 text-start text-ink hover:bg-sunken active:translate-1 active:shadow-none data-selected:translate-1 data-selected:border-edge data-selected:bg-main data-selected:text-on-fill data-selected:shadow-none"
+                onSelect={() => each !== measure && change(range, each)}
               >
                 <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <span className="text-sm font-bold">{MEASURE_INFO[each].label}</span>
@@ -137,7 +139,7 @@ export function PatientMonitor({
                     {MEASURE_INFO[each].unit}
                   </span>
                 </span>
-              </TabsTab>
+              </VitalTab>
             );
           })}
         </TabsList>
@@ -273,4 +275,48 @@ function pointAt(history: readonly HistoryPoint[], cursor: number | null): Histo
     return { time, avg: 0, min: 0, max: 0 };
   });
   return history[nearestIndex(times, cursor)] ?? null;
+}
+
+// setTimeout's longest delay: a press is never "held", so a long press still selects.
+const NEVER_HELD = 2 ** 31 - 1;
+
+// A tab looks pressed from JavaScript's view of the press, not :active, and is selected in the
+// same event that ends it. A mouse selects as it goes down; a finger when it lifts, so a scroll
+// that starts on a tab doesn't select it. ui-sdk's own click selection then finds nothing to do.
+function VitalTab({
+  value,
+  onSelect,
+  children,
+}: {
+  value: Measure;
+  onSelect: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const select = useEffectEvent(onSelect);
+  useEffect(() => {
+    if (!ref.current) return;
+    return bindHold(ref.current, {
+      delay: NEVER_HELD,
+      keys: [],
+      onPress: ({ input, event }) => {
+        if (input !== "mouse") return;
+        if (!(event instanceof PointerEvent) || event.button !== 0 || event.ctrlKey) return false;
+        select();
+      },
+      onEnd: ({ input, canceled }) => {
+        if (input !== "mouse" && !canceled) select();
+      },
+    });
+  }, []);
+
+  return (
+    <TabsTab
+      ref={ref}
+      value={value}
+      className="mb-0 h-auto flex-col items-stretch gap-1.5 box px-4 py-3 text-start text-ink hover:bg-sunken data-holding:translate-1 data-holding:shadow-none data-selected:translate-1 data-selected:border-edge data-selected:bg-main data-selected:text-on-fill data-selected:shadow-none"
+    >
+      {children}
+    </TabsTab>
+  );
 }

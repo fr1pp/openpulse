@@ -117,3 +117,80 @@ test("on a phone a reading tapped on the chart stays until a press outside it", 
   await page.getByRole("heading", { name: "All readings" }).tap();
   await expect(readout).toHaveText(/^Latest reading/);
 });
+
+test("on a phone a tapped vital tab stays down from the press to its selection", async ({
+  page,
+  signIn,
+}) => {
+  await signIn("admin");
+  await page.goto("/patients/2");
+  const cdp = await page.context().newCDPSession(page);
+  const centre = async (name: RegExp) => {
+    const box = (await page.getByRole("tab", { name }).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  // Each frame: how far the tab has sunk, whether it's held, and whether it's selected.
+  const record = (label: string) =>
+    page.evaluate((prefix) => {
+      const tab = [...document.querySelectorAll("[data-slot=tabs-tab]")].find((each) =>
+        each.textContent?.startsWith(prefix),
+      )!;
+      const frames: Array<{ sunk: number; held: boolean; selected: boolean }> = [];
+      (window as unknown as { frames_: typeof frames }).frames_ = frames;
+      const tick = () => {
+        frames.push({
+          sunk: Number.parseFloat(getComputedStyle(tab).translate) || 0,
+          held: tab.hasAttribute("data-holding"),
+          selected: tab.hasAttribute("data-selected"),
+        });
+        if (frames.length < 50) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, label);
+  const frames = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            frames_: Array<{ sunk: number; held: boolean; selected: boolean }>;
+          }
+        ).frames_,
+    );
+  await expect(page.getByRole("tab", { name: /^Temperature/ })).toBeVisible();
+
+  const point = await centre(/^Temperature/);
+  await record("Temperature");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+  await page.waitForTimeout(150);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.getByRole("tab", { name: /^Temperature/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.waitForTimeout(500);
+  const tap = await frames();
+  const pressed = tap.findIndex((frame) => frame.held);
+  expect(pressed).toBeGreaterThanOrEqual(0);
+  for (const [index, frame] of tap.slice(pressed).entries()) {
+    expect(
+      frame.held || frame.selected,
+      `frame ${pressed + index} is neither held nor selected`,
+    ).toBe(true);
+    expect(frame.sunk).toBeGreaterThanOrEqual(tap[pressed + index - 1]?.sunk ?? 0);
+  }
+
+  const start = await centre(/^Oxygen/);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  for (let step = 1; step <= 6; step += 1) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: start.x, y: start.y - step * 8 }],
+    });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(300);
+  await expect(page.getByRole("tab", { name: /^Oxygen/ })).toHaveAttribute(
+    "aria-selected",
+    "false",
+  );
+});
