@@ -102,6 +102,35 @@ export function mergeHistory(
   });
 }
 
+// Averages runs of neighbouring points so no more than about `maxCount` are drawn, each keeping
+// the lowest and highest of what it merged. Runs are split at gaps first, so a silence still
+// breaks the line, and the newest point is kept as it is, so the line ends on the latest value.
+export function thinRuns(
+  points: readonly PlotPoint[],
+  maxGap: number,
+  maxCount: number,
+): PlotPoint[][] {
+  const runs = segments(points, maxGap);
+  const factor = Math.max(1, Math.ceil(points.length / Math.max(1, maxCount)));
+  if (factor === 1) return runs;
+  return runs.map((run, index) => {
+    const newest = index === runs.length - 1 ? run.at(-1) : undefined;
+    const body = newest ? run.slice(0, -1) : run;
+    const thinned: PlotPoint[] = [];
+    // Grouped from the newest end, so the groups stay put as readings arrive.
+    for (let end = body.length; end > 0; end -= factor) {
+      const group = body.slice(Math.max(0, end - factor), end);
+      thinned.unshift({
+        time: group.reduce((sum, point) => sum + point.time, 0) / group.length,
+        avg: group.reduce((sum, point) => sum + point.avg, 0) / group.length,
+        min: Math.min(...group.map((point) => point.min)),
+        max: Math.max(...group.map((point) => point.max)),
+      });
+    }
+    return newest ? [...thinned, newest] : thinned;
+  });
+}
+
 // The usual time between neighbouring points, for telling a gap from the normal rhythm.
 export function typicalGap(points: readonly PlotPoint[]): number {
   const gaps = points.slice(1).map((point, index) => point.time - points[index]!.time);

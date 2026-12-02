@@ -13,6 +13,7 @@ import {
   scale,
   segments,
   spacedLabels,
+  thinRuns,
   timeTicks,
   timeWindow,
   yDomain,
@@ -104,6 +105,27 @@ describe("chart maths", () => {
     });
     expect(merged[1]).toBe(history[2]);
     expect(mergeHistory(history, 3600)).toEqual(history);
+  });
+
+  test("a small chart averages neighbouring readings, keeps their spread, and ends on the newest", () => {
+    const run = [70, 74, 80, 60, 90, 72, 75].map((value, index) => point(index * 10, value));
+    expect(thinRuns(run, 35, 10)).toEqual([run]);
+    expect(thinRuns(run, 35, 4)).toEqual([
+      [
+        { time: 5, avg: 72, min: 70, max: 74 },
+        { time: 25, avg: 70, min: 60, max: 80 },
+        { time: 45, avg: 81, min: 72, max: 90 },
+        point(60, 75),
+      ],
+    ]);
+  });
+
+  test("a small chart doesn't average across a silence", () => {
+    const points = [point(0, 70), point(10, 80), point(100, 60), point(110, 64), point(120, 66)];
+    expect(thinRuns(points, 35, 2)).toEqual([
+      [{ time: 5, avg: 75, min: 70, max: 80 }],
+      [{ time: 105, avg: 62, min: 60, max: 64 }, point(120, 66)],
+    ]);
   });
 
   test("the y domain holds the normal band and a margin around it", () => {

@@ -1,11 +1,12 @@
 import type { VitalKey, VitalReading } from "@openpulse/shared";
 
 import {
+  areaPath,
   linePath,
   readingPoints,
   scale,
-  segments,
   spacedLabels,
+  thinRuns,
   timeTicks,
   typicalGap,
   yDomain,
@@ -54,6 +55,8 @@ export function TrendChart({
   const y = scale(domain, [MARGIN.top + plotHeight, MARGIN.top]);
   const ticks = yTicks(vital, domain);
   const labelled = spacedLabels(ticks, y, 14);
+  // A small chart has room for a point every few pixels; more turns the line into a scribble.
+  const runs = thinRuns(points, typicalGap(points) * 3.5, plotWidth / 6);
 
   const crossings = concern
     ? [
@@ -148,7 +151,20 @@ export function TrendChart({
               );
             })}
 
-            {segments(points, typicalGap(points) * 3.5).map((run) => (
+            {runs.map((run) =>
+              run.some((point) => point.max !== point.min) ? (
+                <path
+                  key={`spread-${run[0]!.time}`}
+                  d={areaPath(
+                    run.map((point) => [x(point.time), y(point.max)] as const),
+                    run.map((point) => [x(point.time), y(point.min)] as const),
+                  )}
+                  fill="var(--ink)"
+                  opacity={0.12}
+                />
+              ) : null,
+            )}
+            {runs.map((run) => (
               <path
                 key={run[0]!.time}
                 d={linePath(run.map((point) => [x(point.time), y(point.avg)] as const))}
