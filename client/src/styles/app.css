@@ -400,6 +400,19 @@
   /* Safari changes the inset as its toolbar slides in and out; easing it keeps the tabs from
      snapping to the new place. */
   transition: padding-bottom 0.25s ease-out;
+
+  /* iOS 26 Safari can paint a bottom-fixed bar too high during a fast scroll, then snap it back
+     (WebKit bugs 312149, 315992). The bar's own colour runs on below it, so the page never shows
+     through the gap. Off screen otherwise, and a fixed box adds nothing to the page's height. */
+  &::after {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 100lvh;
+    background: inherit;
+    pointer-events: none;
+    content: "";
+  }
 }
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-presentation="sheet"] {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
