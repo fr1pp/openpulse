@@ -43,7 +43,8 @@ test.describe("ward and patient pages", () => {
 
     const table = page.getByRole("region", { name: "Readings table" });
     await expect(table.getByRole("row")).not.toHaveCount(0);
-    await expect(table.getByRole("columnheader", { name: "HR bpm" })).toBeVisible();
+    // The table's own header is for screen readers; the names on screen sit above the scroll.
+    await expect(table.getByRole("columnheader", { name: "HR bpm" })).toHaveCount(1);
   });
 
   // A reading from the past carries its clock time; the latest one says how long ago it was.

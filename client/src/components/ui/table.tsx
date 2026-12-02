@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 
 import { cx } from "@/lib/format.ts";
 
@@ -18,14 +18,16 @@ interface CellProps {
 export function DataTable({
   caption,
   density,
+  ref,
   children,
 }: {
   caption: string;
   density?: "compact";
+  ref?: Ref<HTMLTableElement>;
   children: ReactNode;
 }) {
   return (
-    <table data-density={density} className="data-table">
+    <table ref={ref} data-density={density} className="data-table">
       <caption className="sr-only">{caption}</caption>
       {children}
     </table>
