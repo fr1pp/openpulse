@@ -25,7 +25,7 @@ import {
   TimelineTime,
   TimelineTitle,
 } from "@ui-sdk/react/timeline";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { errorMessage } from "@/lib/api.ts";
 import type { MonitorSearch } from "@/lib/board-search.ts";
@@ -80,7 +80,15 @@ export function PatientMonitor({
   };
   const latest = useQuery(latestQuery(patientId));
   const history = useQuery(historyQuery(patientId, range));
-  const [chartRef, chartWidth] = useWidth();
+  const [chartRef, chartWidth, chartColumn] = useWidth();
+  useEffect(() => {
+    if (cursor === null || !chartColumn) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !chartColumn.contains(event.target)) setCursor(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [cursor, chartColumn]);
   const bucketSeconds = RANGES[range].bucketSeconds * mergeFactor(range, chartWidth - PLOT_INSET);
   // The charts, the scrubber and the numbers on the tabs all read the merged points, so they agree.
   const plotted = useMemo(

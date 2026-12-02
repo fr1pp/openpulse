@@ -72,3 +72,48 @@ test("on a phone the portal's table fits its card at every period", async ({ pag
     expect(Math.max(...report.heights), `a row wraps at ${range}`).toBeLessThan(44);
   }
 });
+
+test("on a phone the patient page stays where it is when the range or the vital changes", async ({
+  page,
+  signIn,
+}) => {
+  await signIn("admin");
+  await page.goto("/patients/2");
+  const week = page.getByRole("radio", { name: "Last 7 days" });
+  await expect(week).toBeVisible();
+  await page.evaluate(() =>
+    document.querySelector("[data-slot=segmented-control]")?.scrollIntoView({ block: "center" }),
+  );
+  const at = await page.evaluate(() => scrollY);
+  expect(at).toBeGreaterThan(0);
+
+  await week.tap();
+  await expect(page).toHaveURL(/range=7d/);
+  expect(await page.evaluate(() => scrollY)).toBe(at);
+
+  await page.getByRole("tab", { name: /^Temperature/ }).tap();
+  await expect(page).toHaveURL(/measure=temperature/);
+  expect(await page.evaluate(() => scrollY)).toBe(at);
+});
+
+test("on a phone a reading tapped on the chart stays until a press outside it", async ({
+  page,
+  signIn,
+}) => {
+  await signIn("admin");
+  await page.goto("/patients/2");
+  const readout = page.getByTestId("vital-readout");
+  await expect(readout).toHaveText(/^Latest reading/);
+  const control = page.locator("[data-slot=slider-control]").first();
+  await control.scrollIntoViewIfNeeded();
+  const box = (await control.boundingBox())!;
+
+  await page.touchscreen.tap(box.x + box.width * 0.3, box.y + box.height / 2);
+  await expect(readout).toHaveText(/^Reading at/);
+  // iOS Safari can move focus off the slider after the tap.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await expect(readout).toHaveText(/^Reading at/);
+
+  await page.getByRole("heading", { name: "All readings" }).tap();
+  await expect(readout).toHaveText(/^Latest reading/);
+});

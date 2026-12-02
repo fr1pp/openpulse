@@ -66,7 +66,9 @@ function PatientPage() {
           levels={story.levels}
           crossings={story.crossings}
           initial={search}
-          onChange={(selection) => void navigate({ replace: true, search: selection })}
+          onChange={(selection) =>
+            void navigate({ replace: true, resetScroll: false, search: selection })
+          }
         />
       </Stack>
     </Page>

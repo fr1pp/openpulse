@@ -264,7 +264,11 @@ export function VitalChart({
             return point ? describe(point) : "No readings";
           }}
           onValueChange={(step, details) => scrubTo(step, details.source === "keyboard")}
-          onBlur={() => onCursor(null)}
+          // Only a move to another control clears it. A tap on iOS can drop focus to the page
+          // after the press, and the reading tapped on has to stay.
+          onBlur={(event) => {
+            if (event.relatedTarget instanceof Element) onCursor(null);
+          }}
           className="scrubber"
           style={{ left: MARGIN.left, top: MARGIN.top, width: plotWidth, height: plotHeight }}
         >

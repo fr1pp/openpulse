@@ -41,7 +41,7 @@ function WardPage() {
   const [query, setQuery] = useState(search.q ?? "");
   const find = (next: string) => {
     setQuery(next);
-    void navigate({ replace: true, search: next ? { q: next } : {} });
+    void navigate({ replace: true, resetScroll: false, search: next ? { q: next } : {} });
   };
 
   const loading = patients.isPending || ward.isPending;

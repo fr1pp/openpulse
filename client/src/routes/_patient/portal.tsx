@@ -35,7 +35,7 @@ function PortalPage() {
           patientId={user.id}
           story={story}
           initial={search}
-          onChange={(next) => void navigate({ replace: true, search: next })}
+          onChange={(next) => void navigate({ replace: true, resetScroll: false, search: next })}
         />
       </Stack>
     </Page>

@@ -14,5 +14,5 @@ export function useWidth<T extends HTMLElement = HTMLDivElement>() {
     observer.observe(element);
     return () => observer.disconnect();
   }, [element]);
-  return [setElement, width] as const;
+  return [setElement, width, element] as const;
 }
