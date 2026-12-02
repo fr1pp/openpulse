@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
@@ -90,9 +89,6 @@ export function AccessCardDialog({
       {opener && tip ? <Tip label={tip}>{opener}</Tip> : opener}
       <DialogContent>
         <DialogTitle>Access card for {patientName}</DialogTitle>
-        <DialogDescription>
-          {patientName.split(" ")[0]} signs in to the patient portal with this card.
-        </DialogDescription>
         <AccessCardBody patientId={patientId} canRegenerate={canRegenerate} />
         <DialogClose data-variant="solid">Done</DialogClose>
       </DialogContent>
